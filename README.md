@@ -276,6 +276,13 @@ Rust applies luminance compensation `(s/k)²` through a tone curve, so highlight
 never clip. HTML uses a static tile composited with `mix-blend-mode: multiply`
 and a capped CSS brightness filter.
 
+HTML also has a **device-pixel** grid mode (`L` toggles device/CSS): it chooses
+an integer device pitch, sizes the canvas backing in device pixels, and builds
+the tile at that pitch. At fractional DPR 2.625 the CSS method yields a 10.5 px
+pitch with alternating 2/3 px gutters; device mode holds 10 content + 1 gutter.
+Comparison and measurements: `docs/HTML-DEVICE-GRID.md`. Full-resolution viewer:
+`docs/grid-viewer.html`.
+
 ![Grid comparison: Rust off/on, HTML off/on](docs/images/grid-compare.png)
 
 Rust renders into the physical framebuffer (`high_dpi`), maps one world unit to
