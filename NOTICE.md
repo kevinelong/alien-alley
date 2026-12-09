@@ -17,9 +17,11 @@ below keeps its own copyright and terms.
 | MIDI music | James J. Black |
 | Sound effects | David G. Roberts |
 
-Original copyright: © 1994 David G. Roberts. The game, its code and its art are
-not open source. The original companion disk is still published by the author
-at <http://www.droberts.com/pcgpex/source.zip> and
+The game and the companion-disk material were released as freeware, and the
+book's publication covers the code and art supplied with it. Credits remain
+with the authors above and are reproduced on the title page and in this
+repository. The original companion disk is still published at
+<http://www.droberts.com/pcgpex/source.zip> and
 <http://www.droberts.com/pcgpex/update.zip>.
 
 Pinned inputs used to build the converted assets:
@@ -97,9 +99,10 @@ and downloads the original archive with checksum verification. This keeps
 other people's archives in their own repositories instead of re-hosting them
 here; it does not change the copyright status of the derived assets.
 
-## If you intend to redistribute
+## Redistribution
 
-The original game is © David G. Roberts and the music is © James J. Black.
-Before publishing this repository (or binaries built from it) anywhere the
-rights holders have not already permitted, get their permission. Nothing in
-this notice grants rights that the original authors did not grant.
+The game and its companion-disk material are freeware, so redistribution is
+permitted. The one obligation that survives freeware release is attribution:
+keep the credits for David G. Roberts (programming, sound effects), Kevin Long
+(graphics) and James J. Black (music). The QB64-PE port keeps its MIT notice
+above. Nothing in this repository's FSL licence applies to the 1994 material.

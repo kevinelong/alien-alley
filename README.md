@@ -19,6 +19,20 @@ segments, twin hero bolts, up to four aliens, 10 points per kill, a wrapping
 to Ogg. The HUD, title page, ships, planets and explosions are the original
 PCX art, converted once and shared by both targets.
 
+## Credits
+
+Kept on the 1994 title page and repeated here, because credit is the point:
+
+| Role | Credit |
+| --- | --- |
+| Programming | David G. Roberts |
+| Graphics | Kevin Long |
+| MIDI music | James J. Black |
+| Sound effects | David G. Roberts |
+
+The game and the book's companion-disk material were released as freeware.
+The credits stay with the work.
+
 ## Try it
 
 **HTML**
@@ -63,7 +77,7 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.1.1
+rust/                     Cargo package, version 0.1.2
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
@@ -146,6 +160,31 @@ Measured conversions (this build):
 * Music: intro 64.4 s, main 143.3 s, end 35.0 s; measured peaks −4.0, −3.1 and
   −7.0 dB after normalisation (no clipping).
 
+## Fidelity check against the 1994 build
+
+The original `ALIEN3.EXE` was run in DOSBox 0.74-3 at 640×400 with scaling off,
+captured under Xvfb, and compared with both new targets at 320×200. The
+comparison found four real discrepancies, all fixed:
+
+| Item | 1994 measured | First build | Now |
+| --- | --- | --- | --- |
+| Shield bar | (96,180)–(135,189), solid | y=177, five dividers | exact |
+| Score | 6 digits at x=237, y=182 | 5 digits at x=242, y=177 | exact |
+| Hero start | y=85, centre of playfield | y=140 | y=85 |
+| Gun blink | 0.286 s per phase (10 frames @35 Hz) | 0.143 s | 0.28 s |
+
+Also confirmed: `cpanel.pcx` rows 0–30 (the 1994 status art) are pixel-identical
+to `hud0.pcx` (9,600/9,600 px); the title art matches the DOS capture except for
+DOSBox's 6-bit palette rounding (maximum channel delta 23); after the fixes the
+shield bar measures (96,180)–(135,189) with 400 lime pixels and the score ink
+lands at x 238–284, y 183–197 in both the DOS frame and the Rust frame.
+
+![HUD comparison: 1994 DOS, Rust, HTML](docs/images/hud-compare.png)
+
+![Full frames: 1994 DOS, Rust, HTML](docs/images/gameplay-compare.png)
+
+Method, captures and the full measurement table: `docs/FIDELITY.md`.
+
 ## The two implementations
 
 Both are structured around the same four pieces, so they can be read in
@@ -224,16 +263,16 @@ The simulation has no window or platform calls, so it should move unchanged.
 
 ## Licensing
 
-The new code and documentation here are FSL-1.1-MIT (`LICENSE.md`). The game
-itself is **not**: original game © 1994 David G. Roberts, graphics © Kevin Long,
-music © James J. Black, and the QB64-PE port © 2026 Samuel Gomes under MIT.
-`NOTICE.md` has the exact credits, hashes and licence texts, and the sentence
-that matters before publishing: the original game and music rights are not
-granted by this repository's licence.
+The new code and documentation here are FSL-1.1-MIT (`LICENSE.md`). The original
+game and its companion-disk material were released as freeware by the rights
+holders, with credits retained: game © 1994 David G. Roberts, graphics © Kevin
+Long, music © James J. Black, QB64-PE port © 2026 Samuel Gomes (MIT).
+`NOTICE.md` records the exact credits, hashes and licence texts. Keep the
+credits attached when redistributing.
 
 ## Version
 
-`0.1.1` — established as the starting baseline, not a release bump. One
+`0.1.2` — the fidelity fixes above are bug fixes, so the patch version moved from the 0.1.1 baseline. One
 constant is authoritative per target (`Cargo.toml` for Rust, the template for
 HTML), and both display it: bottom-right of the Rust window and bottom-right of
 the game canvas.

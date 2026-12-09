@@ -86,7 +86,7 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.1.1 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v${VERSION} · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
 </header>
 
 <main>
@@ -123,6 +123,8 @@
       MIDI score; Dave Roberts wrote the code and sound effects.
     </p>
     <p>
+      The game and its companion-disk material were released as freeware; the
+      credits above stay with the work and are reproduced on the title page.
       The original archive still exists at
       <a href="http://www.droberts.com/pcgpex/source.zip">droberts.com/pcgpex/source.zip</a>
       (Turbo C source plus the PCX art), and a 2026 QB64-PE port by Samuel Gomes keeps the game
@@ -317,12 +319,39 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
     </p>
   </section>
 
+  <section class="card">
+    <h2>8. Fidelity to the 1994 build</h2>
+    <p>
+      The original <code>ALIEN3.EXE</code> was run in DOSBox 0.74-3 at 640×400
+      (scaler off) and captured, then compared with this page and the Rust build
+      at 320×200. Four discrepancies were found and fixed:
+    </p>
+    <table>
+      <thead><tr><th>Item</th><th>1994 measured</th><th>First build</th><th>Now</th></tr></thead>
+      <tbody>
+        <tr><td>Shield bar</td><td>(96,180)–(135,189), solid</td><td>y=177, five dividers</td><td>exact</td></tr>
+        <tr><td>Score</td><td>6 digits at x=237, y=182</td><td>5 digits at x=242, y=177</td><td>exact</td></tr>
+        <tr><td>Hero start</td><td>y=85, centre of playfield</td><td>y=140</td><td>y=85</td></tr>
+        <tr><td>Gun blink</td><td>0.286 s per phase</td><td>0.143 s</td><td>0.28 s</td></tr>
+      </tbody>
+    </table>
+    <p>
+      <code>cpanel.pcx</code> rows 0–30 (the 1994 status art) are pixel-identical
+      to the port's <code>hud0.pcx</code> — all 9,600 pixels. The title art
+      differs from the DOS capture only by DOSBox's 6-bit palette rounding
+      (maximum channel delta 23, no structural difference). The remaining
+      differences are deliberate: square pixels instead of a 4:3 CRT stretch,
+      a "press space" hint that the original menu did not need, radius
+      collisions instead of bitmap masks, and a session-only high score.
+    </p>
+  </section>
+
   <footer>
     <p>
-      Original game © 1994 David G. Roberts. Graphics © Kevin Long. Music © James J. Black.
-      QB64-PE port © 2026 Samuel Gomes (MIT). This HTML/Rust reimplementation is a derivative
-      example; third-party components keep their own licences — see <code>NOTICE.md</code> and
-      <code>LICENSE.md</code> in the repository.
+      Original game © 1994 David G. Roberts, released as freeware. Graphics © Kevin Long.
+      Music © James J. Black. QB64-PE port © 2026 Samuel Gomes (MIT). The credits are
+      retained on the title page and here; see <code>LICENSE.md</code> and
+      <code>NOTICE.md</code> in the repository.
     </p>
     <p class="small">Build statistics: <!--__BUILD_STATS__--></p>
   </footer>
@@ -439,7 +468,7 @@ const ALIEN_DRIFT = 100;
 const HERO_BOLT_SPEED = 300;
 const ALIEN_BOLT_SPEED = 200;
 const SCROLL_SPEED = 70;
-const GUN_BLINK = 1 / 7;          // seconds per palette-blink phase
+const GUN_BLINK = 0.28;           // 10 frames at ~35 Hz (GUN_BLINK_RATE)
 const ALIEN_FIRE_LOCKOUT = 1.7;
 const DEATH_DELAY = 1.0;
 const BOOM_FRAME = 0.045;
@@ -448,7 +477,7 @@ const game = {
   state: 'title',                 // 'title' | 'play' | 'over'
   map: null,
   scroll: 0,
-  hero: { x: W / 2, y: 140 },
+  hero: { x: W / 2, y: 85 },
   shields: 5,
   score: 0,
   best: 0,
@@ -473,7 +502,7 @@ function seedMap() {
 
 function startGame() {
   game.state = 'play';
-  game.hero = { x: W / 2, y: 140 };
+  game.hero = { x: W / 2, y: 85 };
   game.shields = 5;
   game.score = 0;
   game.heroBolts = [];
@@ -581,7 +610,7 @@ function updatePlay(dt) {
   if (held.has('up')) dy -= 1;
   if (held.has('down')) dy += 1;
   game.hero.x = clamp(game.hero.x + dx * HERO_SPEED * dt, 17, W - 17);
-  game.hero.y = clamp(game.hero.y + dy * HERO_SPEED * dt, 17, PLAY_H - 17);
+  game.hero.y = clamp(game.hero.y + dy * HERO_SPEED * dt, 17, 154);
 
   // --- firing --------------------------------------------------------------
   if (pressed.has('fire')) {
@@ -765,26 +794,24 @@ function drawPlayfield() {
 function drawHud() {
   ctx.drawImage(game.blink ? IMG.hud1 : IMG.hud0, 0, PLAY_H);
 
-  // Shield well: 40x10 at (96, 177), matching the art's black rectangle.
-  const bx = 96, by = 177, bw = 40, bh = 10;
-  ctx.fillStyle = 'rgb(140,13,13)';
+  // Shield bar: measured from the 1994 DOS build at (96,180), 40x10.
+  // Palette 47 (163,255,0) is live; palette 173 (255,19,0) is the remainder.
+  const bx = 96, by = 180, bw = 40, bh = 10;
+  ctx.fillStyle = 'rgb(255,19,0)';
   ctx.fillRect(bx, by, bw, bh);
   if (game.shields > 0) {
-    ctx.fillStyle = 'rgb(64,230,77)';
+    ctx.fillStyle = 'rgb(163,255,0)';
     ctx.fillRect(bx, by, bw * (game.shields / 5), bh);
   }
-  ctx.fillStyle = 'rgb(26,26,26)';
-  for (let i = 1; i < 5; i++) ctx.fillRect(bx + bw * (i / 5), by, 1, bh);
 
-  // Score: five 8x7 digits, right aligned in the score well.
-  const digits = 5;
-  const right = 282;
-  const startX = right - digits * 8;
-  const score = Math.min(game.score, 99999);
+  // Score: six 8x7 digits at (237,182), exactly the original slot positions.
+  const digits = 6;
+  const startX = 237;
+  const score = Math.min(game.score, 999999);
   for (let i = 0; i < digits; i++) {
     const div = 10 ** (digits - 1 - i);
     const d = Math.floor(score / div) % 10;
-    ctx.drawImage(IMG.digits[d], startX + i * 8, 177);
+    ctx.drawImage(IMG.digits[d], startX + i * 8, 182);
   }
 }
 

@@ -114,7 +114,7 @@ impl Game {
             map: [0; COLS * MAP_ROWS],
             scroll: 0.0,
             hero_x: W / 2.0,
-            hero_y: 140.0,
+            hero_y: 85.0,
             shields: 5,
             score: 0,
             best: 0,
@@ -161,7 +161,7 @@ impl Game {
 
     pub(crate) fn start(&mut self) {
         self.hero_x = W / 2.0;
-        self.hero_y = 140.0;
+        self.hero_y = 85.0;
         self.shields = 5;
         self.score = 0;
         self.hero_bolts.clear();
@@ -233,7 +233,7 @@ impl Game {
             dy += 1.0;
         }
         self.hero_x = (self.hero_x + dx * HERO_SPEED * dt).clamp(17.0, W - 17.0);
-        self.hero_y = (self.hero_y + dy * HERO_SPEED * dt).clamp(17.0, PLAY_H - 17.0);
+        self.hero_y = (self.hero_y + dy * HERO_SPEED * dt).clamp(17.0, 154.0);
 
         let fire = is_key_pressed(KeyCode::Space)
             || is_key_pressed(KeyCode::LeftControl)
@@ -472,30 +472,28 @@ impl Game {
         let hud_tex = &gfx.hud[self.blink as usize];
         draw_texture(hud_tex, 0.0, PLAY_H, WHITE);
 
-        // Shield bar inside the HUD's shield well (native box x=95..136, y=173..193).
+        // Shield bar: measured from the 1994 build at x=96..136, y=180..190.
+        // Palette entry 47 (163,255,0) is the live bar; entry 173 (255,19,0)
+        // is the remainder. A full bar covers all five segments with no dividers.
         let bar_x = 96.0;
-        let bar_y = 177.0;
+        let bar_y = 180.0;
         let bar_w = 40.0;
         let bar_h = 10.0;
-        draw_rectangle(bar_x, bar_y, bar_w, bar_h, Color::new(0.55, 0.05, 0.05, 1.0));
+        draw_rectangle(bar_x, bar_y, bar_w, bar_h, Color::new(1.0, 19.0 / 255.0, 0.0, 1.0));
         if self.shields > 0 {
             let filled = bar_w * (self.shields as f32 / 5.0);
-            draw_rectangle(bar_x, bar_y, filled, bar_h, Color::new(0.25, 0.9, 0.3, 1.0));
-        }
-        for i in 1..5 {
-            let x = bar_x + bar_w * (i as f32 / 5.0);
-            draw_rectangle(x, bar_y, 1.0, bar_h, Color::new(0.1, 0.1, 0.1, 1.0));
+            draw_rectangle(bar_x, bar_y, filled, bar_h, Color::new(163.0 / 255.0, 1.0, 0.0, 1.0));
         }
 
-        // Five score digits, right-aligned to the score well.
-        let digits = 5;
-        let right = 282.0;
-        let start_x = right - digits as f32 * 8.0;
-        let score = self.score.min(99999);
+        // Six score digits at (237,182): SCORE_NUMBERS_LEFT/TOP in ALIEN3.C,
+        // measured at the same place in the original DOS frame.
+        let digits = 6;
+        let start_x = 237.0;
+        let score = self.score.min(999999);
         for i in 0..digits {
             let div = 10u32.pow((digits - 1 - i) as u32);
             let d = (score / div) % 10;
-            draw_texture(&gfx.digit[d as usize], start_x + i as f32 * 8.0, 177.0, WHITE);
+            draw_texture(&gfx.digit[d as usize], start_x + i as f32 * 8.0, 182.0, WHITE);
         }
     }
 }
