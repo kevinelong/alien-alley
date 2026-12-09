@@ -7,6 +7,17 @@ pixel lattice, keep square pixels and 16:10, and avoid moiré. Several treatment
 were implemented and compared on the same frame at device-pixel resolution
 before one was chosen as the default.
 
+## Viewing at full resolution
+
+* **Interactive:** open `docs/grid-viewer.html` in a browser (double-click; it
+  references the captures in this repository). Two panes with independent
+  selects, `Fit width` / `100% (1:1)` / 200-400% zoom, optional synced scroll,
+  a wipe slider (`W`), swap (`S`) and fullscreen (`F`).
+* **Plain PNG pairs at 1280×800:** `docs/images/grid-rust-full.png`,
+  `docs/images/grid-html-full.png`.
+* **Single captures:** `rust/shots/grid/` (Rust, including the eight treatment
+  captures in `modes/`) and `fidelity/grid/` (HTML).
+
 ## The math
 
 The game is 320×200. With square pixels that is **16:10 (1.6)**, which is the
