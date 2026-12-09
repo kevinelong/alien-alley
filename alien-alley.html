@@ -109,7 +109,7 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.5.0 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v0.5.1 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
 </header>
 
 <main>
@@ -769,23 +769,23 @@ const FIRE_KEYS = new Set(['Space', 'ControlLeft', 'ControlRight', 'AltLeft', 'A
 
 window.addEventListener('keydown', (e) => {
   unlockAudio();
-  if (e.code === 'KeyG') {
+  if (game.state !== 'entry' && e.code === 'KeyG') {
     toggleLcd();
     e.preventDefault();
     return;
   }
-  if (e.code === 'KeyH') {
+  if (game.state !== 'entry' && e.code === 'KeyH') {
     toggleLcdSubpixel();
     e.preventDefault();
     return;
   }
-  if (e.code === 'KeyJ') {
+  if (game.state !== 'entry' && e.code === 'KeyJ') {
     lcd.gainOn = !lcd.gainOn;
     if (lcd.on) buildLcd();
     e.preventDefault();
     return;
   }
-  if (e.code === 'KeyL') {
+  if (game.state !== 'entry' && e.code === 'KeyL') {
     lcd.device = !lcd.device;
     fitCanvas();
     e.preventDefault();
@@ -1237,12 +1237,12 @@ function draw() {
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
-  // window corner. 0.5.0 is replaced at build time.
+  // window corner. 0.5.1 is replaced at build time.
   ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'rgba(200,200,210,.8)';
-  ctx.fillText('v0.5.0', W - 2, H - 1);
+  ctx.fillText('v0.5.1', W - 2, H - 1);
 
   // Brightness compensation on the 320x200 canvas. A full-screen CSS filter
   // costs 10-15 fps in compositing; this pass is 51k pixels.

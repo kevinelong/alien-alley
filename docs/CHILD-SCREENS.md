@@ -77,6 +77,9 @@ Captures: `rust/shots/screens/` and `fidelity/grid/html-*.png`.
   rather than anti-aliased strokes.
 * Text blocks are drawn by the same panel function as the title art: a 3px
   chamfered chrome frame (236/200/168 grey) around static red-palette dither.
+* Entry-mode keys are text only: `G`/`[`/`]` (Rust) and `G/H/J/L` (HTML) grid
+  shortcuts are disabled while typing, so a name containing `g`, `h`, `j` or
+  `l` no longer toggles the screen-door or backspace-adjacent state.
 * Rust: screenshots with `--state intro|title|scores|entry`, grid on;
   `cargo test` round-trips the high-score file (`KEVIN 120` top, tenth 100);
   release `--grid-check` passes.

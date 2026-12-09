@@ -335,7 +335,9 @@ credits attached when redistributing.
 
 ## Version
 
-`0.5.0` — child-screen text is wrapped in the title-art chrome/red panels
+`0.5.1` — grid shortcuts (`G`, `[`/`]` in Rust; `G/H/J/L` in HTML) are
+disabled while the high-score name is being typed, so names containing those
+letters no longer toggle the effect. `0.5.0` — child-screen text is wrapped in the title-art chrome/red panels
 (`panel`/`panel_lines` in Rust, `drawPanel`/`panelLines` in HTML), using an
 original 8×8 OCR-A-style bitmap font approximated from the title lettering
 (full printable ASCII in `assets/font/ocra8.bin`; no third-party font file is

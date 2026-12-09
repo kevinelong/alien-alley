@@ -292,7 +292,9 @@ async fn main() {
             game.persist();
             std::process::exit(0);
         }
-        if is_key_pressed(KeyCode::G) {
+        // Grid shortcuts must not fire while a high-score name is being typed.
+        let typing = game.state == State::Entry;
+        if !typing && is_key_pressed(KeyCode::G) {
             grid.enabled = !grid.enabled;
             eprintln!("grid: {}", if grid.enabled { "on" } else { "off" });
             if grid.enabled {
@@ -307,7 +309,7 @@ async fn main() {
                 }
             }
         }
-        if is_key_pressed(KeyCode::LeftBracket) {
+        if !typing && is_key_pressed(KeyCode::LeftBracket) {
             match grid.mode {
                 Mode::Hard => grid.gap_hard = (grid.gap_hard - 1).clamp(1, 3),
                 Mode::Soft => grid.gap_soft = (grid.gap_soft - 0.02).clamp(0.01, 0.45),
@@ -315,7 +317,7 @@ async fn main() {
             grid.rebuild();
             eprintln!("grid gap: {}", if grid.mode == Mode::Hard { grid.gap_hard as f32 } else { grid.gap_soft });
         }
-        if is_key_pressed(KeyCode::RightBracket) {
+        if !typing && is_key_pressed(KeyCode::RightBracket) {
             match grid.mode {
                 Mode::Hard => grid.gap_hard = (grid.gap_hard + 1).clamp(1, 3),
                 Mode::Soft => grid.gap_soft = (grid.gap_soft + 0.02).clamp(0.01, 0.45),

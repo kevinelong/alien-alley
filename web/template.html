@@ -692,23 +692,23 @@ const FIRE_KEYS = new Set(['Space', 'ControlLeft', 'ControlRight', 'AltLeft', 'A
 
 window.addEventListener('keydown', (e) => {
   unlockAudio();
-  if (e.code === 'KeyG') {
+  if (game.state !== 'entry' && e.code === 'KeyG') {
     toggleLcd();
     e.preventDefault();
     return;
   }
-  if (e.code === 'KeyH') {
+  if (game.state !== 'entry' && e.code === 'KeyH') {
     toggleLcdSubpixel();
     e.preventDefault();
     return;
   }
-  if (e.code === 'KeyJ') {
+  if (game.state !== 'entry' && e.code === 'KeyJ') {
     lcd.gainOn = !lcd.gainOn;
     if (lcd.on) buildLcd();
     e.preventDefault();
     return;
   }
-  if (e.code === 'KeyL') {
+  if (game.state !== 'entry' && e.code === 'KeyL') {
     lcd.device = !lcd.device;
     fitCanvas();
     e.preventDefault();
