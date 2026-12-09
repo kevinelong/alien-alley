@@ -1,6 +1,6 @@
 # Child screens — accuracy and grid coverage
 
-Shipped in v0.4.0 on `main`; bitmap text in v0.4.2.
+Shipped in v0.5.0 on `main`.
 
 The port originally jumped straight to the title and invented a "GAME OVER"
 overlay. The 1994 program has a fuller flow. This page maps every child screen
@@ -71,9 +71,12 @@ Captures: `rust/shots/screens/` and `fidelity/grid/html-*.png`.
 
 ## Verification
 
-* Text is drawn with the public-domain `font8x8` (Daniel Hepper) as hard 8x8
-  cells on integer positions. The engine's anti-aliased font was erased by the
-  1-in-4 grid rows/columns; bitmap pixels survive like the title art.
+* Text uses an original 8x8 OCR-A-style bitmap table (`assets/font/ocra8.bin`)
+  approximated from the title art's lettering, with a 1px black outline and
+  10px line pitch, so the grid cuts solid outlined pixels like the title art
+  rather than anti-aliased strokes.
+* Text blocks are drawn by the same panel function as the title art: a 3px
+  chamfered chrome frame (236/200/168 grey) around static red-palette dither.
 * Rust: screenshots with `--state intro|title|scores|entry`, grid on;
   `cargo test` round-trips the high-score file (`KEVIN 120` top, tenth 100);
   release `--grid-check` passes.

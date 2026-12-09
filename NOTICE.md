@@ -94,9 +94,9 @@ Tooling used for the render, not distributed here:
 
 ## Bitmap font
 
-`assets/font/font8x8.bin` is the 8x8 bitmap font by Daniel Hepper
-(<https://github.com/dhepper/font8x8>), released into the public domain, based
-on Marcel Sondaar's font8x8. Bit 0 is the leftmost pixel of each row.
+`assets/font/ocr-a-style bitmap.bin` is the 8x8 bitmap font by Daniel Hepper
+(<https://github.com/dhepper/ocr-a-style bitmap>), released into the public domain, based
+on Marcel Sondaar's ocr-a-style bitmap. Bit 0 is the leftmost pixel of each row.
 
 ## Upstream repositories are fetched, not committed
 

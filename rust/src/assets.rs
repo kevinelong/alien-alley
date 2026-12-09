@@ -53,14 +53,16 @@ pub(crate) struct Gfx {
     pub(crate) stars: [Texture2D; 2],
     pub(crate) earth: Texture2D,
     pub(crate) digit: [Texture2D; 10],
-    /// Public-domain 8x8 bitmap font atlas (font8x8 by Daniel Hepper).
+    /// 8x8 OCR-A-style font approximated from the title art (no font file shipped).
     pub(crate) font: Texture2D,
+    /// Pre-baked red-noise fill used behind child-screen text panels.
+    pub(crate) panel_noise: Texture2D,
 }
 
 impl Gfx {
     pub(crate) fn load() -> Self {
         // 16x8 glyph atlas from the raw 128x8 font binary (bit 0 = left).
-        let bytes = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../assets/font/font8x8.bin"));
+        let bytes = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../assets/font/ocra8.bin"));
         let mut atlas = Image::gen_image_color(128, 64, Color::new(0.0, 0.0, 0.0, 0.0));
         for code in 0..128usize {
             for row in 0..8usize {
@@ -78,6 +80,47 @@ impl Gfx {
         }
         let font = Texture2D::from_image(&atlas);
         font.set_filter(FilterMode::Nearest);
+
+        // Static red dither sampled from the title art's credits boxes:
+        // 128/160/180/200/220/252 reds plus sparse black.
+        let reds = [
+            (128, 4, 0),
+            (200, 0, 0),
+            (180, 0, 0),
+            (220, 0, 0),
+            (160, 0, 0),
+            (252, 0, 0),
+            (0, 0, 0),
+        ];
+        let mut noise = Image::gen_image_color(320, 160, BLACK);
+        for y in 0..160u32 {
+            for x in 0..320u32 {
+                let mut h = (x as u64)
+                    .wrapping_mul(0x9E37_79B1_85EB_CA87)
+                    ^ (y as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
+                h ^= h >> 33;
+                h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
+                h ^= h >> 33;
+                let v = (h >> 56) as u8;
+                let idx = match v {
+                    0..=169 => 0,
+                    170..=194 => 1,
+                    195..=217 => 2,
+                    218..=235 => 3,
+                    236..=246 => 4,
+                    247..=252 => 5,
+                    _ => 6,
+                };
+                let (r, g, b) = reds[idx];
+                noise.set_pixel(
+                    x,
+                    y,
+                    Color::new(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0),
+                );
+            }
+        }
+        let panel_noise = Texture2D::from_image(&noise);
+        panel_noise.set_filter(FilterMode::Nearest);
         Self {
             title: tex!("/../assets/gfx/qb64/title.png"),
             hud: [
@@ -120,6 +163,7 @@ impl Gfx {
                 tex!("/../assets/gfx/qb64/9.png"),
             ],
             font,
+            panel_noise,
         }
     }
 }

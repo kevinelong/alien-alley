@@ -23,7 +23,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "web/template.html"
 OUT = ROOT / "alien-alley.html"
-VERSION = "0.4.2"
+VERSION = "0.5.0"
 
 GFX = ROOT / "assets/gfx/qb64"
 AUDIO = ROOT / "assets/audio"
@@ -104,7 +104,7 @@ def main() -> int:
     html = TEMPLATE.read_text(encoding="utf-8")
     payload = json.dumps(assets, indent=1)
     html = html.replace("/*__ASSETS_JSON__*/", payload)
-    font_b64 = base64.b64encode((ROOT / "assets/font/font8x8.bin").read_bytes()).decode("ascii")
+    font_b64 = base64.b64encode((ROOT / "assets/font/ocra8.bin").read_bytes()).decode("ascii")
     html = html.replace("__FONT8X8_B64__", font_b64)
     html = html.replace("<!--__ASSET_TABLE__-->",
                         "    <table>\n"

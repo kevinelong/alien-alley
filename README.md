@@ -77,7 +77,7 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.4.2
+rust/                     Cargo package, version 0.5.0
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
@@ -274,7 +274,7 @@ content needs 1600×1000. Letterbox offsets are floored to integers.
 
 Rust applies luminance compensation `(s/k)²` through a tone curve, so highlights
 never clip. HTML uses a static tile composited with `mix-blend-mode: multiply`
-and a capped CSS brightness filter.
+and a small 320×200 canvas brightness pass (no full-screen CSS filter).
 
 HTML also has a **device-pixel** grid mode (`L` toggles device/CSS): it chooses
 an integer device pitch, sizes the canvas backing in device pixels, and builds
@@ -293,8 +293,9 @@ below 4× grows the window once. `--grid-check` verifies the captured framebuffe
 an odd 1281×800 window.
 
 Measured at 1280×800 (4×): Rust debug uncapped 2,803.8 fps off vs 2,797.4 fps on
-(0.2%); HTML grid overlay 60.1 fps with gain off vs 60.5 off (no loss), 58.0 fps
-with the brightness filter on (`J` disables it). `G` toggles the grid,
+(0.2%); HTML grid overlay 60.3 fps on play and child screens,
+the same as grid off - brightness is applied in a 320×200 canvas pass (`J`
+toggles it). `G` toggles the grid,
 `H` switches RGB/monochrome in HTML, `[`/`]` tune the Rust gap.
 
 The repository also keeps eight treatments for side-by-side comparison at 1:1 device
@@ -334,10 +335,12 @@ credits attached when redistributing.
 
 ## Version
 
-`0.4.2` — all child-screen text now uses a hard 8×8 bitmap font (font8x8,
-public domain), so the grid cuts solid pixels instead of erasing anti-aliased
-strokes; the title prompt returns to the original 8×8 text cell. `0.4.1`
-fixed integer placement.
+`0.5.0` — child-screen text is wrapped in the title-art chrome/red panels
+(`panel`/`panel_lines` in Rust, `drawPanel`/`panelLines` in HTML), using an
+original 8×8 OCR-A-style bitmap font approximated from the title lettering
+(full printable ASCII in `assets/font/ocra8.bin`; no third-party font file is
+redistributed). 0.4.2 introduced hard bitmap text. `0.4.1` fixed integer
+placement.
 `0.4.0` — added the original child screens: intro credits, high-score table,
 name entry, and the 1994 return-to-title flow; all gridded. 0.3.0 added the
 HTML device-pixel grid mode; 0.2.0 added the screen-door grid; the 0.1.2

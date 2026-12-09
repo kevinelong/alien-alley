@@ -581,8 +581,7 @@ impl Game {
             State::Intro => self.draw_intro(gfx),
             State::Title => {
                 draw_texture(&gfx.title, 0.0, 0.0, WHITE);
-                draw_rectangle(0.0, 188.0, W, 12.0, Color::new(0.0, 0.0, 0.0, 0.72));
-                self.text8_center(gfx, "SPACE: PLAY    S: SCORES", 190.0, INTRO_COLOR);
+                self.panel_lines(gfx, &["SPACE: PLAY    S: SCORES"], INTRO_COLOR, 176.0);
             }
             State::Play => {
                 self.draw_starfield(gfx);
@@ -600,22 +599,36 @@ impl Game {
         if code >= 128 {
             return;
         }
-        draw_texture_ex(
-            &gfx.font,
-            x,
-            y,
-            color,
-            DrawTextureParams {
-                dest_size: Some(vec2(8.0, 8.0)),
-                source: Some(Rect::new(
-                    ((code % 16) * 8) as f32,
-                    ((code / 16) * 8) as f32,
-                    8.0,
-                    8.0,
-                )),
-                ..Default::default()
-            },
-        );
+        let gx = ((code % 16) * 8) as f32;
+        let gy = ((code / 16) * 8) as f32;
+        let draw = |dx: f32, dy: f32, col: Color| {
+            draw_texture_ex(
+                &gfx.font,
+                x + dx,
+                y + dy,
+                col,
+                DrawTextureParams {
+                    dest_size: Some(vec2(8.0, 8.0)),
+                    source: Some(Rect::new(gx, gy, 8.0, 8.0)),
+                    ..Default::default()
+                },
+            );
+        };
+        // 1px black outline, like the title art's lettering.
+        let black = Color::new(0.0, 0.0, 0.0, 1.0);
+        for (dx, dy) in [
+            (-1.0, 0.0),
+            (1.0, 0.0),
+            (0.0, -1.0),
+            (0.0, 1.0),
+            (-1.0, -1.0),
+            (1.0, -1.0),
+            (-1.0, 1.0),
+            (1.0, 1.0),
+        ] {
+            draw(dx, dy, black);
+        }
+        draw(0.0, 0.0, color);
     }
 
     fn text8(&self, gfx: &Gfx, text: &str, x: f32, y: f32, color: Color) {
@@ -630,18 +643,75 @@ impl Game {
         self.text8(gfx, text, x, y, color);
     }
 
+    /// The title-art box treatment: a 3px chamfered chrome frame
+    /// (236/200/168 grey) around a static red-palette dither.
+    fn panel(&self, gfx: &Gfx, x: f32, y: f32, w: f32, h: f32) {
+        let w = w.max(12.0);
+        let h = h.max(12.0);
+        let greys = [
+            Color::new(236.0 / 255.0, 236.0 / 255.0, 236.0 / 255.0, 1.0),
+            Color::new(200.0 / 255.0, 200.0 / 255.0, 200.0 / 255.0, 1.0),
+            Color::new(168.0 / 255.0, 168.0 / 255.0, 168.0 / 255.0, 1.0),
+        ];
+        for (i, c) in greys.iter().enumerate() {
+            let i = i as f32;
+            draw_rectangle(x + i + 1.0, y + i, w - 2.0 * i - 2.0, 1.0, *c);
+            draw_rectangle(x + i + 1.0, y + h - i - 1.0, w - 2.0 * i - 2.0, 1.0, *c);
+            draw_rectangle(x + i, y + i + 1.0, 1.0, h - 2.0 * i - 2.0, *c);
+            draw_rectangle(x + w - i - 1.0, y + i + 1.0, 1.0, h - 2.0 * i - 2.0, *c);
+        }
+        draw_texture_ex(
+            &gfx.panel_noise,
+            x + 3.0,
+            y + 3.0,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(w - 6.0, h - 6.0)),
+                source: Some(Rect::new(0.0, 0.0, w - 6.0, h - 6.0)),
+                ..Default::default()
+            },
+        );
+    }
+
+    /// Panel sized to its text lines, centred horizontally at `top`.
+    fn panel_lines(&self, gfx: &Gfx, lines: &[&str], color: Color, top: f32) {
+        let max_cells = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32;
+        let w = max_cells * 8.0 + 24.0;
+        let h = lines.len() as f32 * 10.0 + 8.0;
+        let x = ((W - w) * 0.5).floor();
+        self.panel(gfx, x, top, w, h);
+        for (i, line) in lines.iter().enumerate() {
+            let line_cells = line.chars().count() as f32;
+            self.text8(
+                gfx,
+                line,
+                x + ((w - line_cells * 8.0) * 0.5).floor(),
+                top + 8.0 + 10.0 * i as f32,
+                color,
+            );
+        }
+    }
+
     fn draw_intro(&self, gfx: &Gfx) {
         if self.intro_page == 0 {
-            self.text8_center(gfx, "Coriolis Group Books", 56.0, INTRO_COLOR);
-            self.text8_center(gfx, "Presents", 80.0, INTRO_COLOR);
+            self.panel_lines(
+                gfx,
+                &["Coriolis Group Books", "Presents"],
+                INTRO_COLOR,
+                56.0,
+            );
         } else {
-            self.text8_center(gfx, "A", 56.0, INTRO_COLOR);
-            self.text8_center(gfx, "Dave Roberts", 80.0, INTRO_COLOR);
-            self.text8_center(gfx, "Production", 104.0, INTRO_COLOR);
+            self.panel_lines(
+                gfx,
+                &["A", "Dave Roberts", "Production"],
+                INTRO_COLOR,
+                48.0,
+            );
         }
     }
 
     fn draw_high_scores(&self, gfx: &Gfx, entry: bool) {
+        self.panel(gfx, 16.0, 8.0, 288.0, 136.0);
         self.text8_center(gfx, "*** High Scores ***", 16.0, INTRO_COLOR);
         for i in 0..HS_LEN {
             let name = if entry && i == self.entry_slot {
@@ -651,7 +721,7 @@ impl Game {
                 self.highscores[i].name.clone()
             };
             let name: String = name.chars().take(HS_NAME_MAX).collect();
-            let y = 56.0 + 8.0 * i as f32;
+            let y = 40.0 + 10.0 * i as f32;
             // The original 8x8 text grid: rank at column 4, name at column 8,
             // five score cells ending at column 35.
             let rank = format!("{:2}.", i + 1);
@@ -662,9 +732,9 @@ impl Game {
             self.text8(gfx, &score, x, y, HS_COLOR);
         }
         if entry {
-            self.text8_center(gfx, "TYPE NAME - ENTER TO SAVE", 184.0, ENTRY_COLOR);
+            self.panel_lines(gfx, &["TYPE NAME - ENTER TO SAVE"], ENTRY_COLOR, 168.0);
         } else {
-            self.text8_center(gfx, "PRESS ANY KEY", 184.0, HS_COLOR);
+            self.panel_lines(gfx, &["PRESS ANY KEY"], HS_COLOR, 168.0);
         }
     }
 

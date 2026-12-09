@@ -109,7 +109,7 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.4.2 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v0.5.0 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
 </header>
 
 <main>
@@ -450,9 +450,10 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
       <code>docs/images/html-device-vs-css.png</code>.
     </p>
     <p class="small">
-      Measured at 1280×800: the HTML overlay with gain off runs at 60.1 fps
-      versus 60.5 with no grid (no measurable cost); the CSS brightness filter
-      costs about 2.5 fps (58.0), which is why <kbd>J</kbd> exists. Rust applies
+      Measured at 1280×800: the HTML overlay runs at 60.3 fps on gameplay and
+      child screens, the same as grid off; brightness compensation is a
+      320×200 canvas pass, not a full-screen CSS filter. <kbd>J</kbd> still
+      toggles it. Rust applies
       gain with a tone curve inside the shader (≈2,804 → 2,797 fps uncapped,
       debug); the browser can only use linear CSS brightness, capped at 1.55.
       The crisp overlay text is drawn outside the game image and is deliberately
@@ -524,7 +525,7 @@ const ASSETS = {
 /* Public-domain 8x8 bitmap font (font8x8 by Daniel Hepper), one byte per row,
    bit 0 = leftmost pixel. Used for every child-screen text so it survives the
    screen-door grid without anti-aliased strokes. */
-const FONT8X8_B64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGDw8GBgAGAA2NgAAAAAAADY2fzZ/NjYADD4DHjAfDAAAYzMYDGZjABw2HG47M24ABgYDAAAAAAAYDAYGBgwYAAYMGBgYDAYAAGY8/zxmAAAADAw/DAwAAAAAAAAADAwGAAAAPwAAAAAAAAAAAAwMAGAwGAwGAwEAPmNze29nPgAMDgwMDAw/AB4zMBwGMz8AHjMwHDAzHgA4PDYzfzB4AD8DHzAwMx4AHAYDHzMzHgA/MzAYDAwMAB4zMx4zMx4AHjMzPjAYDgAADAwAAAwMAAAMDAAADAwGGAwGAwYMGAAAAD8AAD8AAAYMGDAYDAYAHjMwGAwADAA+Y3t7ewMeAAweMzM/MzMAP2ZmPmZmPwA8ZgMDA2Y8AB82ZmZmNh8Af0YWHhZGfwB/RhYeFgYPADxmAwNzZnwAMzMzPzMzMwAeDAwMDAweAHgwMDAzMx4AZ2Y2HjZmZwAPBgYGRmZ/AGN3f39rY2MAY2dve3NjYwAcNmNjYzYcAD9mZj4GBg8AHjMzMzseOAA/ZmY+NmZnAB4zBw44Mx4APy0MDAwMHgAzMzMzMzM/ADMzMzMzHgwAY2Nja393YwBjYzYcHDZjADMzMx4MDB4Af2MxGExmfwAeBgYGBgYeAAMGDBgwYEAAHhgYGBgYHgAIHDZjAAAAAAAAAAAAAAD/DAwYAAAAAAAAAB4wPjNuAAcGBj5mZjsAAAAeMwMzHgA4MDA+MzNuAAAAHjM/Ax4AHDYGDwYGDwAAAG4zMz4wHwcGNm5mZmcADAAODAwMHgAwADAwMDMzHgcGZjYeNmcADgwMDAwMHgAAADN/f2tjAAAAHzMzMzMAAAAeMzMzHgAAADtmZj4GDwAAbjMzPjB4AAA7bmYGDwAAAD4DHjAfAAgMPgwMLBgAAAAzMzMzbgAAADMzMx4MAAAAY2t/fzYAAABjNhw2YwAAADMzMz4wHwAAPxkMJj8AOAwMBwwMOAAYGBgAGBgYAAcMDDgMDAcAbjsAAAAAAAAAAAAAAAAAAA==";
+const FONT8X8_B64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEAAAEAB8LCQAAAAAACgofCh8KAAAEBB8fEB8EAAMbDAQCGRgAAA8JDwcdHwAGBgICAAAAAAQGAgICBgQAAgYEBAQGAgAAHw4OHwQAAAAABB8EBAAAAAAADggIAAAAAAAPAAAAAAAAAAAGBgAAGAgMBAIDAQAfEREREREfAAcEBAQUFB8AHxAQHwEBHwAfEBAeEBAfAAEJCQkPCAgAHgICHhAQHwABAQEBHxEfAB8QEAgEBAQADgoKHxERHwAfER8QEBAQAAAGBgAGBgAAAAYGAA4ICAAACAYDBggAAAAAHwAPAAAAAAMOGA4DAAAYFhsGAgICAB4TEBcVFR8ABA4OCgofEQAPEREfEREPAA4CAQEBAg4ABwoKGgoKBwAfAQEHAQEfAB8BDwEBAQEAHAIBARkRHwAREREfERERAB8EBAQEBB8ACAgICAkJDwAZDQcDBw0ZAAEBAQEBAR8AGx8VEREREQATExcVHRkZAAYKCRkJCgYAHxERHwEBAQAcFhMRHQ0fAB8RHwUNCREADwkDBgQMDwAfBQQEBAQEABERERERER8AERERGwoOBAARERUVFRUfABkLDgYOCxkAERsOBAQEBAAfCAwEAgMPAA8DAwMDAw8AAQMCBAwIGAAPDAwMDAwPAAAABg4LGQAAAAAAAAAAAB8HBggAAAAAAAAADhgfGR8AAQEPExETHwAAAB4DAQMeABAQHhkRGR4AAAAPCY+BjwAOAgcCAgICAAAeGRkZHhAeAQEfExEREQAGAAYEBAQOAAAOCAgICAkOAQEJBwcNGQAGBAQEBAQOAAAAHxUVFRUAAAAfExEREQAAAA8REREfAAAPGxEbDwEBAB4ZERkeEBAAAA8bAQEBAAAADwMOGA8AAgIPAgISDgAAABERERkfAAAAEREbDg4AAAARFRUfHwAAAAkOBg4ZAAARERsODgQHAAAfDAYDHwAcBAQHBAQcAAQEBAAEBAQABwQEHAQEBwAXFR0AAAAAAAAAAAAAAAAAA==";
 const FONT8 = Uint8Array.from(atob(FONT8X8_B64), (c) => c.charCodeAt(0));
 
 /* ============================================================================
@@ -613,6 +614,11 @@ const ctx = canvas.getContext('2d', { alpha: false });
 ctx.imageSmoothingEnabled = false;
 const IMG = {};
 let imagesReady = false;
+const brightCanvas = document.createElement('canvas');
+brightCanvas.width = 320;
+brightCanvas.height = 200;
+const brightCtx = brightCanvas.getContext('2d');
+brightCtx.imageSmoothingEnabled = false;
 
 /* ============================================================================
    3. CONSTANTS AND STATE
@@ -1082,27 +1088,114 @@ function drawHud() {
   }
 }
 
-function glyph8(ch, x, y, color) {
+const glyphCache = new Map();
+function glyphSprite(ch, color) {
   const code = ch.charCodeAt(0);
-  if (code > 127) return;
-  ctx.fillStyle = color;
+  if (code > 127) return null;
+  const key = code + color;
+  if (glyphCache.has(key)) return glyphCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = 10;
+  c.height = 10;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000';
   for (let row = 0; row < 8; row++) {
     const bits = FONT8[code * 8 + row];
     for (let col = 0; col < 8; col++) {
-      if (bits & (1 << col)) ctx.fillRect(x + col, y + row, 1, 1);
+      if (!(bits & (1 << col))) continue;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++)
+          g.fillRect(col + 1 + dx, row + 1 + dy, 1, 1);
     }
   }
+  g.fillStyle = color;
+  for (let row = 0; row < 8; row++) {
+    const bits = FONT8[code * 8 + row];
+    for (let col = 0; col < 8; col++) {
+      if (bits & (1 << col)) g.fillRect(col + 1, row + 1, 1, 1);
+    }
+  }
+  glyphCache.set(key, c);
+  return c;
+}
+
+function glyph8(ch, x, y, color) {
+  const spr = glyphSprite(ch, color);
+  if (spr) ctx.drawImage(spr, x - 1, y - 1);
+}
+
+const textCache = new Map();
+function textSprite(text, color) {
+  const key = color + '\0' + text;
+  if (textCache.has(key)) return textCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = text.length * 8 + 2;
+  c.height = 10;
+  const g = c.getContext('2d');
+  for (let i = 0; i < text.length; i++) {
+    const spr = glyphSprite(text[i], color);
+    if (spr) g.drawImage(spr, i * 8, 0);
+  }
+  textCache.set(key, c);
+  return c;
 }
 
 function text8(text, x, y, color) {
-  for (let i = 0; i < text.length; i++) glyph8(text[i], x + i * 8, y, color);
+  const spr = textSprite(text, color);
+  ctx.drawImage(spr, x - 1, y - 1);
 }
 
 function text8Center(text, y, color) {
   text8(text, Math.floor((W - text.length * 8) / 2), y, color);
 }
 
+// Static red dither, same recipe as the Rust panel_noise texture.
+const panelNoise = document.createElement('canvas');
+panelNoise.width = 320;
+panelNoise.height = 160;
+{
+  const g = panelNoise.getContext('2d');
+  const img = g.createImageData(320, 160);
+  const reds = [[128,4,0],[200,0,0],[180,0,0],[220,0,0],[160,0,0],[252,0,0],[0,0,0]];
+  for (let y = 0; y < 160; y++) {
+    for (let x = 0; x < 320; x++) {
+      let h = (Math.imul(x, 0x9e3779b1) ^ Math.imul(y, 0xc2b2ae3d)) >>> 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+      const v = (h >>> 24) & 255;
+      const idx = v <= 169 ? 0 : v <= 194 ? 1 : v <= 217 ? 2 : v <= 235 ? 3 : v <= 246 ? 4 : v <= 252 ? 5 : 6;
+      const [r, gg, b] = reds[idx];
+      const i = (y * 320 + x) * 4;
+      img.data[i] = r; img.data[i+1] = gg; img.data[i+2] = b; img.data[i+3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+
+function drawPanel(x, y, w, h) {
+  const greys = ['#ececec', '#c8c8c8', '#a8a8a8'];
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = greys[i];
+    ctx.fillRect(x + i + 1, y + i, w - 2 * i - 2, 1);
+    ctx.fillRect(x + i + 1, y + h - i - 1, w - 2 * i - 2, 1);
+    ctx.fillRect(x + i, y + i + 1, 1, h - 2 * i - 2);
+    ctx.fillRect(x + w - i - 1, y + i + 1, 1, h - 2 * i - 2);
+  }
+  ctx.drawImage(panelNoise, 0, 0, w - 6, h - 6, x + 3, y + 3, w - 6, h - 6);
+}
+
+function panelLines(lines, color, top) {
+  const maxCells = Math.max(...lines.map(l => l.length));
+  const w = maxCells * 8 + 24;
+  const h = lines.length * 10 + 8;
+  const x = Math.floor((W - w) / 2);
+  drawPanel(x, top, w, h);
+  lines.forEach((line, i) => {
+    text8(line, x + Math.floor((w - line.length * 8) / 2), top + 8 + 10 * i, color);
+  });
+}
+
 function drawHighScores(entry) {
+  drawPanel(16, 8, 288, 136);
   text8Center('*** High Scores ***', 16, '#ffd327');
   for (let i = 0; i < HS_LEN; i++) {
     let name = game.scores[i].name;
@@ -1110,14 +1203,14 @@ function drawHighScores(entry) {
       const cursor = Math.floor(performance.now() / 500) % 2 === 0 ? '_' : ' ';
       name = (game.entryText + cursor).slice(0, HS_NAME_MAX);
     }
-    const y = 56 + 8 * i;
+    const y = 40 + 10 * i;
     text8(`${String(i + 1).padStart(2, ' ')}.`, 32, y, '#ffe74b');
     text8(name.slice(0, HS_NAME_MAX), 64, y, '#ffe74b');
     const sc = String(game.scores[i].score);
     text8(sc, 240 + (5 - sc.length) * 8, y, '#ffe74b');
   }
-  if (entry) text8Center('TYPE NAME - ENTER TO SAVE', 184, '#ffc700');
-  else text8Center('PRESS ANY KEY', 184, '#ffe74b');
+  if (entry) panelLines(['TYPE NAME - ENTER TO SAVE'], '#ffc700', 168);
+  else panelLines(['PRESS ANY KEY'], '#ffe74b', 168);
 }
 
 function draw() {
@@ -1128,18 +1221,13 @@ function draw() {
 
   if (game.state === 'intro') {
     if (game.introPage === 0) {
-      text8Center('Coriolis Group Books', 56, '#ffd327');
-      text8Center('Presents', 80, '#ffd327');
+      panelLines(['Coriolis Group Books', 'Presents'], '#ffd327', 56);
     } else {
-      text8Center('A', 56, '#ffd327');
-      text8Center('Dave Roberts', 80, '#ffd327');
-      text8Center('Production', 104, '#ffd327');
+      panelLines(['A', 'Dave Roberts', 'Production'], '#ffd327', 48);
     }
   } else if (game.state === 'title') {
     ctx.drawImage(IMG.title, 0, 0);
-    ctx.fillStyle = 'rgba(0,0,0,.72)';
-    ctx.fillRect(0, 188, W, 12);
-    text8Center('SPACE: PLAY    S: SCORES', 190, '#ffd327');
+    panelLines(['SPACE: PLAY    S: SCORES'], '#ffd327', 176);
   } else if (game.state === 'scores' || game.state === 'entry') {
     drawHighScores(game.state === 'entry');
   } else {
@@ -1149,12 +1237,25 @@ function draw() {
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
-  // window corner. 0.4.2 is replaced at build time.
+  // window corner. 0.5.0 is replaced at build time.
   ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'rgba(200,200,210,.8)';
-  ctx.fillText('v0.4.2', W - 2, H - 1);
+  ctx.fillText('v0.5.0', W - 2, H - 1);
+
+  // Brightness compensation on the 320x200 canvas. A full-screen CSS filter
+  // costs 10-15 fps in compositing; this pass is 51k pixels.
+  if (lcd.on && lcd.gainOn) {
+    brightCtx.clearRect(0, 0, W, H);
+    brightCtx.drawImage(canvas, 0, 0);
+    ctx.save();
+    ctx.filter = `brightness(${lcd.gain.toFixed(2)}) saturate(1.02)`;
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(brightCanvas, 0, 0);
+    ctx.restore();
+    ctx.filter = 'none';
+  }
 }
 
 /* ============================================================================
@@ -1232,9 +1333,7 @@ function buildLcd() {
   ctx.fillStyle = ctx.createPattern(tile, 'repeat');
   ctx.fillRect(0, 0, lcdCanvas.width, lcdCanvas.height);
 
-  canvas.style.filter = lcd.gainOn
-    ? `brightness(${gain.toFixed(2)}) saturate(1.02)`
-    : '';
+  canvas.style.filter = '';
   const status = document.getElementById('lcdstatus');
   if (status) {
     status.textContent = lcd.on
