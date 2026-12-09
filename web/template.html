@@ -445,7 +445,7 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
    ==========================================================================*/
 const ASSETS = /*__ASSETS_JSON__*/;
 
-/* Public-domain 8x8 bitmap font (font8x8 by Daniel Hepper), one byte per row,
+/* 8x8 OCR-A-style bitmap font approximated from the title lettering, one byte per row,
    bit 0 = leftmost pixel. Used for every child-screen text so it survives the
    screen-door grid without anti-aliased strokes. */
 const FONT8X8_B64 = "__FONT8X8_B64__";
@@ -1072,50 +1072,81 @@ function text8Center(text, y, color) {
   text8(text, Math.floor((W - text.length * 8) / 2), y, color);
 }
 
-// Static red dither, same recipe as the Rust panel_noise texture.
-const panelNoise = document.createElement('canvas');
-panelNoise.width = 320;
-panelNoise.height = 160;
-{
-  const g = panelNoise.getContext('2d');
-  const img = g.createImageData(320, 160);
-  const reds = [[128,4,0],[200,0,0],[180,0,0],[220,0,0],[160,0,0],[252,0,0],[0,0,0]];
-  for (let y = 0; y < 160; y++) {
-    for (let x = 0; x < 320; x++) {
-      let h = (Math.imul(x, 0x9e3779b1) ^ Math.imul(y, 0xc2b2ae3d)) >>> 0;
-      h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
-      const v = (h >>> 24) & 255;
-      const idx = v <= 169 ? 0 : v <= 194 ? 1 : v <= 217 ? 2 : v <= 235 ? 3 : v <= 246 ? 4 : v <= 252 ? 5 : 6;
-      const [r, gg, b] = reds[idx];
-      const i = (y * 320 + x) * 4;
-      img.data[i] = r; img.data[i+1] = gg; img.data[i+2] = b; img.data[i+3] = 255;
-    }
-  }
-  g.putImageData(img, 0, 0);
+const panelCache = new Map();
+
+function insideRound(px, py, x, y, w, h, r) {
+  const fx = px + 0.5, fy = py + 0.5;
+  const x1 = x + w - 1, y1 = y + h - 1;
+  const qx = Math.max(x + r, Math.min(fx, x1 - r));
+  const qy = Math.max(y + r, Math.min(fy, y1 - r));
+  return (fx - qx) ** 2 + (fy - qy) ** 2 <= r * r;
 }
 
-function drawPanel(x, y, w, h) {
-  // True black single-direction shadow, no blur.
-  ctx.fillStyle = '#000';
-  ctx.fillRect(x + 2, y + 3, w, h);
+function panelRing(px, py, x, y, w, h, r) {
+  if (!insideRound(px, py, x, y, w, h, r)) return -1;
+  for (let i = 1; i <= 3; i++) {
+    if (!insideRound(px, py, x + i, y + i, w - 2 * i, h - 2 * i, Math.max(r - i, 0))) return i - 1;
+  }
+  return 3;
+}
 
-  // Sampled title-art chrome: bright outer rim; middle ring lit top-left;
-  // inner bevel lit top-left and dark bottom-right.
+function edgeColor(px, py, x, y, w, h, top, left, bottom, right) {
+  const dt = py - y, dl = px - x, db = y + h - 1 - py, dr = x + w - 1 - px;
+  const m = Math.min(dt, dl, db, dr);
+  return m === dt ? top : m === dl ? left : m === db ? bottom : right;
+}
+
+function fillRound(g, x, y, w, h, r, color) {
+  g.fillStyle = color;
+  for (let py = y; py < y + h; py++) {
+    let first = -1, last = -1;
+    for (let px = x; px < x + w; px++) {
+      if (insideRound(px, py, x, y, w, h, r)) {
+        if (first < 0) first = px;
+        last = px;
+      }
+    }
+    if (first >= 0) g.fillRect(first, py, last - first + 1, 1);
+  }
+}
+
+function buildPanel(w, h) {
+  const r = 6;
+  const c = document.createElement('canvas');
+  c.width = w + 3;
+  c.height = h + 4;
+  const g = c.getContext('2d');
+  fillRound(g, 2, 3, w, h, r, '#000');
+  // Exact 50x20 blank red patch from the title PCX, tiled at 1:1.
+  const pat = g.createPattern(IMG.panelRed, 'repeat');
+  g.fillStyle = pat;
+  g.fillRect(3, 3, w - 6, h - 6);
   const rings = [
     ['#ececec', '#ececec', '#ececec', '#ececec'],
     ['#b8b8b8', '#c8c8c8', '#b8b8b8', '#b8b8b8'],
     ['#a8a8a8', '#a8a8a8', '#848484', '#848484'],
   ];
-  for (let i = 0; i < 3; i++) {
-    const [top, left, bottom, right] = rings[i];
-    const x0 = x + i, y0 = y + i, x1 = x + w - 1 - i, y1 = y + h - 1 - i;
-    // 1px chamfer at the corners: the extreme corner stays open.
-    ctx.fillStyle = top;    ctx.fillRect(x0 + 1, y0, x1 - x0 - 1, 1);
-    ctx.fillStyle = bottom; ctx.fillRect(x0 + 1, y1, x1 - x0 - 1, 1);
-    ctx.fillStyle = left;   ctx.fillRect(x0, y0 + 1, 1, y1 - y0 - 1);
-    ctx.fillStyle = right;  ctx.fillRect(x1, y0 + 1, 1, y1 - y0 - 1);
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      const ring = panelRing(px, py, 0, 0, w, h, r);
+      if (ring < 0 || ring === 3) continue;
+      let color;
+      if (ring === 0) color = rings[0][0];
+      else {
+        const [top, left, bottom, right] = rings[ring];
+        color = edgeColor(px, py, ring, ring, w - 2 * ring, h - 2 * ring, top, left, bottom, right);
+      }
+      g.fillStyle = color;
+      g.fillRect(px, py, 1, 1);
+    }
   }
-  ctx.drawImage(panelNoise, 0, 0, w - 6, h - 6, x + 3, y + 3, w - 6, h - 6);
+  return c;
+}
+
+function drawPanel(x, y, w, h) {
+  const key = w + 'x' + h;
+  if (!panelCache.has(key)) panelCache.set(key, buildPanel(w, h));
+  ctx.drawImage(panelCache.get(key), x, y);
 }
 
 function panelLines(lines, color, top, pad = 8) {

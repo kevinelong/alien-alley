@@ -23,13 +23,14 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "web/template.html"
 OUT = ROOT / "alien-alley.html"
-VERSION = "0.5.2"
+VERSION = "0.5.3"
 
 GFX = ROOT / "assets/gfx/qb64"
 AUDIO = ROOT / "assets/audio"
 
 IMAGES = {
     "title": ("title.png", "Title page. Opaque, 320x200."),
+    "panelRed": ("panel-red.png", "50x20 blank red patch from the title PCX (no text or shadow)."),
     "hud0": ("hud0.png", "Status panel, gun-blink frame 0. Opaque."),
     "hud1": ("hud1.png", "Status panel, gun-blink frame 1."),
     "hero0": ("hero0.png", "Player ship, frame 0. Index 0 -> alpha."),

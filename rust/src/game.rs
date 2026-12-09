@@ -643,45 +643,68 @@ impl Game {
         self.text8(gfx, text, x, y, color);
     }
 
-    /// The title-art box: a bright outer rim, a directional middle ring,
-    /// an inner bevel lit top-left and dark bottom-right, and a hard black
-    /// drop shadow down-right. Colours sampled from the title PCX.
+    /// The title-art box: a bright 236 outer rim, a directional middle ring
+    /// (top 184, left 200, bottom/right 184), an inner bevel lit top-left
+    /// (168) and dark bottom-right (132), filled rounded corners with no
+    /// background showing through, and a hard black +2/+3 shadow.
     fn panel(&self, gfx: &Gfx, x: f32, y: f32, w: f32, h: f32) {
-        let w = w.max(12.0);
-        let h = h.max(12.0);
-        // True black, single direction, no blur.
-        draw_rectangle(x + 2.0, y + 3.0, w, h, Color::new(0.0, 0.0, 0.0, 1.0));
-
-        let c = |v: f32| Color::new(v / 255.0, v / 255.0, v / 255.0, 1.0);
-        // (top, left, bottom, right)
-        let rings = [
-            (c(236.0), c(236.0), c(236.0), c(236.0)),
-            (c(184.0), c(200.0), c(184.0), c(184.0)),
-            (c(168.0), c(168.0), c(132.0), c(132.0)),
-        ];
-        for (i, (top, left, bottom, right)) in rings.iter().enumerate() {
-            let i = i as f32;
-            let x0 = x + i;
-            let y0 = y + i;
-            let x1 = x + w - 1.0 - i;
-            let y1 = y + h - 1.0 - i;
-            // 1px chamfer at each corner: the extreme corner stays open.
-            draw_rectangle(x0 + 1.0, y0, x1 - x0 - 1.0, 1.0, *top);
-            draw_rectangle(x0 + 1.0, y1, x1 - x0 - 1.0, 1.0, *bottom);
-            draw_rectangle(x0, y0 + 1.0, 1.0, y1 - y0 - 1.0, *left);
-            draw_rectangle(x1, y0 + 1.0, 1.0, y1 - y0 - 1.0, *right);
+        let x = x.round() as i32;
+        let y = y.round() as i32;
+        let w = w.round() as i32;
+        let h = h.round() as i32;
+        if w < 12 || h < 12 {
+            return;
         }
-        draw_texture_ex(
-            &gfx.panel_noise,
-            x + 3.0,
-            y + 3.0,
-            WHITE,
-            DrawTextureParams {
-                dest_size: Some(vec2(w - 6.0, h - 6.0)),
-                source: Some(Rect::new(0.0, 0.0, w - 6.0, h - 6.0)),
-                ..Default::default()
-            },
-        );
+        let r = 6;
+        // True black, single direction, rounded to the panel shape.
+        fill_round(x + 2, y + 3, w, h, r, Color::new(0.0, 0.0, 0.0, 1.0));
+        // Red dither fills the whole inner square; the rounded border pass
+        // then covers every corner wedge, so no black gaps remain.
+        // Exact 50x20 blank patch from the title PCX, tiled at 1:1.
+        let iw = w - 6;
+        let ih = h - 6;
+        let mut ty = 0;
+        while ty < ih {
+            let th = (20).min(ih - ty);
+            let mut tx = 0;
+            while tx < iw {
+                let tw = (50).min(iw - tx);
+                draw_texture_ex(
+                    &gfx.panel_red,
+                    (x + 3 + tx) as f32,
+                    (y + 3 + ty) as f32,
+                    WHITE,
+                    DrawTextureParams {
+                        dest_size: Some(vec2(tw as f32, th as f32)),
+                        source: Some(Rect::new(0.0, 0.0, tw as f32, th as f32)),
+                        ..Default::default()
+                    },
+                );
+                tx += 50;
+            }
+            ty += 20;
+        }
+        let g = |v: u8| Color::new(v as f32 / 255.0, v as f32 / 255.0, v as f32 / 255.0, 1.0);
+        for py in y..y + h {
+            for px in x..x + w {
+                let Some(ring) = panel_ring(px, py, x, y, w, h, r) else {
+                    continue;
+                };
+                let color = match ring {
+                    0 => g(236),
+                    1 => {
+                        let (top, left, bottom, right) = (g(184), g(200), g(184), g(184));
+                        edge_color(px, py, x + 1, y + 1, w - 2, h - 2, top, left, bottom, right)
+                    }
+                    2 => {
+                        let (top, left, bottom, right) = (g(168), g(168), g(132), g(132));
+                        edge_color(px, py, x + 2, y + 2, w - 4, h - 4, top, left, bottom, right)
+                    }
+                    _ => continue,
+                };
+                draw_rectangle(px as f32, py as f32, 1.0, 1.0, color);
+            }
+        }
     }
 
     /// Panel sized to its text, centred at `top`, with balanced padding.
@@ -832,6 +855,77 @@ impl Game {
             let div = 10u32.pow((digits - 1 - i) as u32);
             let d = (score / div) % 10;
             draw_texture(&gfx.digit[d as usize], start_x + i as f32 * 8.0, 182.0, WHITE);
+        }
+    }
+}
+
+fn inside_round(px: i32, py: i32, x: i32, y: i32, w: i32, h: i32, r: i32) -> bool {
+    let fx = px as f32 + 0.5;
+    let fy = py as f32 + 0.5;
+    let x0 = x as f32;
+    let y0 = y as f32;
+    let x1 = (x + w - 1) as f32;
+    let y1 = (y + h - 1) as f32;
+    let r = r as f32;
+    let qx = fx.clamp(x0 + r, x1 - r);
+    let qy = fy.clamp(y0 + r, y1 - r);
+    (fx - qx).powi(2) + (fy - qy).powi(2) <= r * r
+}
+
+fn panel_ring(px: i32, py: i32, x: i32, y: i32, w: i32, h: i32, r: i32) -> Option<i32> {
+    if !inside_round(px, py, x, y, w, h, r) {
+        return None;
+    }
+    for i in 1..=3 {
+        if !inside_round(px, py, x + i, y + i, w - 2 * i, h - 2 * i, (r - i).max(0)) {
+            return Some(i - 1);
+        }
+    }
+    Some(3)
+}
+
+fn edge_color(
+    px: i32,
+    py: i32,
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+    top: Color,
+    left: Color,
+    bottom: Color,
+    right: Color,
+) -> Color {
+    let dt = py - y;
+    let dl = px - x;
+    let db = (y + h - 1) - py;
+    let dr = (x + w - 1) - px;
+    let m = dt.min(dl).min(db).min(dr);
+    if m == dt {
+        top
+    } else if m == dl {
+        left
+    } else if m == db {
+        bottom
+    } else {
+        right
+    }
+}
+
+fn fill_round(x: i32, y: i32, w: i32, h: i32, r: i32, color: Color) {
+    for py in y..y + h {
+        let mut first = None;
+        let mut last = 0;
+        for px in x..x + w {
+            if inside_round(px, py, x, y, w, h, r) {
+                if first.is_none() {
+                    first = Some(px);
+                }
+                last = px;
+            }
+        }
+        if let Some(f) = first {
+            draw_rectangle(f as f32, py as f32, (last - f + 1) as f32, 1.0, color);
         }
     }
 }

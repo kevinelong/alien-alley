@@ -229,7 +229,7 @@ What was actually run, with results:
   start with audio enabled (Ogg decoding verified by the absence of load
   errors).
 * `python tools/build_html.py` twice → identical SHA-256 (deterministic output).
-* Page loaded in headless Chrome 158 over CDP: **33 embedded assets**, no
+* Page loaded in headless Chrome 158 over CDP: **34 embedded assets**, no
   console errors; scripted key input started a game, moved the ship, fired, and
   scored **60 points** (six kills), with the HUD updating and shields intact.
   A headless-only artefact was found and worked around for the test: hidden
@@ -335,7 +335,10 @@ credits attached when redistributing.
 
 ## Version
 
-`0.5.2` — chrome refined from the title art: bright 236 outer rim, middle
+`0.5.3` — corners are filled rounded chrome (no background gaps), the red fill
+is the exact 50×20 blank patch cropped from the title PCX at (93,135) - no
+synthetic palette, no black/noise masks - and the drop shadow follows the
+rounded shape. `0.5.2` — chrome refined from the title art: bright 236 outer rim, middle
 ring lit top-left (top 184, left 200), inner bevel light top-left (168) and
 dark bottom-right (132), chamfered corners, a hard black +2/+3 drop shadow,
 and balanced 8px interior padding (3-6px on constrained panels). `0.5.1` — grid shortcuts (`G`, `[`/`]` in Rust; `G/H/J/L` in HTML) are

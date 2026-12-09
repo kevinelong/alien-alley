@@ -112,3 +112,7 @@ permitted. The one obligation that survives freeware release is attribution:
 keep the credits for David G. Roberts (programming, sound effects), Kevin Long
 (graphics) and James J. Black (music). The QB64-PE port keeps its MIT notice
 above. Nothing in this repository's FSL licence applies to the 1994 material.
+
+* **`assets/gfx/qb64/panel-red.png`** is a 50x20 blank red patch cropped
+  verbatim from the title art (`title.pcx`, offset 93,135); it contains only
+  the original red dither pixels, no text, chrome or shadow.
