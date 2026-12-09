@@ -77,10 +77,11 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.1.2
+rust/                     Cargo package, version 0.2.0
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
+  src/grid.rs             screen-door / LCD grid shader (branch feature)
   shots/                  verification screenshots
 assets/                   converted, shared assets
   gfx/qb64/               canonical game set (24 PNGs)
@@ -90,6 +91,7 @@ assets/                   converted, shared assets
   manifest.json           per-file hashes, sizes, alpha mode, provenance
   palette.json            the original 256-colour VGA palette
   contact-sheet.png       visual index of the canonical set
+docs/SCREEN-DOOR.md       grid effect: shader, HTML overlay, measurements
 tools/
   convert_assets.py       PCX -> PNG (colour key baked into alpha), sheet slicer
   render_music.sh         MIDI -> Ogg (FluidSynth + FluidR3 GM + loudnorm)
@@ -261,6 +263,25 @@ Android. The remaining work is packaging and input, not a rewrite:
 
 The simulation has no window or platform calls, so it should move unchanged.
 
+## Screen-door grid (branch feature)
+
+This branch adds an optional LCD pixel grid to both targets:
+
+* **Rust** — a fragment shader over a 320×200 render target: soft black matrix
+  at each virtual pixel edge, three RGB subpixel bands, gain compensation.
+* **HTML** — a static tile (same recipe) composited with `mix-blend-mode:
+  multiply`; no per-frame JavaScript touches pixels.
+
+![Grid comparison: Rust off/on, HTML off/on](docs/images/grid-compare.png)
+
+Measured at 1280×800 (4×): Rust went from 2,442.9 fps to 2,409.1 fps uncapped
+(1.4%) in a debug build; the HTML page stayed at 60.5 vs 60.4 fps, i.e. its
+vsync cap, because the overlay is one static compositor layer. `G` toggles the
+grid, `H` switches RGB/monochrome in HTML, `[`/`]` and `-`/`=` tune the Rust
+shader live.
+
+Full notes, title comparison and reproduction commands: `docs/SCREEN-DOOR.md`.
+
 ## Licensing
 
 The new code and documentation here are FSL-1.1-MIT (`LICENSE.md`). The original
@@ -272,7 +293,7 @@ credits attached when redistributing.
 
 ## Version
 
-`0.1.2` — the fidelity fixes above are bug fixes, so the patch version moved from the 0.1.1 baseline. One
+`0.2.0` — minor bump for the optional screen-door grid pass on this branch; the 0.1.2 fidelity fixes remain in the same tree. One
 constant is authoritative per target (`Cargo.toml` for Rust, the template for
 HTML), and both display it: bottom-right of the Rust window and bottom-right of
 the game canvas.

@@ -13,8 +13,15 @@
 //!
 //! ## Command-line flags
 //! `--frames N`, `--shot PATH`, `--state title|play|over`, `--no-audio`,
-//! `--seed N`. They exist so the build can be smoke-tested and screenshotted
-//! without a human at the keyboard.
+//! `--seed N`, `--window WxH`. They exist so the build can be smoke-tested and
+//! screenshotted without a human at the keyboard.
+//!
+//! ## Screen-door grid (branch feature)
+//! `--grid` enables a post-processing pass (`grid.rs`): the game is drawn into
+//! a 320x200 render target and scaled through a shader that adds the LCD black
+//! matrix and RGB subpixels. `G` toggles it live; `[` / `]` adjust the gap and
+//! `-` / `=` the brightness gain. `--grid-gap`, `--grid-gain` and
+//! `--no-subpixel` set the initial values.
 //!
 //! ## Portability
 //! Nothing here is Windows-specific. macroquad/miniquad runs on Windows,
@@ -28,9 +35,11 @@ use std::env;
 
 mod assets;
 mod game;
+mod grid;
 
 use assets::{Audio, Gfx, Track};
 use game::{Game, State, H, W};
+use grid::Grid;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -40,6 +49,11 @@ struct Opts {
     state: State,
     audio: bool,
     seed: u64,
+    grid: bool,
+    grid_gap: f32,
+    grid_gain: f32,
+    subpixel: bool,
+    novsync: bool,
 }
 
 fn parse_opts() -> Opts {
@@ -49,6 +63,11 @@ fn parse_opts() -> Opts {
         state: State::Title,
         audio: true,
         seed: 0x5eed_1994,
+        grid: false,
+        grid_gap: 0.16,
+        grid_gain: 1.30,
+        subpixel: true,
+        novsync: false,
     };
     let args: Vec<String> = env::args().skip(1).collect();
     let mut i = 0;
@@ -78,6 +97,31 @@ fn parse_opts() -> Opts {
                 o.seed = args[i + 1].parse().unwrap_or(o.seed);
                 i += 2;
             }
+            "--grid" => {
+                o.grid = true;
+                i += 1;
+            }
+            "--grid-gap" if i + 1 < args.len() => {
+                o.grid_gap = args[i + 1].parse().unwrap_or(o.grid_gap);
+                i += 2;
+            }
+            "--grid-gain" if i + 1 < args.len() => {
+                o.grid_gain = args[i + 1].parse().unwrap_or(o.grid_gain);
+                i += 2;
+            }
+            "--novsync" => {
+                o.novsync = true;
+                i += 1;
+            }
+            "--no-subpixel" => {
+                o.subpixel = false;
+                i += 1;
+            }
+            "--window" if i + 1 < args.len() => {
+                // Consumed by window_conf(); accepted here so the parser does
+                // not warn about it.
+                i += 2;
+            }
             other => {
                 eprintln!("unknown argument: {other}");
                 i += 1;
@@ -88,10 +132,31 @@ fn parse_opts() -> Opts {
 }
 
 fn window_conf() -> Conf {
+    // `--window 1280x800` sets an exact integer scale (4x at 1280x800).
+    let mut width = 960;
+    let mut height = 600;
+    let args: Vec<String> = env::args().collect();
+    if let Some(pos) = args.iter().position(|a| a == "--window") {
+        if let Some(v) = args.get(pos + 1) {
+            if let Some((w, h)) = v.split_once('x') {
+                if let (Ok(w), Ok(h)) = (w.parse::<i32>(), h.parse::<i32>()) {
+                    if w >= 320 && h >= 200 {
+                        width = w;
+                        height = h;
+                    }
+                }
+            }
+        }
+    }
+    let novsync = args.iter().any(|a| a == "--novsync");
     Conf {
+        platform: macroquad::miniquad::conf::Platform {
+            swap_interval: if novsync { Some(0) } else { None },
+            ..Default::default()
+        },
         window_title: "Alien Alley (Rust)".to_owned(),
-        window_width: 960,
-        window_height: 600,
+        window_width: width,
+        window_height: height,
         high_dpi: false,
         window_resizable: true,
         ..Default::default()
@@ -104,6 +169,9 @@ async fn main() {
     let gfx = Gfx::load();
     let mut audio = Audio::load(opts.audio).await;
     let mut game = Game::new(opts.seed);
+    let mut grid = Grid::new(opts.grid, opts.grid_gap, opts.grid_gain, opts.subpixel);
+    let game_rt = render_target(320, 200);
+    game_rt.texture.set_filter(FilterMode::Nearest);
     if opts.state == State::Play {
         game.start();
     } else if opts.state == State::Over {
@@ -112,16 +180,41 @@ async fn main() {
     }
     eprintln!(
         "Alien Alley v{VERSION}: 320x200 native, assets embedded, \
-         audio={} state={:?}",
-        opts.audio, game.state
+         audio={} state={:?} grid={} (gap={:.2} gain={:.2} subpixel={})",
+        opts.audio, game.state, grid.enabled, grid.gap, grid.gain, grid.subpixel
     );
 
+    let bench_start = get_time();
     let mut frame: u64 = 0;
     loop {
         let dt = get_frame_time().min(0.05);
 
         if is_key_pressed(KeyCode::Escape) {
             std::process::exit(0);
+        }
+        if is_key_pressed(KeyCode::G) {
+            grid.enabled = !grid.enabled;
+            eprintln!("grid: {}", if grid.enabled { "on" } else { "off" });
+        }
+        if is_key_pressed(KeyCode::LeftBracket) {
+            grid.gap = (grid.gap - 0.02).clamp(0.02, 0.45);
+            grid.rebuild();
+            eprintln!("grid gap: {:.2}", grid.gap);
+        }
+        if is_key_pressed(KeyCode::RightBracket) {
+            grid.gap = (grid.gap + 0.02).clamp(0.02, 0.45);
+            grid.rebuild();
+            eprintln!("grid gap: {:.2}", grid.gap);
+        }
+        if is_key_pressed(KeyCode::Minus) {
+            grid.gain = (grid.gain - 0.05).clamp(1.0, 2.0);
+            grid.rebuild();
+            eprintln!("grid gain: {:.2}", grid.gain);
+        }
+        if is_key_pressed(KeyCode::Equal) {
+            grid.gain = (grid.gain + 0.05).clamp(1.0, 2.0);
+            grid.rebuild();
+            eprintln!("grid gain: {:.2}", grid.gain);
         }
 
         game.update(dt, &mut audio);
@@ -139,17 +232,22 @@ async fn main() {
         let vh = H * scale;
         let ox = (sw - vw) * 0.5;
         let oy = (sh - vh) * 0.5;
-        clear_background(Color::new(0.02, 0.02, 0.03, 1.0));
-        let cam = Camera2D {
+        // 1) Draw the game into a native 320x200 render target. The camera
+        //    maps the virtual screen exactly; render-target y is already
+        //    flipped, so zoom.y is negative here (unlike the screen camera).
+        set_camera(&Camera2D {
             target: vec2(W / 2.0, H / 2.0),
-            zoom: vec2(2.0 * scale / sw, 2.0 * scale / sh),
+            zoom: vec2(2.0 / W, -2.0 / H),
+            render_target: Some(game_rt.clone()),
             ..Default::default()
-        };
-        set_camera(&cam);
+        });
+        clear_background(Color::new(0.02, 0.02, 0.03, 1.0));
         game.draw(&gfx);
 
-        // Screen-space overlays (crisp default font).
+        // 2) Blit the target to the window, optionally through the grid shader.
         set_default_camera();
+        clear_background(Color::new(0.02, 0.02, 0.03, 1.0));
+        grid.draw(&game_rt.texture, ox, oy, vw, vh);
         let overlay = |text: &str, y: f32, size: u16, color: Color| {
             let m = measure_text(text, None, size, 1.0);
             draw_text(
@@ -209,6 +307,15 @@ async fn main() {
             if let Some(path) = &opts.shot {
                 get_screen_data().export_png(path);
                 eprintln!("wrote {path}");
+            }
+            if opts.frames != u64::MAX {
+                let elapsed = get_time() - bench_start;
+                eprintln!(
+                    "{} frames in {:.3}s = {:.1} fps",
+                    frame + 1,
+                    elapsed,
+                    (frame + 1) as f64 / elapsed
+                );
             }
             break;
         }
