@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alien Alley — screen-door comparison, full resolution</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0c10;
+    --panel: #14161d;
+    --line: #2a2f3d;
+    --fg: #e8e9ee;
+    --muted: #9aa0b4;
+    --accent: #ffd447;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.5 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+  header h1 { font-size: 15px; margin: 0 12px 0 0; font-weight: 650; letter-spacing: .2px; }
+  header .hint { color: var(--muted); font-size: 12px; margin-left: auto; }
+  button, select {
+    font: inherit;
+    color: var(--fg);
+    background: #1b1e27;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 4px 9px;
+  }
+  button:hover, select:hover { border-color: #3b4357; }
+  button[aria-pressed="true"] { background: #2a3142; border-color: var(--accent); color: var(--accent); }
+  main { flex: 1; min-height: 0; display: flex; }
+  .pair { flex: 1; display: flex; min-width: 0; min-height: 0; }
+  .pane { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+  .pane:last-child { border-right: 0; }
+  .pane .bar {
+    display: flex; gap: 8px; align-items: center; padding: 6px 8px;
+    border-bottom: 1px solid var(--line); background: #11141b;
+  }
+  .pane .bar select { flex: 1; min-width: 0; }
+  .pane .bar a { color: #7cc4ff; font-size: 12px; text-decoration: none; white-space: nowrap; }
+  .viewport { flex: 1; overflow: auto; background: #07080b; position: relative; }
+  .viewport img {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: #000;
+    cursor: crosshair;
+  }
+  /* Wipe mode */
+  #wipe { flex: 1; display: none; flex-direction: column; min-height: 0; }
+  #wipe.on { display: flex; }
+  body.wipe .pair { display: none; }
+  #wipe .bar { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #11141b; }
+  #wipe .bar input[type="range"] { flex: 1; accent-color: var(--accent); }
+  #wipe .stage { flex: 1; overflow: auto; background: #07080b; padding: 12px; }
+  #wipe .frame {
+    position: relative; margin: 0 auto; line-height: 0;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  #wipe .frame img { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
+  #wipe .frame img.base { position: static; }
+  #wipe .frame img.top { clip-path: inset(0 0 0 var(--split, 50%)); }
+  #wipe .tag { position: absolute; top: 8px; font-size: 12px; padding: 2px 6px; background: rgba(0,0,0,.7); border: 1px solid var(--line); border-radius: 4px; }
+  #wipe .tag.left { left: 8px; }
+  #wipe .tag.right { right: 8px; }
+  .tag { line-height: 1.4; }
+  body:fullscreen header { background: #0f1117; }
+  @media (max-width: 720px) { .pair { flex-direction: column; } .pane { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="app" style="display:flex;flex-direction:column;height:100%">
+<header>
+  <h1>Screen-door comparison — full resolution</h1>
+  <button id="full">Fullscreen (F)</button>
+  <button id="wipeBtn">Wipe (W)</button>
+  <button id="swap">Swap (S)</button>
+  <select id="zoom" title="Image zoom">
+    <option value="fit">Fit width</option>
+    <option value="1">100% (1:1)</option>
+    <option value="2">200%</option>
+    <option value="3">300%</option>
+    <option value="4">400%</option>
+  </select>
+  <label style="display:flex;gap:6px;align-items:center;color:var(--muted)">
+    <input type="checkbox" id="sync"> sync scroll
+  </label>
+  <span class="hint">Captures are 1280×800 at 4× pitch (3px content + 1px gutter).</span>
+</header>
+
+<main>
+  <div class="pair" id="pair">
+    <div class="pane">
+      <div class="bar">
+        <select id="leftSel"></select>
+        <a id="leftOpen" target="_blank" rel="noopener">open PNG</a>
+      </div>
+      <div class="viewport" id="leftView"><img id="leftImg" alt="left comparison image"></div>
+    </div>
+    <div class="pane">
+      <div class="bar">
+        <select id="rightSel"></select>
+        <a id="rightOpen" target="_blank" rel="noopener">open PNG</a>
+      </div>
+      <div class="viewport" id="rightView"><img id="rightImg" alt="right comparison image"></div>
+    </div>
+  </div>
+
+  <div id="wipe">
+    <div class="bar">
+      <select id="wipeSel" style="flex:0 0 auto;max-width:46vw"></select>
+      <input id="split" type="range" min="0" max="100" value="50">
+      <span id="splitLabel" style="color:var(--muted);font-variant-numeric:tabular-nums">50%</span>
+    </div>
+    <div class="stage" id="wipeStage">
+      <div class="frame" id="wipeFrame">
+        <img class="base" id="wipeA" alt="grid off">
+        <img class="top" id="wipeB" alt="grid on">
+        <span class="tag left" id="wipeLabelA">off</span>
+        <span class="tag right" id="wipeLabelB">on</span>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+/* Every entry points at a real file in this repository (relative to docs/).
+   Pair a "before" with an "after" using the two selects, or switch to Wipe. */
+const ITEMS = [
+  { group: "Rust", label: "Rust — grid off", src: "../rust/shots/grid/off.png" },
+  { group: "Rust", label: "Rust — hard RGB, tone gain 1.78 (default)", src: "../rust/shots/grid/on.png" },
+  { group: "Rust", label: "Rust — hard RGB, linear gain 1.78 (clips)", src: "../rust/shots/grid/modes/hard_rgb_auto.png" },
+  { group: "Rust", label: "Rust — hard RGB, linear gain 1.35", src: "../rust/shots/grid/modes/hard_rgb_135.png" },
+  { group: "Rust", label: "Rust — hard RGB, tone gain 1.35", src: "../rust/shots/grid/modes/hard_rgb_tone_135.png" },
+  { group: "Rust", label: "Rust — hard mono, tone gain 1.35", src: "../rust/shots/grid/modes/hard_mono_tone_135.png" },
+  { group: "Rust", label: "Rust — soft RGB mask, gain 1.30", src: "../rust/shots/grid/modes/soft_rgb.png" },
+  { group: "Rust", label: "Rust — soft mono mask, gain 1.30", src: "../rust/shots/grid/modes/soft_mono.png" },
+  { group: "Rust", label: "Rust — 1600×1000, fixed 4+1 lattice (s=5)", src: "../rust/shots/grid/on-5x.png" },
+  { group: "Rust", label: "Rust — title, grid off", src: "../rust/shots/grid/title-off.png" },
+  { group: "Rust", label: "Rust — title, grid on", src: "../rust/shots/grid/title-on.png" },
+  { group: "HTML", label: "HTML — grid off", src: "../fidelity/grid/html-off.png" },
+  { group: "HTML", label: "HTML — hard RGB, gain on (default)", src: "../fidelity/grid/html-on.png" },
+  { group: "HTML", label: "HTML — title, grid off", src: "../fidelity/grid/html-title-off.png" },
+  { group: "HTML", label: "HTML — title, grid on", src: "../fidelity/grid/html-title-on.png" },
+];
+
+const $ = (id) => document.getElementById(id);
+const state = { zoom: "fit", wipe: false };
+
+function fillSelect(sel, selectedLabel) {
+  sel.innerHTML = "";
+  const groups = {};
+  for (const item of ITEMS) {
+    if (!groups[item.group]) {
+      const og = document.createElement("optgroup");
+      og.label = item.group;
+      groups[item.group] = og;
+      sel.appendChild(og);
+    }
+    const o = document.createElement("option");
+    o.value = item.src;
+    o.textContent = item.label;
+    o.dataset.label = item.label;
+    if (item.label === selectedLabel) o.selected = true;
+    groups[item.group].appendChild(o);
+  }
+}
+
+function setPair(leftIdx, rightIdx) {
+  const left = ITEMS[leftIdx], right = ITEMS[rightIdx];
+  $("leftImg").src = left.src;
+  $("rightImg").src = right.src;
+  $("leftImg").dataset.src = left.src;
+  $("rightImg").dataset.src = right.src;
+  $("leftOpen").href = left.src;
+  $("rightOpen").href = right.src;
+  $("leftSel").value = left.src;
+  $("rightSel").value = right.src;
+  $("leftImg").alt = left.label;
+  $("rightImg").alt = right.label;
+  applyZoom();
+}
+
+function applyZoom() {
+  for (const img of [$("leftImg"), $("rightImg")]) {
+    const natural = 1280;
+    if (state.zoom === "fit") {
+      img.style.width = "100%";
+      img.style.maxWidth = "100%";
+      img.style.height = "auto";
+    } else {
+      const f = Number(state.zoom);
+      img.style.width = `${natural * f}px`;
+      img.style.maxWidth = "none";
+      img.style.height = `${800 * f}px`;
+    }
+  }
+  layoutWipe();
+}
+
+function currentIcons() {
+  const a = ITEMS.find((i) => i.src === $("leftSel").value) || ITEMS[0];
+  const b = ITEMS.find((i) => i.src === $("rightSel").value) || ITEMS[1];
+  return [a, b];
+}
+
+function syncScroll() {
+  if (!$("sync").checked) return;
+  const l = $("leftView"), r = $("rightView");
+  let lock = false;
+  const sync = (from, to) => () => {
+    if (lock) return;
+    lock = true;
+    to.scrollLeft = from.scrollLeft;
+    to.scrollTop = from.scrollTop;
+    requestAnimationFrame(() => { lock = false; });
+  };
+  l.addEventListener("scroll", sync(l, r));
+  r.addEventListener("scroll", sync(r, l));
+}
+
+function layoutWipe() {
+  if (!state.wipe) return;
+  const [a, b] = currentIcons();
+  const w = ITEMS.find((i) => i.src === a.src) ? 1280 : 1280;
+  const zoomFactor = state.zoom === "fit"
+    ? Math.max(1, Math.floor(($("wipeStage").clientWidth - 24) / w))
+    : Number(state.zoom);
+  const width = w * zoomFactor;
+  const height = 800 * zoomFactor;
+  const frame = $("wipeFrame");
+  frame.style.width = `${width}px`;
+  frame.style.height = `${height}px`;
+  for (const img of [$("wipeA"), $("wipeB")]) {
+    img.style.width = `${width}px`;
+    img.style.height = `${height}px`;
+  }
+}
+
+function openWipe() {
+  state.wipe = true;
+  document.body.classList.add("wipe");
+  $("wipe").classList.add("on");
+  $("wipeBtn").setAttribute("aria-pressed", "true");
+  const [a, b] = currentIcons();
+  $("wipeA").src = a.src;
+  $("wipeB").src = b.src;
+  $("wipeLabelA").textContent = a.label;
+  $("wipeLabelB").textContent = b.label;
+  fillWipeSelect(a, b);
+  layoutWipe();
+}
+
+function closeWipe() {
+  state.wipe = false;
+  document.body.classList.remove("wipe");
+  $("wipe").classList.remove("on");
+  $("wipeBtn").setAttribute("aria-pressed", "false");
+}
+
+function fillWipeSelect(a, b) {
+  const sel = $("wipeSel");
+  sel.innerHTML = "";
+  const o = document.createElement("option");
+  o.value = `${a.src}|${b.src}`;
+  o.textContent = `${a.label}  ⟷  ${b.label}`;
+  sel.appendChild(o);
+  // A second pairing with the same left but the other default partner is handy.
+  if (a.src !== b.src) {
+    const o2 = document.createElement("option");
+    o2.value = `${b.src}|${a.src}`;
+    o2.textContent = `${b.label}  ⟷  ${a.label}`;
+    sel.appendChild(o2);
+  }
+}
+
+function updateSplit() {
+  const v = Number($("split").value);
+  $("wipeFrame").style.setProperty("--split", `${v}%`);
+  $("splitLabel").textContent = `${v}%`;
+}
+
+// --- wiring ---------------------------------------------------------------
+function init() {
+  fillSelect($("leftSel"), ITEMS[0].label);
+  fillSelect($("rightSel"), ITEMS[1].label);
+  setPair(0, 1);
+  syncScroll();
+
+  $("leftSel").addEventListener("change", () => {
+    const i = ITEMS.findIndex((x) => x.src === $("leftSel").value);
+    $("leftImg").src = ITEMS[i].src;
+    $("leftImg").alt = ITEMS[i].label;
+    $("leftOpen").href = ITEMS[i].src;
+    applyZoom();
+  });
+  $("rightSel").addEventListener("change", () => {
+    const i = ITEMS.findIndex((x) => x.src === $("rightSel").value);
+    $("rightImg").src = ITEMS[i].src;
+    $("rightImg").alt = ITEMS[i].label;
+    $("rightOpen").href = ITEMS[i].src;
+    applyZoom();
+  });
+  $("zoom").addEventListener("change", (e) => { state.zoom = e.target.value; applyZoom(); });
+  $("swap").addEventListener("click", () => {
+    const a = $("leftSel").value, b = $("rightSel").value;
+    const ia = ITEMS.findIndex((x) => x.src === a), ib = ITEMS.findIndex((x) => x.src === b);
+    setPair(ib, ia);
+    if (state.wipe) openWipe();
+  });
+  $("wipeBtn").addEventListener("click", () => state.wipe ? closeWipe() : openWipe());
+  $("wipeSel").addEventListener("change", (e) => {
+    const [a, b] = e.target.value.split("|");
+    $("wipeA").src = a; $("wipeB").src = b;
+    const la = ITEMS.find((x) => x.src === a)?.label || a;
+    const lb = ITEMS.find((x) => x.src === b)?.label || b;
+    $("wipeLabelA").textContent = la;
+    $("wipeLabelB").textContent = lb;
+  });
+  $("split").addEventListener("input", updateSplit);
+  $("full").addEventListener("click", async () => {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch (e) { /* fullscreen may be blocked; ignore */ }
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.target.matches("select, input")) return;
+    if (e.key === "f" || e.key === "F") $("full").click();
+    if (e.key === "w" || e.key === "W") $("wipeBtn").click();
+    if (e.key === "s" || e.key === "S") $("swap").click();
+  });
+  window.addEventListener("resize", layoutWipe);
+  updateSplit();
+}
+
+init();
+</script>
+</body>
+</html>

@@ -32,16 +32,36 @@
     align-items: center;
     gap: 10px;
   }
-  canvas {
+  .screen {
+    position: relative;
+    display: inline-block;
+    line-height: 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55);
+    isolation: isolate;
+    touch-action: none;
+  }
+  .screen canvas {
     display: block;
     background: #000;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    box-shadow: 0 18px 50px rgba(0,0,0,.55);
-    touch-action: none;
   }
+  /* Pre-rendered LCD grid: one compositor layer, multiplied over the game.
+     It is built once per integer scale, not per frame. */
+  #lcd {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    mix-blend-mode: multiply;
+    image-rendering: pixelated;
+  }
+  .screen.lcd #lcd { opacity: 1; }
   .caption { font-size: 13px; color: var(--muted); text-align: center; }
   .caption kbd {
     font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -86,16 +106,21 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.1.2 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v0.2.0 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
 </header>
 
 <main>
   <div class="stage">
-    <canvas id="game" width="320" height="200" aria-label="Alien Alley, a vertical scrolling space shooter"></canvas>
+    <div class="screen" id="screen">
+      <canvas id="game" width="320" height="200" aria-label="Alien Alley, a vertical scrolling space shooter"></canvas>
+      <canvas id="lcd" aria-hidden="true"></canvas>
+    </div>
     <p class="caption">
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move ·
       <kbd>Space</kbd> / <kbd>Ctrl</kbd> fire · <kbd>Space</kbd> start ·
-      <kbd>R</kbd> restart · <kbd>Esc</kbd> title
+      <kbd>R</kbd> restart · <kbd>Esc</kbd> title ·
+      <kbd>G</kbd> LCD grid · <kbd>H</kbd> RGB/mono · <kbd>J</kbd> gain
+      <span id="lcdstatus" class="small"></span>
     </p>
   </div>
 
@@ -383,6 +408,43 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
     </p>
   </section>
 
+  <section class="card">
+    <h2>9. Screen-door / LCD grid (branch feature)</h2>
+    <p>
+      Press <kbd>G</kbd> to overlay an LCD-style pixel grid; <kbd>H</kbd> swaps
+      between RGB subpixels and a monochrome black matrix; <kbd>J</kbd> toggles
+      the brightness compensation. The pattern is built once per integer scale
+      into an offscreen tile and multiplied over the game canvas by the browser's
+      compositor. No per-frame JavaScript touches pixels, so the frame loop is
+      unchanged; the only cost is one additional composited layer.
+    </p>
+    <p>
+      Both implementations now use integer pitch geometry. With scale
+      <code>s</code> (window pixels per virtual pixel) the content is
+      <code>k = s - 1</code> pixels square and the last row/column is a one-pixel
+      black gutter. Every virtual pixel therefore maps to an <code>s × s</code>
+      square pitch containing a <code>k × k</code> square aperture: no resampling,
+      no half pixels, no fractional period to beat against the lattice. The RGB
+      bands are split inside <code>k</code>; when <code>k &lt; 3</code> (s = 2 or 3)
+      the mode is monochrome.
+    </p>
+    <p>
+      Aspect stays 16:10 (320×200 with square pixels). The 4:3 CRT look would
+      require 1.2:1 non-square pixels and is not used. At 4× (1280×800) the
+      effective content is 3×3 per pixel; for 4× content you need a 1600×1000
+      window. The status line under the canvas reports the current pitch.
+    </p>
+    <p class="small">
+      Measured at 1280×800: the HTML overlay with gain off runs at 60.1 fps
+      versus 60.5 with no grid (no measurable cost); the CSS brightness filter
+      costs about 2.5 fps (58.0), which is why <kbd>J</kbd> exists. Rust applies
+      gain with a tone curve inside the shader (≈2,804 → 2,797 fps uncapped,
+      debug); the browser can only use linear CSS brightness, capped at 1.55.
+      The crisp overlay text is drawn outside the game image and is deliberately
+      not gridded.
+    </p>
+  </section>
+
   <footer>
     <p>
       Original game © 1994 David G. Roberts, released as freeware. Graphics © Kevin Long.
@@ -390,7 +452,7 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
       retained on the title page and here; see <code>LICENSE.md</code> and
       <code>NOTICE.md</code> in the repository.
     </p>
-    <p class="small">Build statistics: 33 assets, 4.31 MB of binary, 5.78 MB as one HTML file (base64 adds 34% plus the prose and code).</p>
+    <p class="small">Build statistics: 33 assets, 4.31 MB of binary, 5.79 MB as one HTML file (base64 adds 34% plus the prose and code).</p>
   </footer>
 </main>
 
@@ -616,6 +678,22 @@ const FIRE_KEYS = new Set(['Space', 'ControlLeft', 'ControlRight', 'AltLeft', 'A
 
 window.addEventListener('keydown', (e) => {
   unlockAudio();
+  if (e.code === 'KeyG') {
+    toggleLcd();
+    e.preventDefault();
+    return;
+  }
+  if (e.code === 'KeyH') {
+    toggleLcdSubpixel();
+    e.preventDefault();
+    return;
+  }
+  if (e.code === 'KeyJ') {
+    lcd.gainOn = !lcd.gainOn;
+    if (lcd.on) buildLcd();
+    e.preventDefault();
+    return;
+  }
   if (e.code === 'Escape') {
     game.state = 'title';
     playMusic('intro');
@@ -930,12 +1008,108 @@ function draw() {
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
-  // window corner. 0.1.2 is replaced at build time.
+  // window corner. 0.2.0 is replaced at build time.
   ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'rgba(200,200,210,.8)';
-  ctx.fillText('v0.1.2', W - 2, H - 1);
+  ctx.fillText('v0.2.0', W - 2, H - 1);
+}
+
+/* ============================================================================
+   7. LCD / SCREEN-DOOR GRID (branch feature)
+   ----------------------------------------------------------------------------
+   The Rust build runs a fragment shader over a 320x200 render target. Here the
+   same pattern is a static image composited over the canvas with
+   `mix-blend-mode: multiply`, which the browser does on the GPU:
+
+     * one black pixel on the right and bottom edge of every virtual pixel
+       -> the black matrix / screen-door gaps
+     * three vertical bands per pixel with the non-dominant channels at 0.72
+       -> RGB subpixels (cell >= 3 physical pixels; at 1-2x the cell is too
+          small to split, so mono is used)
+
+   The tile is built once per integer scale and reused. There is no per-frame
+   JavaScript work, no getImageData, and no second draw call: only one extra
+   compositor layer. That is why it does not cost meaningful FPS.
+   ==========================================================================*/
+const screenEl = document.getElementById('screen');
+const lcdCanvas = document.getElementById('lcd');
+const lcd = { on: false, subpixel: true, gainOn: true, scale: 1 };
+
+function buildLcd() {
+  const s = lcd.scale;
+  const k = Math.max(1, s - 1);          // content pixels, integer gutter 1
+  const rgb = lcd.subpixel && k >= 3;
+  // Linear CSS brightness clips highlights, so cap it; the Rust shader uses a
+  // tone curve instead and can apply the full (s/k)^2.
+  const gain = lcd.gainOn ? Math.min(1.55, (s * s) / (k * k)) : 1.0;
+  lcd.gain = gain;
+  lcd.rgb = rgb;
+
+  lcdCanvas.width = W * s;
+  lcdCanvas.height = H * s;
+  lcdCanvas.style.width = `${W * s}px`;
+  lcdCanvas.style.height = `${H * s}px`;
+
+  const tile = document.createElement('canvas');
+  tile.width = s;
+  tile.height = s;
+  const t = tile.getContext('2d');
+
+  // Content area [0,k) x [0,k); the last row/column is the black gutter.
+  t.fillStyle = '#fff';
+  t.fillRect(0, 0, k, k);
+
+  if (rgb) {
+    const b1 = Math.round(k / 3);
+    const b2 = Math.round((k * 2) / 3);
+    // Multiply factors: 1.0 on the dominant channel, 0.72 on the others.
+    t.fillStyle = 'rgb(255,184,184)';
+    t.fillRect(0, 0, b1, k);
+    t.fillStyle = 'rgb(184,255,184)';
+    t.fillRect(b1, 0, b2 - b1, k);
+    t.fillStyle = 'rgb(184,184,255)';
+    t.fillRect(b2, 0, k - b2, k);
+  }
+
+  t.fillStyle = '#000';
+  t.fillRect(k, 0, s - k, s);
+  t.fillRect(0, k, k, s - k);
+
+  const ctx = lcdCanvas.getContext('2d');
+  ctx.clearRect(0, 0, lcdCanvas.width, lcdCanvas.height);
+  ctx.fillStyle = ctx.createPattern(tile, 'repeat');
+  ctx.fillRect(0, 0, lcdCanvas.width, lcdCanvas.height);
+
+  canvas.style.filter = lcd.gainOn
+    ? `brightness(${gain.toFixed(2)}) saturate(1.02)`
+    : '';
+  const status = document.getElementById('lcdstatus');
+  if (status) {
+    status.textContent = lcd.on
+      ? `LCD: ${rgb ? 'RGB' : 'mono'}, ${s}x pitch (${k}px content + 1px gutter, gain ${lcd.gainOn ? 'on' : 'off'})`
+      : '';
+  }
+}
+
+function setLcd(on) {
+  lcd.on = on;
+  screenEl.classList.toggle('lcd', on);
+  if (on) {
+    buildLcd();
+  } else {
+    canvas.style.filter = '';
+    const status = document.getElementById('lcdstatus');
+    if (status) status.textContent = '';
+  }
+}
+
+function toggleLcd() { setLcd(!lcd.on); }
+
+function toggleLcdSubpixel() {
+  lcd.subpixel = !lcd.subpixel;
+  if (lcd.on) buildLcd();
 }
 
 /* ============================================================================
@@ -961,11 +1135,13 @@ function loadImages() {
 
 function fitCanvas() {
   // Leave room for the page around the game; never scale below 1x.
-  const availW = Math.min(window.innerWidth - 32, 1100);
+  const availW = Math.min(window.innerWidth - 32, 1400);
   const availH = Math.max(240, window.innerHeight * 0.62);
   const scale = Math.max(1, Math.floor(Math.min(availW / W, availH / H)));
   canvas.style.width = `${W * scale}px`;
   canvas.style.height = `${H * scale}px`;
+  lcd.scale = scale;
+  if (lcd.on) buildLcd();
 }
 window.addEventListener('resize', fitCanvas);
 

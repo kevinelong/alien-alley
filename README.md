@@ -77,10 +77,11 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.1.2
+rust/                     Cargo package, version 0.2.0
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
+  src/grid.rs             screen-door / LCD grid shader (branch feature)
   shots/                  verification screenshots
 assets/                   converted, shared assets
   gfx/qb64/               canonical game set (24 PNGs)
@@ -90,6 +91,7 @@ assets/                   converted, shared assets
   manifest.json           per-file hashes, sizes, alpha mode, provenance
   palette.json            the original 256-colour VGA palette
   contact-sheet.png       visual index of the canonical set
+docs/SCREEN-DOOR.md       grid effect: shader, HTML overlay, measurements
 tools/
   convert_assets.py       PCX -> PNG (colour key baked into alpha), sheet slicer
   render_music.sh         MIDI -> Ogg (FluidSynth + FluidR3 GM + loudnorm)
@@ -261,6 +263,38 @@ Android. The remaining work is packaging and input, not a rewrite:
 
 The simulation has no window or platform calls, so it should move unchanged.
 
+## Screen-door grid (branch feature)
+
+This branch adds an optional LCD pixel grid to both targets, using integer
+pitch geometry: at scale `s` each virtual pixel is a `k = s-1` square aperture
+plus a 1 px black gutter on its right and bottom, so the pitch is `s × s`, the
+content is `k × k`, the output stays 16:10, and every edge lands on a device
+pixel. RGB needs `k >= 3` (s >= 4); 1280×800 is the smallest RGB pitch, and 4×
+content needs 1600×1000. Letterbox offsets are floored to integers.
+
+Rust applies luminance compensation `(s/k)²` through a tone curve, so highlights
+never clip. HTML uses a static tile composited with `mix-blend-mode: multiply`
+and a capped CSS brightness filter.
+
+![Grid comparison: Rust off/on, HTML off/on](docs/images/grid-compare.png)
+
+Rust renders into the physical framebuffer (`high_dpi`), maps one world unit to
+one device pixel, and computes the grid from integer `gl_FragCoord` values —
+not `fract(uv)` — so gutters cannot round away at any scale. Enabling the grid
+below 4× grows the window once. `--grid-check` verifies the captured framebuffer:
+0 mismatches at 1280×800 (6,400 px), 1600×1000 (10,000), 1920×1200 (14,400) and
+an odd 1281×800 window.
+
+Measured at 1280×800 (4×): Rust debug uncapped 2,803.8 fps off vs 2,797.4 fps on
+(0.2%); HTML grid overlay 60.1 fps with gain off vs 60.5 off (no loss), 58.0 fps
+with the brightness filter on (`J` disables it). `G` toggles the grid,
+`H` switches RGB/monochrome in HTML, `[`/`]` tune the Rust gap.
+
+The branch also keeps eight treatments for side-by-side comparison at 1:1 device
+pixels, including linear-gain clipping, tone-mapped gain, mono/RGB and the soft
+virtual-unit mask. Full math, lattice measurements and reproduction commands:
+`docs/SCREEN-DOOR.md`.
+
 ## Licensing
 
 The new code and documentation here are FSL-1.1-MIT (`LICENSE.md`). The original
@@ -272,7 +306,7 @@ credits attached when redistributing.
 
 ## Version
 
-`0.1.2` — the fidelity fixes above are bug fixes, so the patch version moved from the 0.1.1 baseline. One
+`0.2.0` — minor bump for the optional screen-door grid pass on this branch; the 0.1.2 fidelity fixes remain in the same tree. One
 constant is authoritative per target (`Cargo.toml` for Rust, the template for
 HTML), and both display it: bottom-right of the Rust window and bottom-right of
 the game canvas.
