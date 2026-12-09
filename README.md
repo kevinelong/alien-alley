@@ -81,7 +81,7 @@ rust/                     Cargo package, version 0.2.0
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
-  src/grid.rs             screen-door / LCD grid shader (branch feature)
+  src/grid.rs             screen-door / LCD grid shader
   shots/                  verification screenshots
 assets/                   converted, shared assets
   gfx/qb64/               canonical game set (24 PNGs)
@@ -263,9 +263,9 @@ Android. The remaining work is packaging and input, not a rewrite:
 
 The simulation has no window or platform calls, so it should move unchanged.
 
-## Screen-door grid (branch feature)
+## Screen-door grid
 
-This branch adds an optional LCD pixel grid to both targets, using integer
+The game optionally adds an LCD pixel grid to both targets, using integer
 pitch geometry: at scale `s` each virtual pixel is a `k = s-1` square aperture
 plus a 1 px black gutter on its right and bottom, so the pitch is `s × s`, the
 content is `k × k`, the output stays 16:10, and every edge lands on a device
@@ -306,7 +306,7 @@ credits attached when redistributing.
 
 ## Version
 
-`0.2.0` — minor bump for the optional screen-door grid pass on this branch; the 0.1.2 fidelity fixes remain in the same tree. One
+`0.2.0` — minor bump for the optional screen-door grid pass; the 0.1.2 fidelity fixes remain in the same tree. One
 constant is authoritative per target (`Cargo.toml` for Rust, the template for
 HTML), and both display it: bottom-right of the Rust window and bottom-right of
 the game canvas.

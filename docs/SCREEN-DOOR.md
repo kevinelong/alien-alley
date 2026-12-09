@@ -1,6 +1,6 @@
 # Screen-door / LCD pixel grid — geometry, comparison, measurements
 
-Branch: `feature/screen-door-grid` (not merged to `main`).
+Shipped in v0.2.0 on `main`.
 
 The goal was not just "add a grid": the grid has to sit exactly on the original
 pixel lattice, keep square pixels and 16:10, and avoid moiré. Several treatments

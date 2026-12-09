@@ -16,7 +16,7 @@
 //! `--seed N`, `--window WxH`. They exist so the build can be smoke-tested and
 //! screenshotted without a human at the keyboard.
 //!
-//! ## Screen-door grid (branch feature)
+//! ## Screen-door grid
 //! `--grid` enables a post-processing pass (`grid.rs`): the game is drawn into
 //! a 320x200 render target and scaled through a shader with integer pitch
 //! geometry — `k = s - gutter` content pixels, square, plus a whole-pixel black
