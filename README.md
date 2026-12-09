@@ -1,0 +1,239 @@
+# Alien Alley — 1994 DOS shooter, rebuilt twice
+
+*Alien Alley* is a vertically scrolling space shooter released in 1994 with the
+book **PC Game Programming Explorer** by Dave Roberts. This repository carries
+two modern implementations built on the original art:
+
+| Target | Entry point | What it is |
+| --- | --- | --- |
+| Desktop | `rust/` | Rust + [macroquad](https://macroquad.rs). One executable, all assets embedded, integer-scaled 320×200. |
+| Web | `alien-alley.html` | One self-contained HTML file. Same rules, same assets, all embedded as data URIs; open it with no server. |
+
+![Title screen](rust/shots/title.png)
+
+![Gameplay](rust/shots/play.png)
+
+Both are playable slices of the 1994 rules, not a reimagining: five shield
+segments, twin hero bolts, up to four aliens, 10 points per kill, a wrapping
+10×8 window of the original 10×32 star map, and the three MIDI tracks rendered
+to Ogg. The HUD, title page, ships, planets and explosions are the original
+PCX art, converted once and shared by both targets.
+
+## Try it
+
+**HTML**
+
+```text
+open alien-alley.html          # Windows
+xdg-open alien-alley.html      # Linux
+```
+
+The file is 5.8 MB because the music is inside it. No network, no server, no
+sibling files. Audio starts on your first key press or click, as browsers
+require.
+
+**Rust (Windows desktop today)**
+
+```text
+cd rust
+cargo run --release
+```
+
+Controls: **WASD / arrows** move, **Space / Ctrl / Alt / left click** fire,
+**Space / Enter** start, **R / Esc** restart or return to the title.
+
+For a smoke test without a keyboard:
+
+```text
+cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audio
+```
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| `W` `A` `S` `D`, arrows | Move |
+| `Space`, `Ctrl`, `Alt`, left click | Fire (edge-triggered, one volley per press) |
+| `Space`, `Enter`, `K` (title) | Start |
+| `R` | Restart a game |
+| `Esc` | Return to the title (Rust exits; HTML returns to title) |
+
+## Repository layout
+
+```text
+alien-alley.html          generated single-file game (5.8 MB)
+web/template.html         readable source of that page
+rust/                     Cargo package, version 0.1.1
+  src/main.rs             window, CLI, camera, overlays, frame loop
+  src/game.rs             simulation + world/HUD drawing (ported rules)
+  src/assets.rs           embedded textures, audio, music state
+  shots/                  verification screenshots
+assets/                   converted, shared assets
+  gfx/qb64/               canonical game set (24 PNGs)
+  gfx/book/               every 1994 PCX converted as-is
+  gfx/sheets/             ALIENSPR/TILES cut via their .CSD descriptors
+  audio/sfx|lmidi|music   WAV effects, original .mid, rendered .ogg
+  manifest.json           per-file hashes, sizes, alpha mode, provenance
+  palette.json            the original 256-colour VGA palette
+  contact-sheet.png       visual index of the canonical set
+tools/
+  convert_assets.py       PCX -> PNG (colour key baked into alpha), sheet slicer
+  render_music.sh         MIDI -> Ogg (FluidSynth + FluidR3 GM + loudnorm)
+  build_html.py           assets + template -> alien-alley.html
+  fetch_upstream.sh       pinned clones + original archive (git-ignored)
+NOTICE.md                 third-party provenance and licences
+LICENSE.md                FSL-1.1-MIT for this repository's own work
+```
+
+`upstream/` is deliberately **not committed**. It is reproduced exactly with
+`bash tools/fetch_upstream.sh` (pinned commits and SHA-256 checks), so the
+build is reproducible without re-hosting the 1994 archive or the QB64 port.
+
+## Where the code came from
+
+Searched GitHub (`/search/repositories?q="alien alley"`), the fork network of
+the one maintained port, and the original author's site. Everything found:
+
+| Repo | Kind | Pinned commit | Pushed |
+| --- | --- | --- | --- |
+| [a740g/Alien-Alley](https://github.com/a740g/Alien-Alley) | QB64-PE source port (MIT), the maintained base | `a6cbc26` | 2026-11-02 |
+| [kevinelong/Alien-Alley-64](https://github.com/kevinelong/Alien-Alley-64) | fork of the port | `04b42d5` | 2024-01-31 |
+| [DinoByte10/Alien-Alley-64](https://github.com/DinoByte10/Alien-Alley-64) | fork, identical tip to the above | — | 2024-01-31 |
+| [DualBrain/AlienAlleyQB64](https://github.com/DualBrain/AlienAlleyQB64) | fork, older single-frame art | `a317125` | 2023-02-05 |
+| [tailscreatesstuff32/AlienAlleyQB64](https://github.com/tailscreatesstuff32/AlienAlleyQB64) | fork | `86feecce` | 2022-10-12 |
+| [gzwplato/AlienAlleyFB](https://github.com/gzwplato/AlienAlleyFB) | FreeBASIC + Allegro 4 version | `648fe72` | 2021-07-29 |
+| [VB6Hobbyst7/AlienAlleyFB](https://github.com/VB6Hobbyst7/AlienAlleyFB) | fork of the FreeBASIC version | — | 2021-07-29 |
+| [kevinelong/AlienAlley](https://github.com/kevinelong/AlienAlley) | Java reimplementation (2025), PNG art only | `a8b492f` | 2025-06-09 |
+| [droberts.com/pcgpex](http://www.droberts.com/pcgpex/) | original 1994 Turbo C source + PCX + MIDI | zips, SHA-256 in NOTICE | 1994 |
+
+The lineage is stated by the port itself: Turbo C (1994) → FreeBASIC/Allegro →
+QB64-PE. The 1994 archive has the real original: `BITBLT.C`, `ALIEN3.C`, the
+PCX art, the `.8` raw samples and the MIDI files. That archive, not the forks,
+is the authority for the rules and the assets.
+
+## Asset pipeline
+
+`tools/convert_assets.py` reads both the 1994 files and the port's re-cut set:
+
+1. **PCX → RGBA PNG.** Each PCX is decoded through its own 256-colour palette.
+   Sprites get alpha 0 wherever the pixel index is 0, because the original
+   blitter tests exactly that (`if (*Bitmap != 0)` in `BITBLT.C`). Screens, HUD
+   panels and digits were drawn with the *NoTransparent* blitter, so their
+   black stays opaque.
+2. **Sheet slicing.** `SPRITES/ALIENSPR.PCX` and `TILES.PCX` carry `.CSD` text
+   maps (`name x1 y1 x2 y2`, inclusive). Each named rectangle becomes a PNG
+   under `assets/gfx/sheets/`.
+3. **Manifest.** Every output records its PCX source, both SHA-256 hashes,
+   size, centre origin and alpha mode in `assets/manifest.json`. Re-running the
+   converter is byte-stable.
+4. **Music.** MIDI cannot be played by browsers or macroquad without a
+   synthesiser, so `render_music.sh` renders the three tracks with FluidSynth
+   and FluidR3 GM, normalises to −18 LUFS / −2 dBTP and encodes Ogg Vorbis. The
+   original `.mid` files stay in `assets/audio/midi/`.
+5. **Effects.** The 1994 `.8` files are raw 8-bit samples (5334 and 2207
+   frames). The port ships the same audio as 11 kHz 16-bit mono WAV; those are
+   used directly.
+
+Measured conversions (this build):
+
+* **82 PNGs** across the book set, the port set and the two sliced sheets.
+* Sprites have alpha extremes `(0, 255)`; title/HUD/digits are fully opaque
+  `(255, 255)`.
+* `HERO`, `EXP1–EXP5`, `MISSILE`, `MTRAILU`, `STARS1`, `EARTH`, `TITLE` and
+  digits `0–9` are pixel-identical between the 1994 PCX and the port's
+  re-cut files. The port's `alien0` differs from `ALIEN.PCX` only in a small
+  patch at `(4,18)–(28,20)`; both versions are kept.
+* Music: intro 64.4 s, main 143.3 s, end 35.0 s; measured peaks −4.0, −3.1 and
+  −7.0 dB after normalisation (no clipping).
+
+## The two implementations
+
+Both are structured around the same four pieces, so they can be read in
+parallel:
+
+| Concern | Rust | HTML |
+| --- | --- | --- |
+| Assets | `src/assets.rs`, `include_bytes!` at compile time | `ASSETS` object of data URIs |
+| Rules | `src/game.rs` (`Game::update_play`) | section 5 of the page script |
+| Presentation | `src/main.rs`: integer scale, `Camera2D`, screen-space text | canvas 320×200, CSS integer scale, canvas text |
+| Audio | macroquad `Sound`, state-driven track switch | `<audio>` elements, gesture unlock |
+
+Shared constants (identical in both files): 320×200 native, 170 px playfield,
+32 px tiles, 10×8 wrapping map, spawns every 1.1–2.3 s, up to 4 aliens, hero
+150 px/s, alien fall 100 px/s, hero bolt 300 px/s, alien bolt 200 px/s,
+starfield 70 px/s, 1.7 s alien fire lockout, 5 shields, 10 points per alien.
+
+Deliberate differences from 1994, stated once and applied in both targets:
+
+* Collision is radius-based instead of bitmap-mask based. At 32×31 sprites the
+  hit feel is the same and the cost is lower on phones.
+* Shields use the 1994 five-segment rule. The 2026 port rebalanced to 80 units
+  with 5 damage per hit; that was not adopted.
+* High scores are session-only; the original wrote `AAHSCORE.DAT`. Adding
+  persistence needs a writable directory, which differs between desktop and
+  Android, so it is left for the packaging step.
+* Input is keyboard + mouse. Touch and gamepad are the next platform work.
+
+## Verification
+
+What was actually run, with results:
+
+* `python tools/convert_assets.py` → 82 PNGs, 8 audio entries, manifest.
+* `bash tools/render_music.sh` (WSL, FluidSynth + FluidR3 GM, ffmpeg) → three
+  Ogg tracks with the levels above.
+* `cargo build` and `cargo build --release` → clean; release binary **5.7 MB**
+  with all art and audio inside.
+* `alien-alley.exe --frames N --shot PATH` → title, gameplay and game-over
+  screenshots at 960×600 in `rust/shots/`. The debug and release binaries both
+  start with audio enabled (Ogg decoding verified by the absence of load
+  errors).
+* `python tools/build_html.py` twice → identical SHA-256 (deterministic output).
+* Page loaded in headless Chrome 158 over CDP: **33 embedded assets**, no
+  console errors; scripted key input started a game, moved the ship, fired, and
+  scored **60 points** (six kills), with the HUD updating and shields intact.
+  A headless-only artefact was found and worked around for the test: hidden
+  tabs throttle `requestAnimationFrame`, so the tab was brought to the front
+  before timing the simulation.
+
+## Build the derived files
+
+```text
+bash tools/fetch_upstream.sh     # once; populates git-ignored upstream/
+python tools/convert_assets.py   # PCX -> PNG + manifest
+bash tools/render_music.sh       # MIDI -> Ogg (needs fluidsynth + ffmpeg)
+python tools/build_html.py       # -> alien-alley.html
+cd rust && cargo build --release # -> target/release/alien-alley.exe
+```
+
+The HTML page documents the pipeline, the engine and the trade-offs in plain
+English as you scroll; its script is sectioned and commented, and the Rust
+modules carry the same explanations at the top of each file.
+
+## Android next
+
+macroquad/miniquad is the reason this target was chosen: it already supports
+Android. The remaining work is packaging and input, not a rewrite:
+
+1. Add touch controls (drag to move, tap/hold to fire) in `game.rs` input.
+2. Package with `cargo-apk` and an NDK toolchain; assets are already embedded,
+   so no asset-copy step is needed.
+3. Handle the Android back button and pause/resume audio.
+4. Optional: gamepad support, high-score persistence, a settings screen.
+
+The simulation has no window or platform calls, so it should move unchanged.
+
+## Licensing
+
+The new code and documentation here are FSL-1.1-MIT (`LICENSE.md`). The game
+itself is **not**: original game © 1994 David G. Roberts, graphics © Kevin Long,
+music © James J. Black, and the QB64-PE port © 2026 Samuel Gomes under MIT.
+`NOTICE.md` has the exact credits, hashes and licence texts, and the sentence
+that matters before publishing: the original game and music rights are not
+granted by this repository's licence.
+
+## Version
+
+`0.1.1` — established as the starting baseline, not a release bump. One
+constant is authoritative per target (`Cargo.toml` for Rust, the template for
+HTML), and both display it: bottom-right of the Rust window and bottom-right of
+the game canvas.

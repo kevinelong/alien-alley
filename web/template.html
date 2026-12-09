@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alien Alley — a self-contained HTML5 port</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0c10;
+    --panel: #14161d;
+    --line: #262a36;
+    --fg: #e8e9ee;
+    --muted: #9aa0b4;
+    --accent: #ffd447;
+    --link: #7cc4ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body {
+    font: 16px/1.6 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+    padding: 24px 16px 64px;
+  }
+  header, main { max-width: 980px; margin: 0 auto; }
+  header h1 { font-size: 34px; margin: 0 0 4px; letter-spacing: .5px; }
+  header .sub { margin: 0 0 6px; color: var(--muted); }
+  header .meta { margin: 0; font-size: 13px; color: var(--muted); }
+  .stage {
+    margin: 22px 0 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  canvas {
+    display: block;
+    background: #000;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55);
+    touch-action: none;
+  }
+  .caption { font-size: 13px; color: var(--muted); text-align: center; }
+  .caption kbd {
+    font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    border: 1px solid var(--line); border-bottom-width: 2px;
+    border-radius: 4px; padding: 1px 5px; background: #1b1e27; color: var(--fg);
+  }
+  section.card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 18px 0;
+  }
+  h2 { font-size: 20px; margin: 0 0 10px; }
+  h3 { font-size: 16px; margin: 22px 0 8px; color: var(--accent); }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px 22px; padding: 0; }
+  li { margin: 4px 0; }
+  code, pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  code { font-size: 13px; background: #1b1e27; padding: 1px 5px; border-radius: 4px; }
+  pre {
+    font-size: 12.5px; line-height: 1.5; background: #0d0f14;
+    border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+    overflow: auto; margin: 0 0 14px;
+  }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 0 0 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  a { color: var(--link); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  details { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 10px 0; background: #11131a; }
+  summary { cursor: pointer; font-weight: 600; }
+  .small { font-size: 13px; color: var(--muted); }
+  footer { max-width: 980px; margin: 32px auto 0; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Alien Alley</h1>
+  <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
+  <p class="meta">v0.1.1 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+</header>
+
+<main>
+  <div class="stage">
+    <canvas id="game" width="320" height="200" aria-label="Alien Alley, a vertical scrolling space shooter"></canvas>
+    <p class="caption">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move ·
+      <kbd>Space</kbd> / <kbd>Ctrl</kbd> fire · <kbd>Space</kbd> start ·
+      <kbd>R</kbd> restart · <kbd>Esc</kbd> title
+    </p>
+  </div>
+
+  <section class="card">
+    <h2>What this page is</h2>
+    <p>
+      This is a complete example of a 1990s VGA game carried to the web without a game engine.
+      The same 320×200 art, the same shield and score rules and the same MIDI music are here in
+      one file. The Rust version in <code>rust/</code> is the desktop counterpart and uses the
+      same constants and asset set, so the two can be read side by side.
+    </p>
+    <p class="small">
+      Everything below is documentation for the code in this file. The JavaScript is sectioned and
+      commented to match these chapters.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>1. Where the game came from</h2>
+    <p>
+      <em>Alien Alley</em> shipped in 1994 with the book <em>PC Game Programming Explorer</em> by
+      Dave Roberts. It was a Turbo C program for VGA mode Y (320×200, 256 colours, page flipping),
+      written to teach joystick, mouse and keyboard input, planar graphics, palette effects and
+      sampled audio. Kevin Long drew the ships, planets and title page; James J. Black wrote the
+      MIDI score; Dave Roberts wrote the code and sound effects.
+    </p>
+    <p>
+      The original archive still exists at
+      <a href="http://www.droberts.com/pcgpex/source.zip">droberts.com/pcgpex/source.zip</a>
+      (Turbo C source plus the PCX art), and a 2026 QB64-PE port by Samuel Gomes keeps the game
+      runnable on modern machines. Both were used here: the 1994 files are the source of the art,
+      and the QB64 port supplied the re-cut sprite names and MP3-era conveniences such as 16-bit
+      WAV sound effects.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>2. Turning 1994 art into assets a browser and Rust can both use</h2>
+    <p>
+      The originals are PCX files: 8-bit paletted images with a 256-colour VGA palette. A browser
+      cannot draw PCX, and Rust's image stack would need an extra decoder. The conversion is
+      mechanical and repeatable (<code>tools/convert_assets.py</code>):
+    </p>
+    <ol>
+      <li>
+        <strong>Decode each PCX</strong> into its palette indices, then write an RGBA PNG using the
+        file's own palette. No colour is invented or “enhanced”.
+      </li>
+      <li>
+        <strong>Bake the colour key into alpha.</strong> The original blitter skips pixels whose
+        palette index is 0 (<code>BITBLT.C</code>: <code>if (*Bitmap != 0)</code>). Sprites therefore
+        become PNGs with alpha 0 wherever the PCX pixel was index 0. Screens and HUD digits were
+        drawn with the <em>NoTransparent</em> blitter, so their black stays opaque.
+      </li>
+      <li>
+        <strong>Slice the sprite sheets.</strong> <code>ALIENSPR.PCX</code> and <code>TILES.PCX</code>
+        come with <code>.CSD</code> text descriptors — one line per sprite,
+        <code>name x1 y1 x2 y2</code>, with inclusive coordinates. The converter cuts every named
+        rectangle into its own PNG and records it in <code>assets/manifest.json</code>.
+      </li>
+      <li>
+        <strong>Render MIDI to Ogg Vorbis.</strong> MIDI is instructions for a synthesiser, not audio;
+        neither browsers nor macroquad can play it without a General MIDI device. The three tracks are
+        rendered with FluidSynth and the free FluidR3 GM soundfont, normalised to −18 LUFS (true peak
+        −2 dB), then encoded as Ogg Vorbis. The original <code>.mid</code> files are kept beside them
+        for anyone who prefers a different synth.
+      </li>
+      <li>
+        <strong>Sound effects.</strong> The 1994 <code>.8</code> files are raw 8-bit samples; the QB64
+        port ships the same audio as 11 kHz 16-bit mono WAV (identical frame counts), so those WAVs
+        are used directly.
+      </li>
+    </ol>
+    <p class="small">
+      Every output file has a SHA-256 in <code>assets/manifest.json</code> next to its source hash, so
+      a rebuild can be checked rather than trusted.
+    </p>
+
+    <h3>The embedded asset set</h3>
+    <p>
+      This page embeds the canonical (QB64-named) set plus the sound effects and rendered music as
+      base64 data URIs. The table lists what is inside this file.
+    </p>
+    <!--__ASSET_TABLE__-->
+    <p class="small">
+      Base64 adds about 33% to each file. The three music tracks dominate: the art is a few hundred
+      kilobytes, the music is a few megabytes. That is the honest cost of a genuinely single file;
+      if size mattered more than portability, the music could be external or re-encoded at a lower
+      bitrate.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>3. How the engine works</h2>
+    <div class="grid">
+      <div>
+        <h3>Coordinates and scaling</h3>
+        <p>
+          All game logic runs in a fixed 320×200 “virtual screen”. The canvas is exactly that size in
+          pixels; CSS scales it up by an integer factor (nearest-neighbour) so every VGA pixel becomes
+          a crisp square. No camera maths, no subpixel fuzz.
+        </p>
+        <p>
+          The top 170 pixels are playfield; the bottom 30 are the status bar, matching
+          <code>STATUS_HEIGHT</code> in the 1994 source.
+        </p>
+      </div>
+      <div>
+        <h3>Fixed rules, variable time</h3>
+        <p>
+          The loop uses <code>requestAnimationFrame</code> and a clamped delta time (max 50 ms), so a
+          dropped frame cannot teleport aliens across the screen. Speeds are expressed in pixels per
+          second and were chosen from the original per-frame constants at its ~35–60 Hz cadence:
+          hero 150, alien fall 100, bolts 300/200, starfield 70.
+        </p>
+      </div>
+    </div>
+
+    <h3>Starfield</h3>
+    <p>
+      <code>InitMap()</code> in the original fills a 10×32 tile map: 2% earth, 28% “stars2”, 70%
+      “stars1”. This port keeps the same weights and a wrapping 10×8 window of that map (8×32 = 256
+      pixels, enough for the 170-pixel playfield plus one tile of overdraw). A scroll offset grows at
+      70 px/s and wraps every 32 pixels; the tile rows are drawn one tile above and below the visible
+      area so the seam never shows.
+    </p>
+
+    <h3>Entities</h3>
+    <ul>
+      <li><strong>Hero</strong> — one ship, twin gun muzzles. Firing is edge-triggered (one volley per key press), exactly like the original <code>LastFireInput</code> check.</li>
+      <li><strong>Aliens</strong> — at most four, spawned every 1.1–2.3 s at a random x, falling at 100 px/s and changing horizontal drift every 0.6–2 s. They wrap to the top after passing the playfield.</li>
+      <li><strong>Bolts</strong> — the hero fires two upward; each alien may fire two downward on a 1.7 s lockout, with a higher chance when the alien is horizontally near the hero (the original's proximity rule).</li>
+      <li><strong>Explosions</strong> — five frames played at 45 ms each, then removed.</li>
+    </ul>
+
+    <h3>Collision</h3>
+    <p>
+      The 1994 code used bitmap masks (<code>CollisionTestBitmap</code>) after a rectangle test. This
+      port uses small radius checks, which is the same hit feel at 32×31 sprites and much cheaper on
+      phones. A hit costs one of five shield segments; at zero the hero explodes and a one-second
+      death delay precedes the game-over screen. Ten points per alien, as in the original.
+    </p>
+    <p class="small">
+      Side note: the 2026 QB64 port re-balanced shields to 80 units with 5 damage per hit. This file
+      and the Rust build follow the 1994 five-segment rule instead; the HUD art is the 320×30 panel
+      from the port, whose shield well fits a 40-pixel bar.
+    </p>
+
+    <h3>Rendering order</h3>
+    <p>
+      Starfield → hero bolts and trails → alien bolts and trails → aliens → hero → explosions → HUD
+      → overlays. That ordering matters: the HUD must cover anything that drifts low, and explosions
+      must sit above ships.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>4. Audio and browser rules</h2>
+    <p>
+      Browsers refuse to start audio before a user gesture. The game therefore stays silent until the
+      first key press or click; that same gesture starts the title music. Tracks loop and switch with
+      the game state (intro on the title, main during play, fanfare on game over). Sound effects are
+      cloned <code>&lt;audio&gt;</code> elements so a laser and an explosion can overlap without
+      cutting each other off.
+    </p>
+    <p>
+      In Rust the same three Ogg files are decoded by macroquad's audio backend and embedded with
+      <code>include_bytes!</code>; there is no autoplay restriction on desktop, but the state-based
+      track switching is identical.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>5. Why one file, and what it costs</h2>
+    <p>
+      A data URI is the file's bytes written as base64 inside the HTML. Because the browser reads
+      them from the same document, there are no paths, no server, no CORS and no “missing asset”
+      failure: double-click the file and the whole game is there. The costs are size (base64 is about
+      4/3 of binary) and memory (the strings live as long as the page); both are acceptable for a
+      teaching example and for a document you can email or archive.
+    </p>
+    <p>
+      The Rust build makes the opposite trade: it embeds the same bytes at compile time and links
+      them into the executable, so shipping is one binary rather than one HTML file. Same idea,
+      different container.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>6. Rebuilding this file</h2>
+    <pre>python tools/convert_assets.py     # PCX -> PNG, slices, palette, manifest
+bash tools/render_music.sh         # MIDI -> Ogg (needs fluidsynth + ffmpeg)
+python tools/build_html.py         # assets + web/template.html -> alien-alley.html</pre>
+    <p class="small">
+      The generated page is <code>alien-alley.html</code> at the repository root. Its source template
+      is <code>web/template.html</code>; the builder only injects the base64 payload and the asset
+      table, so the readable code you are reading is the template.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>7. Reading the code</h2>
+    <p>The script below is organised in numbered sections:</p>
+    <ol>
+      <li>Embedded assets (generated payload)</li>
+      <li>Small helpers: random numbers, clamping, audio</li>
+      <li>Game constants and state</li>
+      <li>Input</li>
+      <li>Simulation: title, play, game over</li>
+      <li>Starfield</li>
+      <li>Collisions and explosions</li>
+      <li>Rendering</li>
+      <li>Boot, scaling and the animation loop</li>
+    </ol>
+    <p class="small">
+      The Rust equivalent splits the same responsibilities across
+      <code>rust/src/main.rs</code>, <code>rust/src/game.rs</code> and
+      <code>rust/src/assets.rs</code>; both versions document the same decisions.
+    </p>
+  </section>
+
+  <footer>
+    <p>
+      Original game © 1994 David G. Roberts. Graphics © Kevin Long. Music © James J. Black.
+      QB64-PE port © 2026 Samuel Gomes (MIT). This HTML/Rust reimplementation is a derivative
+      example; third-party components keep their own licences — see <code>NOTICE.md</code> and
+      <code>LICENSE.md</code> in the repository.
+    </p>
+    <p class="small">Build statistics: <!--__BUILD_STATS__--></p>
+  </footer>
+</main>
+
+<script>
+/* ============================================================================
+   0. EMBEDDED ASSETS
+   ----------------------------------------------------------------------------
+   The builder injects ASSETS here. Every value is a data URI, which means the
+   bytes of the image or sound live in this document. Names match the files in
+   assets/gfx/qb64 and assets/audio, so the Rust version loads identical data.
+   ==========================================================================*/
+const ASSETS = /*__ASSETS_JSON__*/;
+
+/* ============================================================================
+   1. SMALL HELPERS
+   ==========================================================================*/
+const W = 320, H = 200;
+const PLAY_H = 170;              // status bar height = 30, as in ALIEN3.C
+const TILE = 32, COLS = 10, MAP_ROWS = 8;
+
+// Mulberry32: tiny deterministic PRNG. Same seed -> same starfield and waves,
+// which makes screenshots and bug reports reproducible.
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/* ============================================================================
+   2. AUDIO
+   ----------------------------------------------------------------------------
+   Music: one HTMLAudioElement per track, looping. Switching tracks pauses the
+   old one and restarts the new one from zero, mirroring stop/play in the Rust
+   build.
+
+   Effects: a fresh clone per shot. Cloning is cheap for a 5-10 KB WAV and lets
+   overlapping shots ring out instead of cutting each other off.
+
+   Browsers block playback before a user gesture, so nothing plays until the
+   first keydown/click. `unlockAudio()` is called from those handlers.
+   ==========================================================================*/
+const music = {
+  intro: new Audio(ASSETS.music.intro),
+  main: new Audio(ASSETS.music.main),
+  end: new Audio(ASSETS.music.end),
+};
+Object.values(music).forEach((a) => {
+  a.loop = true;
+  a.volume = 0.55;
+  a.preload = 'auto';
+});
+const sfx = {
+  laser: ASSETS.sounds.laser,
+  explode: ASSETS.sounds.explode,
+};
+let audioUnlocked = false;
+let currentTrack = null;
+
+function unlockAudio() {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  playMusic(currentTrack || 'intro'); // honour the state that was already set
+}
+
+function playMusic(name) {
+  currentTrack = name;
+  if (!audioUnlocked) return; // remember the state; start on first gesture
+  for (const [key, el] of Object.entries(music)) {
+    if (key === name) {
+      el.currentTime = 0;
+      el.play().catch(() => {}); // ignore autoplay rejections gracefully
+    } else {
+      el.pause();
+    }
+  }
+}
+
+function playSfx(name) {
+  if (!audioUnlocked) return;
+  const base = new Audio(sfx[name]);
+  base.volume = name === 'explode' ? 0.7 : 0.45;
+  base.play().catch(() => {});
+}
+
+/* Canvas and decoded images are declared before the input handlers, because
+   those handlers capture `canvas`. Classic scripts execute top to bottom, so a
+   later `const` would be in its temporal dead zone here. */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d', { alpha: false });
+ctx.imageSmoothingEnabled = false;
+const IMG = {};
+let imagesReady = false;
+
+/* ============================================================================
+   3. CONSTANTS AND STATE
+   ----------------------------------------------------------------------------
+   Speeds are pixels per second. They come from the original per-frame values
+   (hero 4, alien fall 3, hero bolt 8, alien bolt 6, scroll 2) multiplied by the
+   game's frame cadence. The result feels the same on a 60 Hz canvas without
+   tying the simulation to a particular refresh rate.
+   ==========================================================================*/
+const HERO_SPEED = 150;
+const ALIEN_FALL = 100;
+const ALIEN_DRIFT = 100;
+const HERO_BOLT_SPEED = 300;
+const ALIEN_BOLT_SPEED = 200;
+const SCROLL_SPEED = 70;
+const GUN_BLINK = 1 / 7;          // seconds per palette-blink phase
+const ALIEN_FIRE_LOCKOUT = 1.7;
+const DEATH_DELAY = 1.0;
+const BOOM_FRAME = 0.045;
+
+const game = {
+  state: 'title',                 // 'title' | 'play' | 'over'
+  map: null,
+  scroll: 0,
+  hero: { x: W / 2, y: 140 },
+  shields: 5,
+  score: 0,
+  best: 0,
+  heroBolts: [],
+  aliens: [],
+  alienBolts: [],
+  booms: [],
+  spawnT: 1.2,
+  blinkT: 0,
+  blink: false,
+  dying: 0,
+  rng: mulberry32(0x5EED1994),
+};
+
+function seedMap() {
+  game.map = new Uint8Array(COLS * MAP_ROWS);
+  for (let i = 0; i < game.map.length; i++) {
+    const r = game.rng();
+    game.map[i] = r < 0.02 ? 2 : r < 0.30 ? 1 : 0;
+  }
+}
+
+function startGame() {
+  game.state = 'play';
+  game.hero = { x: W / 2, y: 140 };
+  game.shields = 5;
+  game.score = 0;
+  game.heroBolts = [];
+  game.aliens = [];
+  game.alienBolts = [];
+  game.booms = [];
+  game.scroll = 0;
+  game.spawnT = 1.2;
+  game.dying = 0;
+  seedMap();
+  playMusic('main');
+}
+
+function explode(x, y) {
+  if (game.booms.length < 8) game.booms.push({ x, y, t: 0 });
+}
+
+/* ============================================================================
+   4. INPUT
+   ----------------------------------------------------------------------------
+   `held` is sampled every frame for movement. `pressed` remembers edges (one
+   shot per key press), matching `LastFireInput` in the original.
+   ==========================================================================*/
+const held = new Set();
+let pressed = new Set();
+
+const MOVE_KEYS = {
+  ArrowUp: 'up', KeyW: 'up',
+  ArrowDown: 'down', KeyS: 'down',
+  ArrowLeft: 'left', KeyA: 'left',
+  ArrowRight: 'right', KeyD: 'right',
+};
+const FIRE_KEYS = new Set(['Space', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight']);
+
+window.addEventListener('keydown', (e) => {
+  unlockAudio();
+  if (e.code === 'Escape') {
+    game.state = 'title';
+    playMusic('intro');
+    return;
+  }
+  if (e.code === 'KeyR' && game.state !== 'title') {
+    startGame();
+    return;
+  }
+  if (game.state === 'title' && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyK')) {
+    startGame();
+    return;
+  }
+  if (game.state === 'over' && (e.code === 'Space' || e.code === 'Enter')) {
+    game.state = 'title';
+    playMusic('intro');
+    return;
+  }
+  if (MOVE_KEYS[e.code]) { held.add(MOVE_KEYS[e.code]); e.preventDefault(); }
+  if (FIRE_KEYS.has(e.code)) { pressed.add('fire'); e.preventDefault(); }
+});
+window.addEventListener('keyup', (e) => {
+  if (MOVE_KEYS[e.code]) held.delete(MOVE_KEYS[e.code]);
+});
+canvas.addEventListener('pointerdown', (e) => {
+  unlockAudio();
+  e.preventDefault();
+  if (game.state === 'title') startGame();
+  else if (game.state === 'over') { game.state = 'title'; playMusic('intro'); }
+  else pressed.add('fire');
+});
+
+/* ============================================================================
+   5. SIMULATION
+   ----------------------------------------------------------------------------
+   One update function per state keeps the rules readable. dt is in seconds and
+   is clamped by the caller so a tab switch cannot fast-forward the world.
+   ==========================================================================*/
+function update(dt) {
+  game.blinkT += dt;
+  if (game.blinkT >= GUN_BLINK) {
+    game.blinkT = 0;
+    game.blink = !game.blink;
+  }
+
+  if (game.state === 'play') updatePlay(dt);
+
+  // Edge flags are consumed exactly once per frame.
+  pressed = new Set();
+}
+
+function updatePlay(dt) {
+  if (game.dying > 0) {
+    game.dying -= dt;
+    game.scroll = (game.scroll + SCROLL_SPEED * dt) % (TILE * MAP_ROWS);
+    stepBooms(dt);
+    if (game.dying <= 0) {
+      game.best = Math.max(game.best, game.score);
+      game.state = 'over';
+      playMusic('end');
+    }
+    return;
+  }
+
+  // --- hero movement -------------------------------------------------------
+  let dx = 0, dy = 0;
+  if (held.has('left')) dx -= 1;
+  if (held.has('right')) dx += 1;
+  if (held.has('up')) dy -= 1;
+  if (held.has('down')) dy += 1;
+  game.hero.x = clamp(game.hero.x + dx * HERO_SPEED * dt, 17, W - 17);
+  game.hero.y = clamp(game.hero.y + dy * HERO_SPEED * dt, 17, PLAY_H - 17);
+
+  // --- firing --------------------------------------------------------------
+  if (pressed.has('fire')) {
+    game.heroBolts.push({ x: game.hero.x - 12, y: game.hero.y - 4 });
+    game.heroBolts.push({ x: game.hero.x + 11, y: game.hero.y - 4 });
+    playSfx('laser');
+  }
+
+  // --- starfield -----------------------------------------------------------
+  game.scroll = (game.scroll + SCROLL_SPEED * dt) % (TILE * MAP_ROWS);
+
+  // --- bolts ---------------------------------------------------------------
+  for (const b of game.heroBolts) b.y -= HERO_BOLT_SPEED * dt;
+  game.heroBolts = game.heroBolts.filter((b) => b.y > -16);
+
+  // --- alien spawns --------------------------------------------------------
+  game.spawnT -= dt;
+  if (game.spawnT <= 0) {
+    if (game.aliens.length < 4) {
+      game.aliens.push({
+        x: 16 + game.rng() * (W - 32),
+        y: -16,
+        vx: (game.rng() * 2 - 1) * ALIEN_DRIFT,
+        driftT: 0.6 + game.rng() * 0.4,
+        fireT: 0.8 + game.rng() * 1.0,
+      });
+    }
+    game.spawnT = 1.1 + game.rng() * 1.2;
+  }
+
+  // --- alien movement ------------------------------------------------------
+  for (const a of game.aliens) {
+    a.driftT -= dt;
+    if (a.driftT <= 0) {
+      a.vx = (game.rng() * 2 - 1) * ALIEN_DRIFT;
+      a.driftT = 0.6 + game.rng() * 1.4;
+    }
+    a.x = clamp(a.x + a.vx * dt, 16, W - 16);
+    a.y += ALIEN_FALL * dt;
+    if (a.y > PLAY_H + 16) a.y = -16;
+    a.fireT -= dt;
+  }
+
+  // --- alien fire ----------------------------------------------------------
+  let fired = false;
+  for (const a of game.aliens) {
+    if (a.fireT <= 0 && a.y > -8 && a.y < PLAY_H) {
+      const near = Math.abs(a.x - game.hero.x) < 20;
+      const chance = near ? 0.3 : 0.15;
+      a.fireT = ALIEN_FIRE_LOCKOUT;
+      if (game.rng() < chance) {
+        game.alienBolts.push({ x: a.x - 11, y: a.y + 3 });
+        game.alienBolts.push({ x: a.x + 10, y: a.y + 3 });
+        fired = true;
+      }
+    }
+  }
+  if (fired) playSfx('laser');
+
+  for (const b of game.alienBolts) b.y += ALIEN_BOLT_SPEED * dt;
+  game.alienBolts = game.alienBolts.filter((b) => b.y < PLAY_H + 16);
+
+  // --- collisions ----------------------------------------------------------
+  // Hero bolts vs aliens. Removals are collected first so the arrays are not
+  // mutated while being iterated.
+  const deadAliens = new Set();
+  for (let i = 0; i < game.aliens.length; i++) {
+    const a = game.aliens[i];
+    for (const b of game.heroBolts) {
+      if (Math.abs(a.x - b.x) < 13 && Math.abs(a.y - b.y) < 13) {
+        deadAliens.add(i);
+        break;
+      }
+    }
+  }
+  if (deadAliens.size) {
+    game.heroBolts = game.heroBolts.filter((b) => {
+      return ![...deadAliens].some((i) => {
+        const a = game.aliens[i];
+        return a && Math.abs(a.x - b.x) < 13 && Math.abs(a.y - b.y) < 13;
+      });
+    });
+    const kept = [];
+    game.aliens.forEach((a, i) => {
+      if (deadAliens.has(i)) {
+        explode(a.x, a.y);
+        game.score += 10;
+        playSfx('explode');
+      } else {
+        kept.push(a);
+      }
+    });
+    game.aliens = kept;
+  }
+
+  // Alien bolts vs hero.
+  let hit = false;
+  game.alienBolts = game.alienBolts.filter((b) => {
+    const close = Math.abs(b.x - game.hero.x) < 9 && Math.abs(b.y - game.hero.y) < 12;
+    if (close) hit = true;
+    return !close;
+  });
+  if (hit) {
+    game.shields -= 1;
+    if (game.shields <= 0) {
+      game.shields = 0;
+      game.dying = DEATH_DELAY;
+      explode(game.hero.x, game.hero.y);
+      playSfx('explode');
+    }
+  }
+
+  // Hero vs alien body.
+  for (let i = 0; i < game.aliens.length; i++) {
+    const a = game.aliens[i];
+    if (Math.abs(a.x - game.hero.x) < 18 && Math.abs(a.y - game.hero.y) < 16) {
+      game.aliens.splice(i, 1);
+      explode(a.x, a.y);
+      explode(game.hero.x, game.hero.y);
+      game.shields = 0;
+      game.dying = DEATH_DELAY;
+      playSfx('explode');
+      break;
+    }
+  }
+
+  stepBooms(dt);
+}
+
+function stepBooms(dt) {
+  for (const b of game.booms) b.t += dt;
+  game.booms = game.booms.filter((b) => Math.floor(b.t / BOOM_FRAME) < 5);
+}
+
+/* ============================================================================
+   6. RENDERING
+   ----------------------------------------------------------------------------
+   Draw calls are ordered back to front. Every sprite PNG already has its
+   colour-key transparency baked into alpha, so the canvas needs no special
+   blending mode: drawImage just works.
+   ==========================================================================*/
+function drawCentered(img, x, y) {
+  ctx.drawImage(img, x - img.width / 2, y - img.height / 2);
+}
+
+function drawStarfield() {
+  const base = Math.floor(game.scroll / TILE);
+  const off = game.scroll - base * TILE;
+  const lastRow = Math.ceil(PLAY_H / TILE);
+  for (let row = -1; row <= lastRow; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const mi = ((base + row) % MAP_ROWS + MAP_ROWS) % MAP_ROWS;
+      const cell = game.map[mi * COLS + col];
+      const img = cell === 1 ? IMG.stars2 : cell === 2 ? IMG.earth : IMG.stars1;
+      const y = row * TILE + off;
+      if (y > -TILE && y < PLAY_H) ctx.drawImage(img, col * TILE, y);
+    }
+  }
+}
+
+function drawPlayfield() {
+  const heroImg = game.blink ? IMG.hero1 : IMG.hero0;
+  const alienImg = game.blink ? IMG.alien1 : IMG.alien0;
+
+  for (const b of game.heroBolts) {
+    drawCentered(IMG.trailUp, b.x, b.y + 4);
+    drawCentered(IMG.missile, b.x, b.y);
+  }
+  for (const b of game.alienBolts) {
+    drawCentered(IMG.trailDn, b.x, b.y - 4);
+    drawCentered(IMG.missile, b.x, b.y);
+  }
+  for (const a of game.aliens) drawCentered(alienImg, a.x, a.y);
+  if (game.dying <= 0) drawCentered(heroImg, game.hero.x, game.hero.y);
+  for (const b of game.booms) {
+    const frame = Math.min(4, Math.floor(b.t / BOOM_FRAME));
+    drawCentered(IMG.boom[frame], b.x, b.y);
+  }
+}
+
+function drawHud() {
+  ctx.drawImage(game.blink ? IMG.hud1 : IMG.hud0, 0, PLAY_H);
+
+  // Shield well: 40x10 at (96, 177), matching the art's black rectangle.
+  const bx = 96, by = 177, bw = 40, bh = 10;
+  ctx.fillStyle = 'rgb(140,13,13)';
+  ctx.fillRect(bx, by, bw, bh);
+  if (game.shields > 0) {
+    ctx.fillStyle = 'rgb(64,230,77)';
+    ctx.fillRect(bx, by, bw * (game.shields / 5), bh);
+  }
+  ctx.fillStyle = 'rgb(26,26,26)';
+  for (let i = 1; i < 5; i++) ctx.fillRect(bx + bw * (i / 5), by, 1, bh);
+
+  // Score: five 8x7 digits, right aligned in the score well.
+  const digits = 5;
+  const right = 282;
+  const startX = right - digits * 8;
+  const score = Math.min(game.score, 99999);
+  for (let i = 0; i < digits; i++) {
+    const div = 10 ** (digits - 1 - i);
+    const d = Math.floor(score / div) % 10;
+    ctx.drawImage(IMG.digits[d], startX + i * 8, 177);
+  }
+}
+
+function textCenter(text, y, size, color, weight = 'bold') {
+  ctx.font = `${weight} ${size}px ui-monospace, Consolas, monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = color;
+  ctx.fillText(text, W / 2, y);
+}
+
+function draw() {
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  if (game.state === 'title') {
+    ctx.drawImage(IMG.title, 0, 0);
+    ctx.fillStyle = 'rgba(0,0,0,.62)';
+    ctx.fillRect(0, H - 22, W, 14);
+    if (Math.floor(performance.now() / 500) % 2 === 0) {
+      textCenter('PRESS SPACE TO PLAY', H - 19, 8, '#ffd447');
+    }
+  } else {
+    drawStarfield();
+    drawPlayfield();
+    drawHud();
+    if (game.state === 'over') {
+      ctx.fillStyle = 'rgba(0,0,0,.72)';
+      ctx.fillRect(0, 0, W, H);
+      textCenter('GAME OVER', 72, 18, '#ff594d');
+      textCenter(`SCORE ${game.score}`, 104, 10, '#fff');
+      textCenter(`BEST ${Math.max(game.best, game.score)}`, 120, 8, '#b3e5ff');
+      if (Math.floor(performance.now() / 500) % 2 === 0) {
+        textCenter('SPACE: TITLE', 140, 8, '#ffd447');
+      }
+    }
+  }
+
+  // Version in the corner of the virtual screen, like the desktop build's
+  // window corner. ${VERSION} is replaced at build time.
+  ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillStyle = 'rgba(200,200,210,.8)';
+  ctx.fillText('v${VERSION}', W - 2, H - 1);
+}
+
+/* ============================================================================
+   7. BOOT, SCALING AND THE LOOP
+   ----------------------------------------------------------------------------
+   Images are decoded once, up front. The canvas stays 320x200 in its drawing
+   buffer; JS sets its CSS size to an integer multiple of that so the browser
+   scales with hard pixel edges.
+   ==========================================================================*/
+function loadImages() {
+  const names = Object.keys(ASSETS.images);
+  return Promise.all(names.map((name) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => { IMG[name] = img; resolve(); };
+    img.onerror = () => reject(new Error('failed to decode ' + name));
+    img.src = ASSETS.images[name];
+  }))).then(() => {
+    IMG.boom = [IMG.explosion0, IMG.explosion1, IMG.explosion2, IMG.explosion3, IMG.explosion4];
+    IMG.digits = [IMG.d0, IMG.d1, IMG.d2, IMG.d3, IMG.d4, IMG.d5, IMG.d6, IMG.d7, IMG.d8, IMG.d9];
+    imagesReady = true;
+  });
+}
+
+function fitCanvas() {
+  // Leave room for the page around the game; never scale below 1x.
+  const availW = Math.min(window.innerWidth - 32, 1100);
+  const availH = Math.max(240, window.innerHeight * 0.62);
+  const scale = Math.max(1, Math.floor(Math.min(availW / W, availH / H)));
+  canvas.style.width = `${W * scale}px`;
+  canvas.style.height = `${H * scale}px`;
+}
+window.addEventListener('resize', fitCanvas);
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (imagesReady) {
+    update(dt);
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+
+seedMap();
+playMusic('intro');
+fitCanvas();
+loadImages().then(() => {
+  requestAnimationFrame(frame);
+}).catch((err) => {
+  // A decode failure would mean the embedded payload was damaged.
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#f55';
+  ctx.font = '8px monospace';
+  ctx.fillText(String(err), 8, 20);
+});
+</script>
+</body>
+</html>

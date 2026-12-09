@@ -1,0 +1,1450 @@
+{
+ "generated_by": "tools/convert_assets.py",
+ "conversion": {
+  "sprite_alpha": "palette index 0 -> alpha 0 (BITBLT.C: `*Bitmap != 0`)",
+  "opaque": "Blt*NoTransparent art keeps index 0 as black",
+  "sprite_origin": "bitmap centre (ALIEN3.C LoadSprites)",
+  "native_resolution": [
+   320,
+   200
+  ],
+  "playfield_height": 170,
+  "status_height": 30,
+  "tile_size": [
+   32,
+   32
+  ]
+ },
+ "sources": {
+  "book1994": "upstream/original-1994/source/gamesrc/GAMESRC",
+  "qb64": "upstream/a740g-Alien-Alley/dat/gfx"
+ },
+ "gfx": [
+  {
+   "name": "0",
+   "set": "book",
+   "file": "assets/gfx/book/0.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/0.PCX",
+   "source_sha256": "05acef918a4e0dabe2b403766f4f27e84d48d97a9ac6db7b9871e129ab40396a",
+   "output_sha256": "bddf8fa030f5ac23c0495f8cbc28a6cd1aa64ee5f5c172a617e09f5d638d6ac0"
+  },
+  {
+   "name": "1",
+   "set": "book",
+   "file": "assets/gfx/book/1.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/1.PCX",
+   "source_sha256": "f5bf069e8c477728e5c30ea27372efb286ff0cf0a422765b333fb57f6494c017",
+   "output_sha256": "88e28867b943af6272fdcbdcef179856d7aa455a07040bf15f7a9905e15dc20d"
+  },
+  {
+   "name": "2",
+   "set": "book",
+   "file": "assets/gfx/book/2.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/2.PCX",
+   "source_sha256": "333d1723b8d0d204bddbfd00b2c9cb0cdcdbf8fae55e0def3e1f983833751d11",
+   "output_sha256": "00291d8fd4febf0d6d4f791ad16f15d9464ee5512411356c4160cd70b3e69b92"
+  },
+  {
+   "name": "3",
+   "set": "book",
+   "file": "assets/gfx/book/3.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/3.PCX",
+   "source_sha256": "6e4c2ee97b358831613b1e3fd53d940c3d7d97ddf06e9fcd5704ffa6571ed755",
+   "output_sha256": "cb8f3cb41fa4169243dc3dd89ba60ad743008e9fb2892e28222ef9e5499fce62"
+  },
+  {
+   "name": "4",
+   "set": "book",
+   "file": "assets/gfx/book/4.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/4.PCX",
+   "source_sha256": "aea28d9497d7b3948ff08135e5892a75e4de341d849a0c050d441203b62da8a7",
+   "output_sha256": "5b0f83ced1b85c9aaf50b9e88ecfb45405d6b5de286c0c1b3b44ad5442b3f94f"
+  },
+  {
+   "name": "5",
+   "set": "book",
+   "file": "assets/gfx/book/5.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/5.PCX",
+   "source_sha256": "8f43bba59b66d9d3e64b2afb42b0d0432f97613a6a0fedeb4518bffbaaf3a454",
+   "output_sha256": "4105f4c72103a4088d15ca0ab475656b429f8621e9f050e38752fe8c088dcca5"
+  },
+  {
+   "name": "6",
+   "set": "book",
+   "file": "assets/gfx/book/6.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/6.PCX",
+   "source_sha256": "a9d917f75b02ecdf604ad8ee6ed73138ba1fa054d23adc972c8a43b636bc0a01",
+   "output_sha256": "af4c8d4b1b3a026312f626985908065657978c5c35f5b5e180df71f647e97f79"
+  },
+  {
+   "name": "7",
+   "set": "book",
+   "file": "assets/gfx/book/7.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/7.PCX",
+   "source_sha256": "1d2838cc677b8031ec2ff0ad252c839ec6d8338ab9e737309ce070b1add18cd8",
+   "output_sha256": "ecbf80b74c78c0f1c3083e44cdbfdf7a3a4bbc9b69c9ed57470a805d962c9802"
+  },
+  {
+   "name": "8",
+   "set": "book",
+   "file": "assets/gfx/book/8.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/8.PCX",
+   "source_sha256": "fefb81dcb8963cafab48a1b0e285e50070f877be6b8994e85b065311b333548c",
+   "output_sha256": "a2a4c0c1eb0df5cc347f8b83d5b60385e1b000ae92e9c9163a6b0cfdc7937f06"
+  },
+  {
+   "name": "9",
+   "set": "book",
+   "file": "assets/gfx/book/9.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/9.PCX",
+   "source_sha256": "0974d14301900dbe5bf2e0342b4d4848c5d3b0ff1b5a422e7c07e126b473deda",
+   "output_sha256": "c8109db1bd8d5a33b0ee6f13af54a5c1c8faf8b62117bce899ea118a67df4508"
+  },
+  {
+   "name": "alien",
+   "set": "book",
+   "file": "assets/gfx/book/alien.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/ALIEN.PCX",
+   "source_sha256": "1067df8d0064fb3e150955f20bf974c0c3ec6292dbf9c9c0a09c6dc49ec57825",
+   "output_sha256": "a2f92675175c83d7cc4e05a5f9beb636629e0e554252da3d3e7f1634f56456c7"
+  },
+  {
+   "name": "ball",
+   "set": "book",
+   "file": "assets/gfx/book/ball.png",
+   "w": 10,
+   "h": 10,
+   "origin": [
+    5,
+    5
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/BALL.PCX",
+   "source_sha256": "724b7e738fcc128fbc79a10c4fd50b4968331f954705adef7c3bcacbdb24cb99",
+   "output_sha256": "c97ae5443436a1649e6790f46a971b379d7bded6c8abf4c1c18dbc029e735412"
+  },
+  {
+   "name": "cpanel",
+   "set": "book",
+   "file": "assets/gfx/book/cpanel.png",
+   "w": 320,
+   "h": 200,
+   "origin": [
+    160,
+    100
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/CPANEL.PCX",
+   "source_sha256": "c876d036ddbed564fa2b3cbc1baa55bf6390114ece6f4b2f2e85b6c20f43c8c9",
+   "output_sha256": "381510079abebd301ab6c0599d67dc6a691c710b9c6fa759983dd7bc759c3ec4"
+  },
+  {
+   "name": "earth",
+   "set": "book",
+   "file": "assets/gfx/book/earth.png",
+   "w": 32,
+   "h": 32,
+   "origin": [
+    16,
+    16
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/EARTH.PCX",
+   "source_sha256": "bd8a655d1962aa6087c3ebcaf734296dc51889b378a28c224ecf8bd920e45f34",
+   "output_sha256": "7baddc9f45c7fb7fbe1d7ffe09f24b409fc788f9f717ea2b986575660fe39627"
+  },
+  {
+   "name": "exp1",
+   "set": "book",
+   "file": "assets/gfx/book/exp1.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/EXP1.PCX",
+   "source_sha256": "ba67328b6805ea041b4aca2947a1d5dd04e96a61dc74466772dd5b9323aa85f7",
+   "output_sha256": "186521bf56d314b282cb8217d67374c91530809c295bc50c5fe50797fc269b88"
+  },
+  {
+   "name": "exp2",
+   "set": "book",
+   "file": "assets/gfx/book/exp2.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/EXP2.PCX",
+   "source_sha256": "6b77aaa48ccf4a0bf57c848d3d26f43c29f0156bd1cdf0d17ed3b1b0e0cca68e",
+   "output_sha256": "4f31dd958205380bfb65a6838a0b955304d83f737d6efe52e0ddd1b9e09e097e"
+  },
+  {
+   "name": "exp3",
+   "set": "book",
+   "file": "assets/gfx/book/exp3.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/EXP3.PCX",
+   "source_sha256": "bd8533cb93a1ff44e4e7961b422d3d98260b868e5d6ec9a10d9583d1dd6cf209",
+   "output_sha256": "5095768b25f1ca31812f09644a093483348f9667bf1c880716746b08e68da0ae"
+  },
+  {
+   "name": "exp4",
+   "set": "book",
+   "file": "assets/gfx/book/exp4.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/EXP4.PCX",
+   "source_sha256": "33c8880c162eaabbda60666e76b0e78e5a48622bb042b2287b657561914f43e6",
+   "output_sha256": "2ea102d440ed172e92dc640502827ecdd9930c97aa0c24cdf60937f267492c08"
+  },
+  {
+   "name": "exp5",
+   "set": "book",
+   "file": "assets/gfx/book/exp5.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/EXP5.PCX",
+   "source_sha256": "6a772c9d699e72473867e1a05b814fb52bce5bc0dbec02fd7811f9d00cda2f98",
+   "output_sha256": "84c28851c6d486d24e98bf90d51453f8217e73c64565e59f3c8e7c43552d6d37"
+  },
+  {
+   "name": "hero",
+   "set": "book",
+   "file": "assets/gfx/book/hero.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/HERO.PCX",
+   "source_sha256": "2537883f037f916c2eacb9f7b8f8c5c74921499d10f6fbdc67df1fd989b46acd",
+   "output_sha256": "39d443296d4b7afdc8901a20a5b7bd195ad86ebebe7c0a6c3ef62ae99e4bddf0"
+  },
+  {
+   "name": "missile",
+   "set": "book",
+   "file": "assets/gfx/book/missile.png",
+   "w": 3,
+   "h": 3,
+   "origin": [
+    1,
+    1
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/MISSILE.PCX",
+   "source_sha256": "7e1911927b4c551241f59a7958090e7b3bec8c28c030202e68e44a6367995290",
+   "output_sha256": "66233f71fcf0d3b214cf62bdd21d51eeee902182065d09ddb24dc634fe669d04"
+  },
+  {
+   "name": "mtraild",
+   "set": "book",
+   "file": "assets/gfx/book/mtraild.png",
+   "w": 3,
+   "h": 7,
+   "origin": [
+    1,
+    3
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/MTRAILD.PCX",
+   "source_sha256": "07a942aaae1a198f0103c54dcaf2a62c2941f01ad5cfbb329866310746a5da06",
+   "output_sha256": "e6efab7c59b2a444940d74306efa41faa16cd3b91bb683e0ccd2a6311acce253"
+  },
+  {
+   "name": "mtrailu",
+   "set": "book",
+   "file": "assets/gfx/book/mtrailu.png",
+   "w": 3,
+   "h": 7,
+   "origin": [
+    1,
+    3
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/MTRAILU.PCX",
+   "source_sha256": "b5d6ab8ad002c00ca8aa8e3fe0795311386ffb0c05bcd5d7c93cce51c5bf43fd",
+   "output_sha256": "5833bdcf1823a672f66fabe0e1953c081cb6fb6cb72e30ca184b3ede2eaa146e"
+  },
+  {
+   "name": "palette",
+   "set": "book",
+   "file": "assets/gfx/book/palette.png",
+   "w": 5,
+   "h": 5,
+   "origin": [
+    2,
+    2
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/PALETTE.PCX",
+   "source_sha256": "ed540950860fe256989c939a06a836146bcfb17e4bbd4181ab4f3c4706f793cb",
+   "output_sha256": "c164335899227b0c68865c3dc16bca4d1727c073e3e0ebd58716b02758b439ac"
+  },
+  {
+   "name": "ship1",
+   "set": "book",
+   "file": "assets/gfx/book/ship1.png",
+   "w": 22,
+   "h": 12,
+   "origin": [
+    11,
+    6
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SHIP1.PCX",
+   "source_sha256": "29ea262c98f096d5f3d95db67cfce602bc79c99cc9a172e20350b92b41bbe5f3",
+   "output_sha256": "a2c5753e261c5a984aaeccf409e79b74e3b45469c33a76e1111aad040a98b27b"
+  },
+  {
+   "name": "ship2",
+   "set": "book",
+   "file": "assets/gfx/book/ship2.png",
+   "w": 22,
+   "h": 12,
+   "origin": [
+    11,
+    6
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SHIP2.PCX",
+   "source_sha256": "06d4abda79f96ab6dd1d2e7d5af19a13419a8cb79231340584c45119cf825901",
+   "output_sha256": "2091b5908ee511fe8b35b1e542160237f6076a8cef3d7fc1dbd82ac1314483a4"
+  },
+  {
+   "name": "ship3",
+   "set": "book",
+   "file": "assets/gfx/book/ship3.png",
+   "w": 22,
+   "h": 12,
+   "origin": [
+    11,
+    6
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SHIP3.PCX",
+   "source_sha256": "f01bc6fdba0c481e5fc5aadd6922a0e1605e3744e2e17e0eb64f03d8fc8c3f71",
+   "output_sha256": "f35240a09a11c6bea9ad59a1dac6e293362cc26ced84a926fa7b71bb93e53076"
+  },
+  {
+   "name": "ship4",
+   "set": "book",
+   "file": "assets/gfx/book/ship4.png",
+   "w": 22,
+   "h": 12,
+   "origin": [
+    11,
+    6
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SHIP4.PCX",
+   "source_sha256": "a9d3b55e170760451e5da92c86a35fb5671e7a2b18d99866e08d6ec079264cdf",
+   "output_sha256": "b62f038387a7195f0c00ab78111881c7b2527882b6b6a89e7fba63eac9ba5f3c"
+  },
+  {
+   "name": "stars1",
+   "set": "book",
+   "file": "assets/gfx/book/stars1.png",
+   "w": 32,
+   "h": 32,
+   "origin": [
+    16,
+    16
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/STARS1.PCX",
+   "source_sha256": "a6c266cb4fee53dc45257841c296f6273d18b7261f419de025f5a37f5821262c",
+   "output_sha256": "237b2a6421539a9e534e704d67a935cf52a9c6eeb76bf657020865f0e2e1db8b"
+  },
+  {
+   "name": "stars2",
+   "set": "book",
+   "file": "assets/gfx/book/stars2.png",
+   "w": 32,
+   "h": 32,
+   "origin": [
+    16,
+    16
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/STARS2.PCX",
+   "source_sha256": "ad9670414f295647cbee60ca8b85994e09f8031e5a79b4af10b90810788371bb",
+   "output_sha256": "fde725c49fb739c4ff039d171b29c2eb80a2571a06ad60ac6622d843c2f3b667"
+  },
+  {
+   "name": "title",
+   "set": "book",
+   "file": "assets/gfx/book/title.png",
+   "w": 320,
+   "h": 200,
+   "origin": [
+    160,
+    100
+   ],
+   "alpha": "opaque",
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/TITLE.PCX",
+   "source_sha256": "3bc037ed281f080ca534e4a58f56f83aafbe17a28082e5d6fdc0c47d24abc819",
+   "output_sha256": "b8fb6c322884fed94cf00bcdd2f9f56f2486899fdbc54c5ebf1642698cbf120e"
+  },
+  {
+   "name": "0",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/0.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/0.pcx",
+   "source_sha256": "05acef918a4e0dabe2b403766f4f27e84d48d97a9ac6db7b9871e129ab40396a",
+   "output_sha256": "bddf8fa030f5ac23c0495f8cbc28a6cd1aa64ee5f5c172a617e09f5d638d6ac0"
+  },
+  {
+   "name": "1",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/1.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/1.pcx",
+   "source_sha256": "f5bf069e8c477728e5c30ea27372efb286ff0cf0a422765b333fb57f6494c017",
+   "output_sha256": "88e28867b943af6272fdcbdcef179856d7aa455a07040bf15f7a9905e15dc20d"
+  },
+  {
+   "name": "2",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/2.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/2.pcx",
+   "source_sha256": "333d1723b8d0d204bddbfd00b2c9cb0cdcdbf8fae55e0def3e1f983833751d11",
+   "output_sha256": "00291d8fd4febf0d6d4f791ad16f15d9464ee5512411356c4160cd70b3e69b92"
+  },
+  {
+   "name": "3",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/3.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/3.pcx",
+   "source_sha256": "6e4c2ee97b358831613b1e3fd53d940c3d7d97ddf06e9fcd5704ffa6571ed755",
+   "output_sha256": "cb8f3cb41fa4169243dc3dd89ba60ad743008e9fb2892e28222ef9e5499fce62"
+  },
+  {
+   "name": "4",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/4.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/4.pcx",
+   "source_sha256": "aea28d9497d7b3948ff08135e5892a75e4de341d849a0c050d441203b62da8a7",
+   "output_sha256": "5b0f83ced1b85c9aaf50b9e88ecfb45405d6b5de286c0c1b3b44ad5442b3f94f"
+  },
+  {
+   "name": "5",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/5.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/5.pcx",
+   "source_sha256": "8f43bba59b66d9d3e64b2afb42b0d0432f97613a6a0fedeb4518bffbaaf3a454",
+   "output_sha256": "4105f4c72103a4088d15ca0ab475656b429f8621e9f050e38752fe8c088dcca5"
+  },
+  {
+   "name": "6",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/6.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/6.pcx",
+   "source_sha256": "a9d917f75b02ecdf604ad8ee6ed73138ba1fa054d23adc972c8a43b636bc0a01",
+   "output_sha256": "af4c8d4b1b3a026312f626985908065657978c5c35f5b5e180df71f647e97f79"
+  },
+  {
+   "name": "7",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/7.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/7.pcx",
+   "source_sha256": "1d2838cc677b8031ec2ff0ad252c839ec6d8338ab9e737309ce070b1add18cd8",
+   "output_sha256": "ecbf80b74c78c0f1c3083e44cdbfdf7a3a4bbc9b69c9ed57470a805d962c9802"
+  },
+  {
+   "name": "8",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/8.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/8.pcx",
+   "source_sha256": "fefb81dcb8963cafab48a1b0e285e50070f877be6b8994e85b065311b333548c",
+   "output_sha256": "a2a4c0c1eb0df5cc347f8b83d5b60385e1b000ae92e9c9163a6b0cfdc7937f06"
+  },
+  {
+   "name": "9",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/9.png",
+   "w": 8,
+   "h": 7,
+   "origin": [
+    4,
+    3
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/9.pcx",
+   "source_sha256": "0974d14301900dbe5bf2e0342b4d4848c5d3b0ff1b5a422e7c07e126b473deda",
+   "output_sha256": "c8109db1bd8d5a33b0ee6f13af54a5c1c8faf8b62117bce899ea118a67df4508"
+  },
+  {
+   "name": "alien0",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/alien0.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/alien0.pcx",
+   "source_sha256": "7e19e3e05b42910a76c5ba44ee0badcd2fc5d489d2f1401ff5fd690e510245f2",
+   "output_sha256": "6e93e72aa339f98140bb977e8a6442775da568e26c43f732f600e7557a3ba14d"
+  },
+  {
+   "name": "alien1",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/alien1.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/alien1.pcx",
+   "source_sha256": "1067df8d0064fb3e150955f20bf974c0c3ec6292dbf9c9c0a09c6dc49ec57825",
+   "output_sha256": "a2f92675175c83d7cc4e05a5f9beb636629e0e554252da3d3e7f1634f56456c7"
+  },
+  {
+   "name": "earth",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/earth.png",
+   "w": 32,
+   "h": 32,
+   "origin": [
+    16,
+    16
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/earth.pcx",
+   "source_sha256": "bd8a655d1962aa6087c3ebcaf734296dc51889b378a28c224ecf8bd920e45f34",
+   "output_sha256": "7baddc9f45c7fb7fbe1d7ffe09f24b409fc788f9f717ea2b986575660fe39627"
+  },
+  {
+   "name": "explosion0",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/explosion0.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/explosion0.pcx",
+   "source_sha256": "ba67328b6805ea041b4aca2947a1d5dd04e96a61dc74466772dd5b9323aa85f7",
+   "output_sha256": "186521bf56d314b282cb8217d67374c91530809c295bc50c5fe50797fc269b88"
+  },
+  {
+   "name": "explosion1",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/explosion1.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/explosion1.pcx",
+   "source_sha256": "6b77aaa48ccf4a0bf57c848d3d26f43c29f0156bd1cdf0d17ed3b1b0e0cca68e",
+   "output_sha256": "4f31dd958205380bfb65a6838a0b955304d83f737d6efe52e0ddd1b9e09e097e"
+  },
+  {
+   "name": "explosion2",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/explosion2.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/explosion2.pcx",
+   "source_sha256": "bd8533cb93a1ff44e4e7961b422d3d98260b868e5d6ec9a10d9583d1dd6cf209",
+   "output_sha256": "5095768b25f1ca31812f09644a093483348f9667bf1c880716746b08e68da0ae"
+  },
+  {
+   "name": "explosion3",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/explosion3.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/explosion3.pcx",
+   "source_sha256": "33c8880c162eaabbda60666e76b0e78e5a48622bb042b2287b657561914f43e6",
+   "output_sha256": "2ea102d440ed172e92dc640502827ecdd9930c97aa0c24cdf60937f267492c08"
+  },
+  {
+   "name": "explosion4",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/explosion4.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/explosion4.pcx",
+   "source_sha256": "6a772c9d699e72473867e1a05b814fb52bce5bc0dbec02fd7811f9d00cda2f98",
+   "output_sha256": "84c28851c6d486d24e98bf90d51453f8217e73c64565e59f3c8e7c43552d6d37"
+  },
+  {
+   "name": "hero0",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/hero0.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/hero0.pcx",
+   "source_sha256": "2537883f037f916c2eacb9f7b8f8c5c74921499d10f6fbdc67df1fd989b46acd",
+   "output_sha256": "39d443296d4b7afdc8901a20a5b7bd195ad86ebebe7c0a6c3ef62ae99e4bddf0"
+  },
+  {
+   "name": "hero1",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/hero1.png",
+   "w": 32,
+   "h": 31,
+   "origin": [
+    16,
+    15
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/hero1.pcx",
+   "source_sha256": "25e961c68b0a8ba37d82b8d3e6b3cc5e1bd3748fb68e0756a8c02f809d5b8bfc",
+   "output_sha256": "fe281e33c615bbf7fcfaa599e12a42a9fdd54e487f30dbe75722aa640cd3f292"
+  },
+  {
+   "name": "hud0",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/hud0.png",
+   "w": 320,
+   "h": 30,
+   "origin": [
+    160,
+    15
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/hud0.pcx",
+   "source_sha256": "306e474068bdf6aa5c19ccfc484e5bd58d48b21f0c0b913d61d62ac71c7675ff",
+   "output_sha256": "8071440c302b1151c39f612676be6acbb26bda85a381ebf2eb7d6f02500581de"
+  },
+  {
+   "name": "hud1",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/hud1.png",
+   "w": 320,
+   "h": 30,
+   "origin": [
+    160,
+    15
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/hud1.pcx",
+   "source_sha256": "89c811357b6102028a89e60f652578fcada5cae0a4673c5af69966cab38af0f5",
+   "output_sha256": "418451b23fbf030ef4534d71a16a1f65c5e96da13176aea06a749a7f703358fe"
+  },
+  {
+   "name": "missile",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/missile.png",
+   "w": 3,
+   "h": 3,
+   "origin": [
+    1,
+    1
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/missile.pcx",
+   "source_sha256": "7e1911927b4c551241f59a7958090e7b3bec8c28c030202e68e44a6367995290",
+   "output_sha256": "66233f71fcf0d3b214cf62bdd21d51eeee902182065d09ddb24dc634fe669d04"
+  },
+  {
+   "name": "missiletraildn",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/missiletraildn.png",
+   "w": 3,
+   "h": 7,
+   "origin": [
+    1,
+    3
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/missiletraildn.pcx",
+   "source_sha256": "07a942aaae1a198f0103c54dcaf2a62c2941f01ad5cfbb329866310746a5da06",
+   "output_sha256": "e6efab7c59b2a444940d74306efa41faa16cd3b91bb683e0ccd2a6311acce253"
+  },
+  {
+   "name": "missiletrailup",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/missiletrailup.png",
+   "w": 3,
+   "h": 7,
+   "origin": [
+    1,
+    3
+   ],
+   "alpha": "color-key-0",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/missiletrailup.pcx",
+   "source_sha256": "b5d6ab8ad002c00ca8aa8e3fe0795311386ffb0c05bcd5d7c93cce51c5bf43fd",
+   "output_sha256": "5833bdcf1823a672f66fabe0e1953c081cb6fb6cb72e30ca184b3ede2eaa146e"
+  },
+  {
+   "name": "stars1",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/stars1.png",
+   "w": 32,
+   "h": 32,
+   "origin": [
+    16,
+    16
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/stars1.pcx",
+   "source_sha256": "a6c266cb4fee53dc45257841c296f6273d18b7261f419de025f5a37f5821262c",
+   "output_sha256": "237b2a6421539a9e534e704d67a935cf52a9c6eeb76bf657020865f0e2e1db8b"
+  },
+  {
+   "name": "stars2",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/stars2.png",
+   "w": 32,
+   "h": 32,
+   "origin": [
+    16,
+    16
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/stars2.pcx",
+   "source_sha256": "ad9670414f295647cbee60ca8b85994e09f8031e5a79b4af10b90810788371bb",
+   "output_sha256": "fde725c49fb739c4ff039d171b29c2eb80a2571a06ad60ac6622d843c2f3b667"
+  },
+  {
+   "name": "title",
+   "set": "qb64",
+   "file": "assets/gfx/qb64/title.png",
+   "w": 320,
+   "h": 200,
+   "origin": [
+    160,
+    100
+   ],
+   "alpha": "opaque",
+   "source": "upstream/a740g-Alien-Alley/dat/gfx/title.pcx",
+   "source_sha256": "3bc037ed281f080ca534e4a58f56f83aafbe17a28082e5d6fdc0c47d24abc819",
+   "output_sha256": "b8fb6c322884fed94cf00bcdd2f9f56f2486899fdbc54c5ebf1642698cbf120e"
+  },
+  {
+   "name": "alienspr_9",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/9.png",
+   "w": 10,
+   "h": 9,
+   "origin": [
+    5,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    245,
+    164,
+    254,
+    172
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "8934a5f257a4e825af4189e2209fe7b883e0065e8bb8ecf4ad853612c81f8765"
+  },
+  {
+   "name": "alienspr_8",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/8.png",
+   "w": 10,
+   "h": 9,
+   "origin": [
+    5,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    229,
+    164,
+    238,
+    172
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "da2e74f12f1cc44e904ca53afc6c43e5531970405ee9c6be72815cacc66339d9"
+  },
+  {
+   "name": "alienspr_7",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/7.png",
+   "w": 10,
+   "h": 9,
+   "origin": [
+    5,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    213,
+    164,
+    222,
+    172
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "5268928325a27b8ef7e60c4e28b282bb737a8ae4b36300d5928b4d96a6bc224d"
+  },
+  {
+   "name": "alienspr_6",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/6.png",
+   "w": 10,
+   "h": 9,
+   "origin": [
+    5,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    197,
+    164,
+    206,
+    172
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "8a5678fa1b9e6f68b8b65b756cdd7ba127c0b1370f9e998340f46e0b51785b29"
+  },
+  {
+   "name": "alienspr_5",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/5.png",
+   "w": 10,
+   "h": 9,
+   "origin": [
+    5,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    181,
+    164,
+    190,
+    172
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "33a8b5ad918e0097dde889bc2e2e5bb01f667e0e5286e39fa7a2415463131548"
+  },
+  {
+   "name": "alienspr_4",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/4.png",
+   "w": 10,
+   "h": 9,
+   "origin": [
+    5,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    165,
+    164,
+    174,
+    172
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "977956b76f77bb80e07d01e56c0c7ce64b4c9ed0a104f52123500ce3cb21b46b"
+  },
+  {
+   "name": "alienspr_3",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/3.png",
+   "w": 10,
+   "h": 9,
+   "origin": [
+    5,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    149,
+    164,
+    158,
+    172
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "1384498e4e5d6f93e9afcfb75f8ccb6c6b0b834e43a3d929eb4febfe95f71b8a"
+  },
+  {
+   "name": "alienspr_2",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/2.png",
+   "w": 10,
+   "h": 9,
+   "origin": [
+    5,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    133,
+    164,
+    142,
+    172
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "21cf60450109d566ec793005f3a4b43a7cb6e56774bbe3f4dbc2534c06e72670"
+  },
+  {
+   "name": "alienspr_1",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/1.png",
+   "w": 10,
+   "h": 9,
+   "origin": [
+    5,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    115,
+    164,
+    124,
+    172
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "6cc2116337767d0e5e2510fb5988abbefdb089533ad960076a1fbba2e9a1793a"
+  },
+  {
+   "name": "alienspr_0",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/0.png",
+   "w": 10,
+   "h": 9,
+   "origin": [
+    5,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    99,
+    164,
+    108,
+    172
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "590b3989c40d053e2eb6b1bfb26dc7224608fa3412aa83b832c1d52c26f4d1b5"
+  },
+  {
+   "name": "alienspr_mtraild",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/mtraild.png",
+   "w": 5,
+   "h": 9,
+   "origin": [
+    2,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    81,
+    77,
+    85,
+    85
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "c55db015984b4a9cb44d452d17104aff7d4a950701d65703b50a156b8aaf704e"
+  },
+  {
+   "name": "alienspr_mtrailu",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/mtrailu.png",
+   "w": 5,
+   "h": 9,
+   "origin": [
+    2,
+    4
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    61,
+    77,
+    65,
+    85
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "d42dae94e3bf971966e2fc162fafd9fe1896b379aaf15e08f954179a2c34b79c"
+  },
+  {
+   "name": "alienspr_missile",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/missile.png",
+   "w": 5,
+   "h": 5,
+   "origin": [
+    2,
+    2
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    70,
+    74,
+    74,
+    78
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "03b238b719d05211c3b9c34f2a6e68930004e437ab7efa52d2424df03064acfd"
+  },
+  {
+   "name": "alienspr_alien",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/alien.png",
+   "w": 34,
+   "h": 33,
+   "origin": [
+    17,
+    16
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    180,
+    73,
+    213,
+    105
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "2d826ebd9b4f1d51ddf3bfc859feefa1679527ca9dd76c7d0170b46d284fff0c"
+  },
+  {
+   "name": "alienspr_hero",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/hero.png",
+   "w": 34,
+   "h": 33,
+   "origin": [
+    17,
+    16
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    124,
+    73,
+    157,
+    105
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "9a42fb55a26084f1cf1f678e6eb6c2f39f5b71063800ec1d50430366576b1fd2"
+  },
+  {
+   "name": "alienspr_exp5",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/exp5.png",
+   "w": 34,
+   "h": 33,
+   "origin": [
+    17,
+    16
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    223,
+    16,
+    256,
+    48
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "fff88e7a3754dcea93e5d3d55cf05f2d5cb2bd9ac438c9c593a16ee07e44be48"
+  },
+  {
+   "name": "alienspr_exp4",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/exp4.png",
+   "w": 34,
+   "h": 33,
+   "origin": [
+    17,
+    16
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    181,
+    16,
+    214,
+    48
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "c63e89733a9f1a632e402c09c0cef263807ef03b7fbcfe80e4dc092d18580508"
+  },
+  {
+   "name": "alienspr_exp3",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/exp3.png",
+   "w": 34,
+   "h": 33,
+   "origin": [
+    17,
+    16
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    139,
+    16,
+    172,
+    48
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "bf50f265fd1d64709d37c9c01426d899f07fac3cab5872533d739dafc5e2e985"
+  },
+  {
+   "name": "alienspr_exp2",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/exp2.png",
+   "w": 34,
+   "h": 33,
+   "origin": [
+    17,
+    16
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    97,
+    16,
+    130,
+    48
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "72fbabd2f7fa91a3eb8ce5c1bddab122b2bd3087980699974dbc793121fd5009"
+  },
+  {
+   "name": "alienspr_exp1",
+   "set": "alienspr",
+   "file": "assets/gfx/sheets/alienspr/exp1.png",
+   "w": 34,
+   "h": 33,
+   "origin": [
+    17,
+    16
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    54,
+    16,
+    87,
+    48
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/ALIENSPR.PCX",
+   "source_sha256": "a0d37ebfd428f1409c43e61431717dd3df34f9bc932defa37a6337fe67459990",
+   "output_sha256": "b22920f16ae44b2d642db1b26887dc8df9f1ed2d50b9cb331d647dc20cd8754b"
+  },
+  {
+   "name": "tiles_stars1",
+   "set": "tiles",
+   "file": "assets/gfx/sheets/tiles/stars1.png",
+   "w": 34,
+   "h": 34,
+   "origin": [
+    17,
+    17
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    124,
+    35,
+    157,
+    68
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/TILES.PCX",
+   "source_sha256": "79a44d96ce0a75a1b4d9e4b8cf36ec8f87ac1fa594e53cabb59eb2339d7e2bff",
+   "output_sha256": "9a46a84ad6193ce4965dfeb1fbddeb8f4612d51cca26b9d34b0af56d259225b4"
+  },
+  {
+   "name": "tiles_stars2",
+   "set": "tiles",
+   "file": "assets/gfx/sheets/tiles/stars2.png",
+   "w": 34,
+   "h": 34,
+   "origin": [
+    17,
+    17
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    86,
+    35,
+    119,
+    68
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/TILES.PCX",
+   "source_sha256": "79a44d96ce0a75a1b4d9e4b8cf36ec8f87ac1fa594e53cabb59eb2339d7e2bff",
+   "output_sha256": "475f84af172d916ae0d909da7fbc46961f36950bc6fe46503244d200e410fb76"
+  },
+  {
+   "name": "tiles_earth",
+   "set": "tiles",
+   "file": "assets/gfx/sheets/tiles/earth.png",
+   "w": 34,
+   "h": 34,
+   "origin": [
+    17,
+    17
+   ],
+   "alpha": "color-key-0",
+   "rect": [
+    48,
+    35,
+    81,
+    68
+   ],
+   "source": "upstream/original-1994/source/gamesrc/GAMESRC/SPRITES/TILES.PCX",
+   "source_sha256": "79a44d96ce0a75a1b4d9e4b8cf36ec8f87ac1fa594e53cabb59eb2339d7e2bff",
+   "output_sha256": "3c2d98eb6b5dfa53f38f3514184bb3aee5b43747c429eb805ea792342f5a5483"
+  }
+ ],
+ "audio": [
+  {
+   "name": "explode",
+   "kind": "sfx",
+   "file": "assets/audio/sfx/explode.wav",
+   "source": "upstream/a740g-Alien-Alley/dat/sfx/snd/explode.wav",
+   "source_sha256": "46ef982375c441276df42c4b420f7059ed64a95fa60ef15fbefab93ab14ffe92"
+  },
+  {
+   "name": "laser",
+   "kind": "sfx",
+   "file": "assets/audio/sfx/laser.wav",
+   "source": "upstream/a740g-Alien-Alley/dat/sfx/snd/laser.wav",
+   "source_sha256": "f8beef9d871c9d531fb50d34e7bd39b1defa535a9eb82c471597d682d078bc3f"
+  },
+  {
+   "name": "alienend",
+   "kind": "midi",
+   "file": "assets/audio/midi/alienend.mid",
+   "source": "upstream/a740g-Alien-Alley/dat/sfx/mus/alienend.mid",
+   "source_sha256": "1be76123ba7536d181c716fc0ea21839276d2a27c5ba6153def00dd64769564b"
+  },
+  {
+   "name": "alienintro",
+   "kind": "midi",
+   "file": "assets/audio/midi/alienintro.mid",
+   "source": "upstream/a740g-Alien-Alley/dat/sfx/mus/alienintro.mid",
+   "source_sha256": "ec0be19499c2f5ed7b6fdb7331e7ed2a6b8d3859a7cb24281cee3ece557f21a4"
+  },
+  {
+   "name": "alienmain",
+   "kind": "midi",
+   "file": "assets/audio/midi/alienmain.mid",
+   "source": "upstream/a740g-Alien-Alley/dat/sfx/mus/alienmain.mid",
+   "source_sha256": "7fab1fc89e7f63a62d816b1d00446537049f9ad56a2b24ea64f1ad1fca64c84b"
+  },
+  {
+   "name": "alienend",
+   "kind": "music",
+   "file": "assets/audio/music/alienend.ogg",
+   "output_sha256": "82c5de45580afaf707a7f759ed3c8251e7df1330b9c66cf576999b7f11f6dad2",
+   "rendered_by": "tools/render_music.sh: fluidsynth -g 0.5 -r 44100 (FluidR3_GM.sf2, Debian fluid-soundfont-gm), ffmpeg loudnorm I=-18 TP=-2, libvorbis q5"
+  },
+  {
+   "name": "alienintro",
+   "kind": "music",
+   "file": "assets/audio/music/alienintro.ogg",
+   "output_sha256": "412383600e8c1947c44b019549e6666bb59fcf1af561561127d0c544cef4cfd3",
+   "rendered_by": "tools/render_music.sh: fluidsynth -g 0.5 -r 44100 (FluidR3_GM.sf2, Debian fluid-soundfont-gm), ffmpeg loudnorm I=-18 TP=-2, libvorbis q5"
+  },
+  {
+   "name": "alienmain",
+   "kind": "music",
+   "file": "assets/audio/music/alienmain.ogg",
+   "output_sha256": "bc3760c1186caef3cbaea7388a87a2b3a224dcf05454aec6e394d81112571983",
+   "rendered_by": "tools/render_music.sh: fluidsynth -g 0.5 -r 44100 (FluidR3_GM.sf2, Debian fluid-soundfont-gm), ffmpeg loudnorm I=-18 TP=-2, libvorbis q5"
+  }
+ ]
+}

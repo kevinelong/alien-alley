@@ -1,0 +1,506 @@
+//! Simulation and world rendering.
+//!
+//! This is the part that answers "what happens next". It is a direct port of
+//! the rules in the 1994 Turbo C source (`ALIEN3.C`), with the frame-based
+//! constants converted to pixels per second so the feel does not depend on the
+//! monitor's refresh rate.
+//!
+//! ## Map from the original to this file
+//! * `InitMap` / `ScrollScreen`  -> `seed_map` / `step_background` / `draw_starfield`
+//! * `MoveSprites`               -> `update_play` (hero, bolts, aliens, spawns)
+//! * `CheckCollisions`           -> the collision block in `update_play`
+//! * `CreateExplosion`           -> `explode` + `step_booms`
+//! * `DrawSprites`, `DrawStatus` -> `draw_play` / `draw_hud`
+//!
+//! ## Coordinate system
+//! Origin is the top-left of a 320x200 virtual screen, y grows downward. The
+//! playfield is the top 170 pixels; the bottom 30 are the status panel. Sprite
+//! positions are centres, matching `OriginX = Width / 2` in the original.
+//!
+//! ## Deliberate differences
+//! * Collisions use radii instead of bitmap masks. The original's per-pixel
+//!   mask test is preserved in spirit but 32x31 sprites do not need it, and
+//!   circles are cheaper on mobile.
+//! * Shields follow the 1994 rule (five segments, one lost per hit). The 2026
+//!   QB64 port rebalanced this to 80 points with 5 damage per hit; we did not
+//!   adopt that.
+//! * Input, audio and scaling live in `main.rs`; this module never touches the
+//!   window, so the simulation stays testable and portable.
+
+use macroquad::prelude::*;
+
+use crate::assets::{Audio, Gfx};
+
+pub(crate) const W: f32 = 320.0;
+pub(crate) const H: f32 = 200.0;
+const PLAY_H: f32 = 170.0; // status bar occupies the bottom 30 px
+const TILE: f32 = 32.0;
+const COLS: usize = 10;
+const MAP_ROWS: usize = 8; // wraps; 8*32 = 256 > 170 + 32
+
+const HERO_SPEED: f32 = 150.0;
+const ALIEN_FALL: f32 = 100.0;
+const ALIEN_DRIFT: f32 = 100.0;
+const HERO_BOLT_SPEED: f32 = 300.0;
+const ALIEN_BOLT_SPEED: f32 = 200.0;
+const SCROLL_SPEED: f32 = 70.0; // 2 lines/frame at the original ~35 Hz
+const GUN_BLINK: f32 = 1.0 / 7.0;
+const ALIEN_FIRE_LOCKOUT: f32 = 1.7;
+const DEATH_DELAY: f32 = 1.0;
+const EXPLOSION_FRAME_TIME: f32 = 0.045;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum State {
+    Title,
+    Play,
+    Over,
+}
+
+struct HeroBolt {
+    x: f32,
+    y: f32,
+}
+
+#[derive(Clone, Copy)]
+struct Alien {
+    x: f32,
+    y: f32,
+    vx: f32,
+    drift_t: f32,
+    fire_t: f32,
+}
+
+struct AlienBolt {
+    x: f32,
+    y: f32,
+}
+
+struct Boom {
+    x: f32,
+    y: f32,
+    t: f32,
+}
+
+pub(crate) struct Game {
+    pub(crate) state: State,
+    map: [u8; COLS * MAP_ROWS],
+    scroll: f32,
+    hero_x: f32,
+    hero_y: f32,
+    shields: i32,
+    pub(crate) score: u32,
+    pub(crate) best: u32,
+    hero_bolts: Vec<HeroBolt>,
+    aliens: Vec<Alien>,
+    alien_bolts: Vec<AlienBolt>,
+    booms: Vec<Boom>,
+    spawn_t: f32,
+    blink_t: f32,
+    blink: bool,
+    dying: f32,
+    rng: u64,
+}
+
+fn mix64(mut z: u64) -> u64 {
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+impl Game {
+    pub(crate) fn new(seed: u64) -> Self {
+        let mut g = Self {
+            state: State::Title,
+            map: [0; COLS * MAP_ROWS],
+            scroll: 0.0,
+            hero_x: W / 2.0,
+            hero_y: 140.0,
+            shields: 5,
+            score: 0,
+            best: 0,
+            hero_bolts: Vec::with_capacity(12),
+            aliens: Vec::with_capacity(5),
+            alien_bolts: Vec::with_capacity(24),
+            booms: Vec::with_capacity(8),
+            spawn_t: 1.2,
+            blink_t: 0.0,
+            blink: false,
+            dying: 0.0,
+            rng: seed | 1,
+        };
+        g.seed_map();
+        g
+    }
+
+    fn rand(&mut self) -> f32 {
+        self.rng = mix64(self.rng);
+        (self.rng >> 40) as f32 / (1u64 << 24) as f32
+    }
+
+    fn rand_range(&mut self, lo: f32, hi: f32) -> f32 {
+        lo + (hi - lo) * self.rand()
+    }
+
+    /// InitMap(): 2% earth, 28% stars2, 70% stars1.
+    fn seed_map(&mut self) {
+        // Advance a local copy of the RNG: self.map is borrowed mutably.
+        let mut rng = self.rng;
+        for cell in self.map.iter_mut() {
+            rng = mix64(rng);
+            let r = (rng >> 40) as f32 / (1u64 << 24) as f32;
+            *cell = if r < 0.02 {
+                2
+            } else if r < 0.30 {
+                1
+            } else {
+                0
+            };
+        }
+        self.rng = rng;
+    }
+
+    pub(crate) fn start(&mut self) {
+        self.hero_x = W / 2.0;
+        self.hero_y = 140.0;
+        self.shields = 5;
+        self.score = 0;
+        self.hero_bolts.clear();
+        self.aliens.clear();
+        self.alien_bolts.clear();
+        self.booms.clear();
+        self.scroll = 0.0;
+        self.spawn_t = 1.2;
+        self.dying = 0.0;
+        self.seed_map();
+        self.state = State::Play;
+    }
+
+    fn explode(&mut self, x: f32, y: f32) {
+        if self.booms.len() < 8 {
+            self.booms.push(Boom { x, y, t: 0.0 });
+        }
+    }
+
+    pub(crate) fn update(&mut self, dt: f32, audio: &mut Audio) {
+        self.blink_t += dt;
+        if self.blink_t >= GUN_BLINK {
+            self.blink_t = 0.0;
+            self.blink = !self.blink;
+        }
+        match self.state {
+            State::Title => {
+                if is_key_pressed(KeyCode::Space)
+                    || is_key_pressed(KeyCode::Enter)
+                    || is_key_pressed(KeyCode::K)
+                {
+                    self.start();
+                }
+            }
+            State::Over => {
+                if is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Enter) {
+                    self.state = State::Title;
+                }
+            }
+            State::Play => self.update_play(dt, audio),
+        }
+    }
+
+    fn update_play(&mut self, dt: f32, audio: &mut Audio) {
+        if self.dying > 0.0 {
+            self.dying -= dt;
+            self.step_background(dt);
+            self.step_booms(dt);
+            if self.dying <= 0.0 {
+                self.best = self.best.max(self.score);
+                self.state = State::Over;
+            }
+            return;
+        }
+
+        // Hero input.
+        let mut dx = 0.0;
+        let mut dy = 0.0;
+        if is_key_down(KeyCode::A) || is_key_down(KeyCode::Left) {
+            dx -= 1.0;
+        }
+        if is_key_down(KeyCode::D) || is_key_down(KeyCode::Right) {
+            dx += 1.0;
+        }
+        if is_key_down(KeyCode::W) || is_key_down(KeyCode::Up) {
+            dy -= 1.0;
+        }
+        if is_key_down(KeyCode::S) || is_key_down(KeyCode::Down) {
+            dy += 1.0;
+        }
+        self.hero_x = (self.hero_x + dx * HERO_SPEED * dt).clamp(17.0, W - 17.0);
+        self.hero_y = (self.hero_y + dy * HERO_SPEED * dt).clamp(17.0, PLAY_H - 17.0);
+
+        let fire = is_key_pressed(KeyCode::Space)
+            || is_key_pressed(KeyCode::LeftControl)
+            || is_key_pressed(KeyCode::LeftAlt)
+            || is_mouse_button_pressed(MouseButton::Left);
+        if fire {
+            self.hero_bolts.push(HeroBolt {
+                x: self.hero_x - 12.0,
+                y: self.hero_y - 4.0,
+            });
+            self.hero_bolts.push(HeroBolt {
+                x: self.hero_x + 11.0,
+                y: self.hero_y - 4.0,
+            });
+            audio.laser();
+        }
+
+        self.step_background(dt);
+
+        // Hero bolts.
+        for b in &mut self.hero_bolts {
+            b.y -= HERO_BOLT_SPEED * dt;
+        }
+        self.hero_bolts.retain(|b| b.y > -16.0);
+
+        // Alien spawns, matching the original 40..80 frame cadence.
+        self.spawn_t -= dt;
+        if self.spawn_t <= 0.0 {
+            if self.aliens.len() < 4 {
+                let x = self.rand_range(16.0, W - 16.0);
+                let vx = self.rand_range(-1.0, 1.0) * ALIEN_DRIFT;
+                let fire_t = self.rand_range(0.8, 1.8);
+                let drift_t = self.rand_range(0.6, 1.0);
+                self.aliens.push(Alien {
+                    x,
+                    y: -16.0,
+                    vx,
+                    drift_t,
+                    fire_t,
+                });
+            }
+            self.spawn_t = self.rand_range(1.1, 2.3);
+        }
+
+        // Aliens. Index loops: rand_range needs &mut self, so the RNG calls
+        // must not sit inside a live borrow of self.aliens.
+        for i in 0..self.aliens.len() {
+            if self.aliens[i].drift_t <= dt {
+                let vx = self.rand_range(-1.0, 1.0) * ALIEN_DRIFT;
+                let t = self.rand_range(0.6, 2.0);
+                let a = &mut self.aliens[i];
+                a.vx = vx;
+                a.drift_t = t;
+            } else {
+                self.aliens[i].drift_t -= dt;
+            }
+            let a = &mut self.aliens[i];
+            a.x = (a.x + a.vx * dt).clamp(16.0, W - 16.0);
+            a.y += ALIEN_FALL * dt;
+            if a.y > PLAY_H + 16.0 {
+                a.y = -16.0;
+            }
+            a.fire_t -= dt;
+        }
+        // Fire from aliens (separate pass: needs the RNG and hero position).
+        let hero_x = self.hero_x;
+        let mut new_bolts = Vec::new();
+        for i in 0..self.aliens.len() {
+            let a = self.aliens[i];
+            if a.fire_t <= 0.0 && a.y > -8.0 && a.y < PLAY_H {
+                let near = (a.x - hero_x).abs() < 20.0;
+                let chance = if near { 0.3 } else { 0.15 };
+                let roll = self.rand();
+                self.aliens[i].fire_t = ALIEN_FIRE_LOCKOUT;
+                if roll < chance {
+                    new_bolts.push(AlienBolt {
+                        x: a.x - 11.0,
+                        y: a.y + 3.0,
+                    });
+                    new_bolts.push(AlienBolt {
+                        x: a.x + 10.0,
+                        y: a.y + 3.0,
+                    });
+                }
+            }
+        }
+        let fired = !new_bolts.is_empty();
+        self.alien_bolts.extend(new_bolts);
+        if fired {
+            // Alien fire uses the same laser sample in the 1994 game.
+            audio.laser();
+        }
+
+        for b in &mut self.alien_bolts {
+            b.y += ALIEN_BOLT_SPEED * dt;
+        }
+        self.alien_bolts.retain(|b| b.y < PLAY_H + 16.0);
+
+        // Collisions. The original used bitmap masks; here sprite radii, which
+        // is the same hit feel at 32x31 sprites and cheaper on mobile.
+        // hero bolts vs aliens
+        let mut dead_aliens = Vec::new();
+        for (ai, a) in self.aliens.iter().enumerate() {
+            for b in &self.hero_bolts {
+                if (a.x - b.x).abs() < 13.0 && (a.y - b.y).abs() < 13.0 {
+                    dead_aliens.push(ai);
+                    break;
+                }
+            }
+        }
+        dead_aliens.sort_unstable();
+        dead_aliens.dedup();
+        for &ai in dead_aliens.iter().rev() {
+            let a = self.aliens.swap_remove(ai);
+            self.explode(a.x, a.y);
+            self.score = self.score.saturating_add(10);
+            audio.explode();
+            // Remove any hero bolt that struck this alien.
+            self.hero_bolts
+                .retain(|b| !((a.x - b.x).abs() < 13.0 && (a.y - b.y).abs() < 13.0));
+        }
+
+        // alien bolts vs hero
+        let mut hit = false;
+        self.alien_bolts.retain(|b| {
+            let d = (b.x - self.hero_x).abs() < 9.0 && (b.y - self.hero_y).abs() < 12.0;
+            if d {
+                hit = true;
+            }
+            !d
+        });
+        if hit {
+            self.shields -= 1;
+            if self.shields <= 0 {
+                self.shields = 0;
+                self.dying = DEATH_DELAY;
+                self.explode(self.hero_x, self.hero_y);
+                audio.explode();
+            }
+        }
+
+        // hero vs alien body
+        let mut rammed = None;
+        for (i, a) in self.aliens.iter().enumerate() {
+            if (a.x - self.hero_x).abs() < 18.0 && (a.y - self.hero_y).abs() < 16.0 {
+                rammed = Some(i);
+                break;
+            }
+        }
+        if let Some(i) = rammed {
+            let a = self.aliens.swap_remove(i);
+            self.explode(a.x, a.y);
+            self.explode(self.hero_x, self.hero_y);
+            self.shields = 0;
+            self.dying = DEATH_DELAY;
+            audio.explode();
+        }
+
+        self.step_booms(dt);
+    }
+
+    fn step_background(&mut self, dt: f32) {
+        self.scroll = (self.scroll + SCROLL_SPEED * dt) % (TILE * MAP_ROWS as f32);
+    }
+
+    fn step_booms(&mut self, dt: f32) {
+        for b in &mut self.booms {
+            b.t += dt;
+        }
+        self.booms
+            .retain(|b| ((b.t / EXPLOSION_FRAME_TIME) as usize) < 5);
+    }
+
+    pub(crate) fn draw(&self, gfx: &Gfx) {
+        draw_rectangle(0.0, 0.0, W, H, BLACK);
+        match self.state {
+            State::Title => {
+                draw_texture(&gfx.title, 0.0, 0.0, WHITE);
+            }
+            State::Play | State::Over => {
+                self.draw_starfield(gfx);
+                self.draw_play(gfx);
+                self.draw_hud(gfx);
+                if self.state == State::Over {
+                    draw_rectangle(0.0, 0.0, W, H, Color::new(0.0, 0.0, 0.0, 0.72));
+                }
+            }
+        }
+    }
+
+    fn draw_starfield(&self, gfx: &Gfx) {
+        let base = (self.scroll / TILE).floor() as i64;
+        let off = self.scroll - base as f32 * TILE;
+        for row in -1..=(PLAY_H / TILE).ceil() as i64 {
+            for col in 0..COLS {
+                let mi = (base + row).rem_euclid(MAP_ROWS as i64) as usize;
+                let cell = self.map[mi * COLS + col];
+                let t = match cell {
+                    1 => &gfx.stars[1],
+                    2 => &gfx.earth,
+                    _ => &gfx.stars[0],
+                };
+                let y = row as f32 * TILE + off;
+                if y > -TILE && y < PLAY_H {
+                    draw_texture(t, col as f32 * TILE, y, WHITE);
+                }
+            }
+        }
+    }
+
+    fn draw_play(&self, gfx: &Gfx) {
+        let hero_tex = &gfx.hero[self.blink as usize];
+        // Missiles and trails.
+        for b in &self.hero_bolts {
+            draw_texture_centered(&gfx.trail_up, b.x, b.y + 4.0, WHITE);
+            draw_texture_centered(&gfx.missile, b.x, b.y, WHITE);
+        }
+        for b in &self.alien_bolts {
+            draw_texture_centered(&gfx.trail_dn, b.x, b.y - 4.0, WHITE);
+            draw_texture_centered(&gfx.missile, b.x, b.y, WHITE);
+        }
+        let alien_tex = &gfx.alien[self.blink as usize];
+        for a in &self.aliens {
+            draw_texture_centered(alien_tex, a.x, a.y, WHITE);
+        }
+        if self.dying <= 0.0 {
+            draw_texture_centered(hero_tex, self.hero_x, self.hero_y, WHITE);
+        }
+        for b in &self.booms {
+            let frame = ((b.t / EXPLOSION_FRAME_TIME) as usize).min(4);
+            draw_texture_centered(&gfx.boom[frame], b.x, b.y, WHITE);
+        }
+    }
+
+    fn draw_hud(&self, gfx: &Gfx) {
+        let hud_tex = &gfx.hud[self.blink as usize];
+        draw_texture(hud_tex, 0.0, PLAY_H, WHITE);
+
+        // Shield bar inside the HUD's shield well (native box x=95..136, y=173..193).
+        let bar_x = 96.0;
+        let bar_y = 177.0;
+        let bar_w = 40.0;
+        let bar_h = 10.0;
+        draw_rectangle(bar_x, bar_y, bar_w, bar_h, Color::new(0.55, 0.05, 0.05, 1.0));
+        if self.shields > 0 {
+            let filled = bar_w * (self.shields as f32 / 5.0);
+            draw_rectangle(bar_x, bar_y, filled, bar_h, Color::new(0.25, 0.9, 0.3, 1.0));
+        }
+        for i in 1..5 {
+            let x = bar_x + bar_w * (i as f32 / 5.0);
+            draw_rectangle(x, bar_y, 1.0, bar_h, Color::new(0.1, 0.1, 0.1, 1.0));
+        }
+
+        // Five score digits, right-aligned to the score well.
+        let digits = 5;
+        let right = 282.0;
+        let start_x = right - digits as f32 * 8.0;
+        let score = self.score.min(99999);
+        for i in 0..digits {
+            let div = 10u32.pow((digits - 1 - i) as u32);
+            let d = (score / div) % 10;
+            draw_texture(&gfx.digit[d as usize], start_x + i as f32 * 8.0, 177.0, WHITE);
+        }
+    }
+}
+
+fn draw_texture_centered(t: &Texture2D, x: f32, y: f32, color: Color) {
+    draw_texture(t, x - t.width() / 2.0, y - t.height() / 2.0, color);
+}
+

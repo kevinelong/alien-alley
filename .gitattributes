@@ -1,0 +1,6 @@
+* text=auto
+*.png binary
+*.ogg binary
+*.wav binary
+*.exe binary
+*.pcx binary
