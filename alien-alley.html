@@ -109,7 +109,7 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.5.1 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v0.5.2 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
 </header>
 
 <main>
@@ -1172,30 +1172,49 @@ panelNoise.height = 160;
 }
 
 function drawPanel(x, y, w, h) {
-  const greys = ['#ececec', '#c8c8c8', '#a8a8a8'];
+  // True black single-direction shadow, no blur.
+  ctx.fillStyle = '#000';
+  ctx.fillRect(x + 2, y + 3, w, h);
+
+  // Sampled title-art chrome: bright outer rim; middle ring lit top-left;
+  // inner bevel lit top-left and dark bottom-right.
+  const rings = [
+    ['#ececec', '#ececec', '#ececec', '#ececec'],
+    ['#b8b8b8', '#c8c8c8', '#b8b8b8', '#b8b8b8'],
+    ['#a8a8a8', '#a8a8a8', '#848484', '#848484'],
+  ];
   for (let i = 0; i < 3; i++) {
-    ctx.fillStyle = greys[i];
-    ctx.fillRect(x + i + 1, y + i, w - 2 * i - 2, 1);
-    ctx.fillRect(x + i + 1, y + h - i - 1, w - 2 * i - 2, 1);
-    ctx.fillRect(x + i, y + i + 1, 1, h - 2 * i - 2);
-    ctx.fillRect(x + w - i - 1, y + i + 1, 1, h - 2 * i - 2);
+    const [top, left, bottom, right] = rings[i];
+    const x0 = x + i, y0 = y + i, x1 = x + w - 1 - i, y1 = y + h - 1 - i;
+    // 1px chamfer at the corners: the extreme corner stays open.
+    ctx.fillStyle = top;    ctx.fillRect(x0 + 1, y0, x1 - x0 - 1, 1);
+    ctx.fillStyle = bottom; ctx.fillRect(x0 + 1, y1, x1 - x0 - 1, 1);
+    ctx.fillStyle = left;   ctx.fillRect(x0, y0 + 1, 1, y1 - y0 - 1);
+    ctx.fillStyle = right;  ctx.fillRect(x1, y0 + 1, 1, y1 - y0 - 1);
   }
   ctx.drawImage(panelNoise, 0, 0, w - 6, h - 6, x + 3, y + 3, w - 6, h - 6);
 }
 
-function panelLines(lines, color, top) {
+function panelLines(lines, color, top, pad = 8) {
   const maxCells = Math.max(...lines.map(l => l.length));
-  const w = maxCells * 8 + 24;
-  const h = lines.length * 10 + 8;
+  const contentW = maxCells * 8 + 2 * pad;
+  const contentH = lines.length * 10 - 2 + 2 * pad;
+  const w = contentW + 6;
+  const h = contentH + 6;
   const x = Math.floor((W - w) / 2);
   drawPanel(x, top, w, h);
   lines.forEach((line, i) => {
-    text8(line, x + Math.floor((w - line.length * 8) / 2), top + 8 + 10 * i, color);
+    text8(
+      line,
+      x + 3 + pad + Math.floor((contentW - 2 * pad - line.length * 8) / 2),
+      top + 3 + pad + 10 * i,
+      color,
+    );
   });
 }
 
 function drawHighScores(entry) {
-  drawPanel(16, 8, 288, 136);
+  drawPanel(21, 5, 270, 144);
   text8Center('*** High Scores ***', 16, '#ffd327');
   for (let i = 0; i < HS_LEN; i++) {
     let name = game.scores[i].name;
@@ -1209,8 +1228,8 @@ function drawHighScores(entry) {
     const sc = String(game.scores[i].score);
     text8(sc, 240 + (5 - sc.length) * 8, y, '#ffe74b');
   }
-  if (entry) panelLines(['TYPE NAME - ENTER TO SAVE'], '#ffc700', 168);
-  else panelLines(['PRESS ANY KEY'], '#ffe74b', 168);
+  if (entry) panelLines(['TYPE NAME - ENTER TO SAVE'], '#ffc700', 168, 6);
+  else panelLines(['PRESS ANY KEY'], '#ffe74b', 168, 6);
 }
 
 function draw() {
@@ -1227,7 +1246,7 @@ function draw() {
     }
   } else if (game.state === 'title') {
     ctx.drawImage(IMG.title, 0, 0);
-    panelLines(['SPACE: PLAY    S: SCORES'], '#ffd327', 176);
+    panelLines(['SPACE: PLAY    S: SCORES'], '#ffd327', 176, 3);
   } else if (game.state === 'scores' || game.state === 'entry') {
     drawHighScores(game.state === 'entry');
   } else {
@@ -1237,12 +1256,12 @@ function draw() {
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
-  // window corner. 0.5.1 is replaced at build time.
+  // window corner. 0.5.2 is replaced at build time.
   ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'rgba(200,200,210,.8)';
-  ctx.fillText('v0.5.1', W - 2, H - 1);
+  ctx.fillText('v0.5.2', W - 2, H - 1);
 
   // Brightness compensation on the 320x200 canvas. A full-screen CSS filter
   // costs 10-15 fps in compositing; this pass is 51k pixels.

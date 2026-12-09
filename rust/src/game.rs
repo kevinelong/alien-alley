@@ -581,7 +581,7 @@ impl Game {
             State::Intro => self.draw_intro(gfx),
             State::Title => {
                 draw_texture(&gfx.title, 0.0, 0.0, WHITE);
-                self.panel_lines(gfx, &["SPACE: PLAY    S: SCORES"], INTRO_COLOR, 176.0);
+                self.panel_lines_pad(gfx, &["SPACE: PLAY    S: SCORES"], INTRO_COLOR, 176.0, 3.0);
             }
             State::Play => {
                 self.draw_starfield(gfx);
@@ -643,22 +643,33 @@ impl Game {
         self.text8(gfx, text, x, y, color);
     }
 
-    /// The title-art box treatment: a 3px chamfered chrome frame
-    /// (236/200/168 grey) around a static red-palette dither.
+    /// The title-art box: a bright outer rim, a directional middle ring,
+    /// an inner bevel lit top-left and dark bottom-right, and a hard black
+    /// drop shadow down-right. Colours sampled from the title PCX.
     fn panel(&self, gfx: &Gfx, x: f32, y: f32, w: f32, h: f32) {
         let w = w.max(12.0);
         let h = h.max(12.0);
-        let greys = [
-            Color::new(236.0 / 255.0, 236.0 / 255.0, 236.0 / 255.0, 1.0),
-            Color::new(200.0 / 255.0, 200.0 / 255.0, 200.0 / 255.0, 1.0),
-            Color::new(168.0 / 255.0, 168.0 / 255.0, 168.0 / 255.0, 1.0),
+        // True black, single direction, no blur.
+        draw_rectangle(x + 2.0, y + 3.0, w, h, Color::new(0.0, 0.0, 0.0, 1.0));
+
+        let c = |v: f32| Color::new(v / 255.0, v / 255.0, v / 255.0, 1.0);
+        // (top, left, bottom, right)
+        let rings = [
+            (c(236.0), c(236.0), c(236.0), c(236.0)),
+            (c(184.0), c(200.0), c(184.0), c(184.0)),
+            (c(168.0), c(168.0), c(132.0), c(132.0)),
         ];
-        for (i, c) in greys.iter().enumerate() {
+        for (i, (top, left, bottom, right)) in rings.iter().enumerate() {
             let i = i as f32;
-            draw_rectangle(x + i + 1.0, y + i, w - 2.0 * i - 2.0, 1.0, *c);
-            draw_rectangle(x + i + 1.0, y + h - i - 1.0, w - 2.0 * i - 2.0, 1.0, *c);
-            draw_rectangle(x + i, y + i + 1.0, 1.0, h - 2.0 * i - 2.0, *c);
-            draw_rectangle(x + w - i - 1.0, y + i + 1.0, 1.0, h - 2.0 * i - 2.0, *c);
+            let x0 = x + i;
+            let y0 = y + i;
+            let x1 = x + w - 1.0 - i;
+            let y1 = y + h - 1.0 - i;
+            // 1px chamfer at each corner: the extreme corner stays open.
+            draw_rectangle(x0 + 1.0, y0, x1 - x0 - 1.0, 1.0, *top);
+            draw_rectangle(x0 + 1.0, y1, x1 - x0 - 1.0, 1.0, *bottom);
+            draw_rectangle(x0, y0 + 1.0, 1.0, y1 - y0 - 1.0, *left);
+            draw_rectangle(x1, y0 + 1.0, 1.0, y1 - y0 - 1.0, *right);
         }
         draw_texture_ex(
             &gfx.panel_noise,
@@ -673,11 +684,20 @@ impl Game {
         );
     }
 
-    /// Panel sized to its text lines, centred horizontally at `top`.
-    fn panel_lines(&self, gfx: &Gfx, lines: &[&str], color: Color, top: f32) {
+    /// Panel sized to its text, centred at `top`, with balanced padding.
+    fn panel_lines_pad(
+        &self,
+        gfx: &Gfx,
+        lines: &[&str],
+        color: Color,
+        top: f32,
+        pad: f32,
+    ) {
         let max_cells = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32;
-        let w = max_cells * 8.0 + 24.0;
-        let h = lines.len() as f32 * 10.0 + 8.0;
+        let content_w = max_cells * 8.0 + 2.0 * pad;
+        let content_h = lines.len() as f32 * 10.0 - 2.0 + 2.0 * pad;
+        let w = content_w + 6.0;
+        let h = content_h + 6.0;
         let x = ((W - w) * 0.5).floor();
         self.panel(gfx, x, top, w, h);
         for (i, line) in lines.iter().enumerate() {
@@ -685,11 +705,15 @@ impl Game {
             self.text8(
                 gfx,
                 line,
-                x + ((w - line_cells * 8.0) * 0.5).floor(),
-                top + 8.0 + 10.0 * i as f32,
+                x + 3.0 + pad + ((content_w - 2.0 * pad - line_cells * 8.0) * 0.5).floor(),
+                top + 3.0 + pad + 10.0 * i as f32,
                 color,
             );
         }
+    }
+
+    fn panel_lines(&self, gfx: &Gfx, lines: &[&str], color: Color, top: f32) {
+        self.panel_lines_pad(gfx, lines, color, top, 8.0);
     }
 
     fn draw_intro(&self, gfx: &Gfx) {
@@ -711,7 +735,7 @@ impl Game {
     }
 
     fn draw_high_scores(&self, gfx: &Gfx, entry: bool) {
-        self.panel(gfx, 16.0, 8.0, 288.0, 136.0);
+        self.panel(gfx, 21.0, 5.0, 270.0, 144.0);
         self.text8_center(gfx, "*** High Scores ***", 16.0, INTRO_COLOR);
         for i in 0..HS_LEN {
             let name = if entry && i == self.entry_slot {
@@ -732,9 +756,9 @@ impl Game {
             self.text8(gfx, &score, x, y, HS_COLOR);
         }
         if entry {
-            self.panel_lines(gfx, &["TYPE NAME - ENTER TO SAVE"], ENTRY_COLOR, 168.0);
+            self.panel_lines_pad(gfx, &["TYPE NAME - ENTER TO SAVE"], ENTRY_COLOR, 168.0, 6.0);
         } else {
-            self.panel_lines(gfx, &["PRESS ANY KEY"], HS_COLOR, 168.0);
+            self.panel_lines_pad(gfx, &["PRESS ANY KEY"], HS_COLOR, 168.0, 6.0);
         }
     }
 

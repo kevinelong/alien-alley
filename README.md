@@ -335,7 +335,10 @@ credits attached when redistributing.
 
 ## Version
 
-`0.5.1` — grid shortcuts (`G`, `[`/`]` in Rust; `G/H/J/L` in HTML) are
+`0.5.2` — chrome refined from the title art: bright 236 outer rim, middle
+ring lit top-left (top 184, left 200), inner bevel light top-left (168) and
+dark bottom-right (132), chamfered corners, a hard black +2/+3 drop shadow,
+and balanced 8px interior padding (3-6px on constrained panels). `0.5.1` — grid shortcuts (`G`, `[`/`]` in Rust; `G/H/J/L` in HTML) are
 disabled while the high-score name is being typed, so names containing those
 letters no longer toggle the effect. `0.5.0` — child-screen text is wrapped in the title-art chrome/red panels
 (`panel`/`panel_lines` in Rust, `drawPanel`/`panelLines` in HTML), using an

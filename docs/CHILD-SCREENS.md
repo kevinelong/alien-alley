@@ -75,8 +75,12 @@ Captures: `rust/shots/screens/` and `fidelity/grid/html-*.png`.
   approximated from the title art's lettering, with a 1px black outline and
   10px line pitch, so the grid cuts solid outlined pixels like the title art
   rather than anti-aliased strokes.
-* Text blocks are drawn by the same panel function as the title art: a 3px
-  chamfered chrome frame (236/200/168 grey) around static red-palette dither.
+* Panels match the title art's sampled chrome: a 236 grey outer rim all
+  around; middle ring top 184, left 200, bottom/right 184; inner bevel top/left
+  168 and bottom/right 132 (light from the top-left); 1px chamfered corners;
+  a hard black +2/+3 drop shadow (no blur); and balanced interior padding
+  (8px generally, 6px for prompts, 3px for the title prompt constrained by the
+  screen edge).
 * Entry-mode keys are text only: `G`/`[`/`]` (Rust) and `G/H/J/L` (HTML) grid
   shortcuts are disabled while typing, so a name containing `g`, `h`, `j` or
   `l` no longer toggles the screen-door or backspace-adjacent state.
