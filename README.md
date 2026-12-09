@@ -77,7 +77,7 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.4.0
+rust/                     Cargo package, version 0.4.1
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
@@ -334,7 +334,9 @@ credits attached when redistributing.
 
 ## Version
 
-`0.4.0` — adds the original child screens: intro credits, high-score table,
+`0.4.1` — fixes child-screen text rendering: integer text placement and a
+12px title prompt so the 3+1 grid does not erase 1px anti-aliased strokes.
+`0.4.0` — added the original child screens: intro credits, high-score table,
 name entry, and the 1994 return-to-title flow; all gridded. 0.3.0 added the
 HTML device-pixel grid mode; 0.2.0 added the screen-door grid; the 0.1.2
 fidelity fixes remain in the same tree. One

@@ -581,8 +581,10 @@ impl Game {
             State::Intro => self.draw_intro(),
             State::Title => {
                 draw_texture(&gfx.title, 0.0, 0.0, WHITE);
-                draw_rectangle(0.0, 184.0, W, 16.0, Color::new(0.0, 0.0, 0.0, 0.72));
-                self.center_text("SPACE: PLAY    S: SCORES", 195.0, 8, INTRO_COLOR);
+                draw_rectangle(0.0, 182.0, W, 18.0, Color::new(0.0, 0.0, 0.0, 0.72));
+                // Larger than the 8px table text: the prompt has to survive a
+                // 1-in-4 row/column removal, and the engine font is thin.
+                self.center_text("SPACE: PLAY    S: SCORES", 196.0, 12, INTRO_COLOR);
             }
             State::Play => {
                 self.draw_starfield(gfx);
@@ -596,7 +598,9 @@ impl Game {
 
     fn center_text(&self, text: &str, y: f32, size: u16, color: Color) {
         let m = measure_text(text, None, size, 1.0);
-        draw_text(text, (W - m.width) / 2.0, y, size as f32, color);
+        // Integer placement: a half-pixel origin resamples the glyph and the
+        // grid then cuts the softened strokes away.
+        draw_text(text, ((W - m.width) * 0.5).floor(), y.floor(), size as f32, color);
     }
 
     fn draw_intro(&self) {

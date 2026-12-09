@@ -1040,8 +1040,9 @@ function draw() {
   } else if (game.state === 'title') {
     ctx.drawImage(IMG.title, 0, 0);
     ctx.fillStyle = 'rgba(0,0,0,.72)';
-    ctx.fillRect(0, 184, W, 16);
-    textCenter('SPACE: PLAY    S: SCORES', 188, 8, '#ffd327');
+    ctx.fillRect(0, 182, W, 18);
+    // 12px, not 8: the 1-in-4 screen-door rows/columns erase thin 8px strokes.
+    textCenter('SPACE: PLAY    S: SCORES', 188, 12, '#ffd327');
   } else if (game.state === 'scores' || game.state === 'entry') {
     drawHighScores(game.state === 'entry');
   } else {

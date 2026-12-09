@@ -109,7 +109,7 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.4.0 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v0.4.1 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
 </header>
 
 <main>
@@ -1117,8 +1117,9 @@ function draw() {
   } else if (game.state === 'title') {
     ctx.drawImage(IMG.title, 0, 0);
     ctx.fillStyle = 'rgba(0,0,0,.72)';
-    ctx.fillRect(0, 184, W, 16);
-    textCenter('SPACE: PLAY    S: SCORES', 188, 8, '#ffd327');
+    ctx.fillRect(0, 182, W, 18);
+    // 12px, not 8: the 1-in-4 screen-door rows/columns erase thin 8px strokes.
+    textCenter('SPACE: PLAY    S: SCORES', 188, 12, '#ffd327');
   } else if (game.state === 'scores' || game.state === 'entry') {
     drawHighScores(game.state === 'entry');
   } else {
@@ -1128,12 +1129,12 @@ function draw() {
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
-  // window corner. 0.4.0 is replaced at build time.
+  // window corner. 0.4.1 is replaced at build time.
   ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'rgba(200,200,210,.8)';
-  ctx.fillText('v0.4.0', W - 2, H - 1);
+  ctx.fillText('v0.4.1', W - 2, H - 1);
 }
 
 /* ============================================================================

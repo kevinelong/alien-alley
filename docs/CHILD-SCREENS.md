@@ -1,6 +1,6 @@
 # Child screens — accuracy and grid coverage
 
-Shipped in v0.4.0 on `main`.
+Shipped in v0.4.0 on `main`; prompt rendering fixed in v0.4.1.
 
 The port originally jumped straight to the title and invented a "GAME OVER"
 overlay. The 1994 program has a fuller flow. This page maps every child screen
@@ -71,6 +71,9 @@ Captures: `rust/shots/screens/` and `fidelity/grid/html-*.png`.
 
 ## Verification
 
+* Text is placed on integer pixels. The title prompt is 12px (not 8px): the
+  engine font is anti-aliased, and the 1-in-4 grid rows/columns erase thin 8px
+  strokes; the title art survives because it is hard bitmap pixels.
 * Rust: screenshots with `--state intro|title|scores|entry`, grid on;
   `cargo test` round-trips the high-score file (`KEVIN 120` top, tenth 100);
   release `--grid-check` passes.
