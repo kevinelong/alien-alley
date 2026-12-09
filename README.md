@@ -265,22 +265,28 @@ The simulation has no window or platform calls, so it should move unchanged.
 
 ## Screen-door grid (branch feature)
 
-This branch adds an optional LCD pixel grid to both targets:
+This branch adds an optional LCD pixel grid to both targets, using integer
+pitch geometry: at scale `s` each virtual pixel is a `k = s-1` square aperture
+plus a 1 px black gutter on its right and bottom, so the pitch is `s × s`, the
+content is `k × k`, the output stays 16:10, and every edge lands on a device
+pixel. RGB needs `k >= 3` (s >= 4); 1280×800 is the smallest RGB pitch, and 4×
+content needs 1600×1000. Letterbox offsets are floored to integers.
 
-* **Rust** — a fragment shader over a 320×200 render target: soft black matrix
-  at each virtual pixel edge, three RGB subpixel bands, gain compensation.
-* **HTML** — a static tile (same recipe) composited with `mix-blend-mode:
-  multiply`; no per-frame JavaScript touches pixels.
+Rust applies luminance compensation `(s/k)²` through a tone curve, so highlights
+never clip. HTML uses a static tile composited with `mix-blend-mode: multiply`
+and a capped CSS brightness filter.
 
 ![Grid comparison: Rust off/on, HTML off/on](docs/images/grid-compare.png)
 
-Measured at 1280×800 (4×): Rust went from 2,442.9 fps to 2,409.1 fps uncapped
-(1.4%) in a debug build; the HTML page stayed at 60.5 vs 60.4 fps, i.e. its
-vsync cap, because the overlay is one static compositor layer. `G` toggles the
-grid, `H` switches RGB/monochrome in HTML, `[`/`]` and `-`/`=` tune the Rust
-shader live.
+Measured at 1280×800 (4×): Rust debug uncapped 2,679.4 fps off vs 2,496.2 fps on
+(6.8% shader fill cost); HTML grid overlay 60.1 fps with gain off vs 60.5 off
+(no loss), 58.0 fps with the brightness filter on (`J` disables it). `G` toggles
+the grid, `H` switches RGB/monochrome in HTML, `[`/`]` tune the Rust gap.
 
-Full notes, title comparison and reproduction commands: `docs/SCREEN-DOOR.md`.
+The branch also keeps eight treatments for side-by-side comparison at 1:1 device
+pixels, including linear-gain clipping, tone-mapped gain, mono/RGB and the soft
+virtual-unit mask. Full math, lattice measurements and reproduction commands:
+`docs/SCREEN-DOOR.md`.
 
 ## Licensing
 

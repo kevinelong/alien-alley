@@ -18,10 +18,12 @@
 //!
 //! ## Screen-door grid (branch feature)
 //! `--grid` enables a post-processing pass (`grid.rs`): the game is drawn into
-//! a 320x200 render target and scaled through a shader that adds the LCD black
-//! matrix and RGB subpixels. `G` toggles it live; `[` / `]` adjust the gap and
-//! `-` / `=` the brightness gain. `--grid-gap`, `--grid-gain` and
-//! `--no-subpixel` set the initial values.
+//! a 320x200 render target and scaled through a shader with integer pitch
+//! geometry — `k = s - gutter` content pixels, square, plus a whole-pixel black
+//! gutter. RGB needs `k >= 3`, so s >= 4; `--grid` alone defaults the window to
+//! 1280x800 (3 px content + 1 px gutter). `G` toggles it live; `[` / `]` change
+//! the gutter. `--grid-mode hard|soft`, `--grid-gap`, `--grid-gain` and
+//! `--no-subpixel` set the initial treatment.
 //!
 //! ## Portability
 //! Nothing here is Windows-specific. macroquad/miniquad runs on Windows,
@@ -39,7 +41,7 @@ mod grid;
 
 use assets::{Audio, Gfx, Track};
 use game::{Game, State, H, W};
-use grid::Grid;
+use grid::{Grid, Mode};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -50,8 +52,9 @@ struct Opts {
     audio: bool,
     seed: u64,
     grid: bool,
+    grid_mode: Mode,
     grid_gap: f32,
-    grid_gain: f32,
+    grid_gain: Option<f32>,
     subpixel: bool,
     novsync: bool,
 }
@@ -64,8 +67,9 @@ fn parse_opts() -> Opts {
         audio: true,
         seed: 0x5eed_1994,
         grid: false,
-        grid_gap: 0.16,
-        grid_gain: 1.30,
+        grid_mode: Mode::Hard,
+        grid_gap: 1.0,
+        grid_gain: None,
         subpixel: true,
         novsync: false,
     };
@@ -105,8 +109,17 @@ fn parse_opts() -> Opts {
                 o.grid_gap = args[i + 1].parse().unwrap_or(o.grid_gap);
                 i += 2;
             }
+            "--grid-mode" if i + 1 < args.len() => {
+                o.grid_mode = match args[i + 1].as_str() {
+                    "soft" => Mode::Soft,
+                    _ => Mode::Hard,
+                };
+                i += 2;
+            }
             "--grid-gain" if i + 1 < args.len() => {
-                o.grid_gain = args[i + 1].parse().unwrap_or(o.grid_gain);
+                if let Ok(v) = args[i + 1].parse::<f32>() {
+                    o.grid_gain = Some(v);
+                }
                 i += 2;
             }
             "--novsync" => {
@@ -133,9 +146,13 @@ fn parse_opts() -> Opts {
 
 fn window_conf() -> Conf {
     // `--window 1280x800` sets an exact integer scale (4x at 1280x800).
-    let mut width = 960;
-    let mut height = 600;
     let args: Vec<String> = env::args().collect();
+    // The RGB grid needs s >= 4 (3 content px + 1 gutter). Default to 4x when
+    // the grid is requested and no explicit window was given.
+    let want_grid = args.iter().any(|a| a == "--grid");
+    let has_window = args.iter().any(|a| a == "--window");
+    let mut width = if want_grid && !has_window { 1280 } else { 960 };
+    let mut height = if want_grid && !has_window { 800 } else { 600 };
     if let Some(pos) = args.iter().position(|a| a == "--window") {
         if let Some(v) = args.get(pos + 1) {
             if let Some((w, h)) = v.split_once('x') {
@@ -169,7 +186,14 @@ async fn main() {
     let gfx = Gfx::load();
     let mut audio = Audio::load(opts.audio).await;
     let mut game = Game::new(opts.seed);
-    let mut grid = Grid::new(opts.grid, opts.grid_gap, opts.grid_gain, opts.subpixel);
+    let mut grid = Grid::new(
+        opts.grid,
+        opts.grid_mode,
+        opts.grid_gap.round() as i32,
+        opts.grid_gap,
+        opts.grid_gain,
+        opts.subpixel,
+    );
     let game_rt = render_target(320, 200);
     game_rt.texture.set_filter(FilterMode::Nearest);
     if opts.state == State::Play {
@@ -180,8 +204,8 @@ async fn main() {
     }
     eprintln!(
         "Alien Alley v{VERSION}: 320x200 native, assets embedded, \
-         audio={} state={:?} grid={} (gap={:.2} gain={:.2} subpixel={})",
-        opts.audio, game.state, grid.enabled, grid.gap, grid.gain, grid.subpixel
+         audio={} state={:?} grid={} mode={:?} gap={} subpixel={}",
+        opts.audio, game.state, grid.enabled, grid.mode, opts.grid_gap, grid.subpixel
     );
 
     let bench_start = get_time();
@@ -197,24 +221,19 @@ async fn main() {
             eprintln!("grid: {}", if grid.enabled { "on" } else { "off" });
         }
         if is_key_pressed(KeyCode::LeftBracket) {
-            grid.gap = (grid.gap - 0.02).clamp(0.02, 0.45);
+            match grid.mode {
+                Mode::Hard => grid.gap_hard = (grid.gap_hard - 1).clamp(1, 3),
+                Mode::Soft => grid.gap_soft = (grid.gap_soft - 0.02).clamp(0.01, 0.45),
+            }
             grid.rebuild();
-            eprintln!("grid gap: {:.2}", grid.gap);
+            eprintln!("grid gap: {}", if grid.mode == Mode::Hard { grid.gap_hard as f32 } else { grid.gap_soft });
         }
         if is_key_pressed(KeyCode::RightBracket) {
-            grid.gap = (grid.gap + 0.02).clamp(0.02, 0.45);
+            match grid.mode {
+                Mode::Hard => grid.gap_hard = (grid.gap_hard + 1).clamp(1, 3),
+                Mode::Soft => grid.gap_soft = (grid.gap_soft + 0.02).clamp(0.01, 0.45),
+            }
             grid.rebuild();
-            eprintln!("grid gap: {:.2}", grid.gap);
-        }
-        if is_key_pressed(KeyCode::Minus) {
-            grid.gain = (grid.gain - 0.05).clamp(1.0, 2.0);
-            grid.rebuild();
-            eprintln!("grid gain: {:.2}", grid.gain);
-        }
-        if is_key_pressed(KeyCode::Equal) {
-            grid.gain = (grid.gain + 0.05).clamp(1.0, 2.0);
-            grid.rebuild();
-            eprintln!("grid gain: {:.2}", grid.gain);
         }
 
         game.update(dt, &mut audio);
@@ -230,8 +249,10 @@ async fn main() {
         let scale = (sw / W).min(sh / H).floor().max(1.0);
         let vw = W * scale;
         let vh = H * scale;
-        let ox = (sw - vw) * 0.5;
-        let oy = (sh - vh) * 0.5;
+        // Floor the letterbox offsets: a half-pixel origin would put texels on
+        // fractional device pixels, which nearest sampling cannot align.
+        let ox = ((sw - vw) * 0.5).floor();
+        let oy = ((sh - vh) * 0.5).floor();
         // 1) Draw the game into a native 320x200 render target. The camera
         //    maps the virtual screen exactly; render-target y is already
         //    flipped, so zoom.y is negative here (unlike the screen camera).

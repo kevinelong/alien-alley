@@ -62,7 +62,6 @@
     image-rendering: pixelated;
   }
   .screen.lcd #lcd { opacity: 1; }
-  .screen.lcd #game { filter: brightness(1.28) saturate(1.04); }
   .caption { font-size: 13px; color: var(--muted); text-align: center; }
   .caption kbd {
     font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -120,7 +119,8 @@
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move ·
       <kbd>Space</kbd> / <kbd>Ctrl</kbd> fire · <kbd>Space</kbd> start ·
       <kbd>R</kbd> restart · <kbd>Esc</kbd> title ·
-      <kbd>G</kbd> LCD grid · <kbd>H</kbd> RGB/mono grid
+      <kbd>G</kbd> LCD grid · <kbd>H</kbd> RGB/mono · <kbd>J</kbd> gain
+      <span id="lcdstatus" class="small"></span>
     </p>
   </div>
 
@@ -412,25 +412,36 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
     <h2>9. Screen-door / LCD grid (branch feature)</h2>
     <p>
       Press <kbd>G</kbd> to overlay an LCD-style pixel grid; <kbd>H</kbd> swaps
-      between RGB subpixels and a monochrome black matrix. The pattern is built
-      once per integer scale into an offscreen tile and multiplied over the game
-      canvas by the browser's compositor. No per-frame JavaScript touches pixels,
-      so the frame loop is unchanged; the only cost is one additional composited
-      layer.
+      between RGB subpixels and a monochrome black matrix; <kbd>J</kbd> toggles
+      the brightness compensation. The pattern is built once per integer scale
+      into an offscreen tile and multiplied over the game canvas by the browser's
+      compositor. No per-frame JavaScript touches pixels, so the frame loop is
+      unchanged; the only cost is one additional composited layer.
     </p>
     <p>
-      The Rust build implements the same recipe as a fragment shader over a
-      320×200 render target: a soft black matrix at each virtual pixel edge, three
-      vertical RGB bands, and a brightness gain to compensate. Measured uncapped
-      at 1280×800, 600 frames took 0.246 s without the shader and 0.249 s with it
-      (1.4% difference, both far above the 60 Hz cap). The HTML overlay is static,
-      so its per-frame cost is compositing only.
+      Both implementations now use integer pitch geometry. With scale
+      <code>s</code> (window pixels per virtual pixel) the content is
+      <code>k = s - 1</code> pixels square and the last row/column is a one-pixel
+      black gutter. Every virtual pixel therefore maps to an <code>s × s</code>
+      square pitch containing a <code>k × k</code> square aperture: no resampling,
+      no half pixels, no fractional period to beat against the lattice. The RGB
+      bands are split inside <code>k</code>; when <code>k &lt; 3</code> (s = 2 or 3)
+      the mode is monochrome.
+    </p>
+    <p>
+      Aspect stays 16:10 (320×200 with square pixels). The 4:3 CRT look would
+      require 1.2:1 non-square pixels and is not used. At 4× (1280×800) the
+      effective content is 3×3 per pixel; for 4× content you need a 1600×1000
+      window. The status line under the canvas reports the current pitch.
     </p>
     <p class="small">
-      Because the pattern is defined in virtual pixels, it cannot shimmer: the
-      presentation only ever scales by integer factors. The crisp overlay text
-      (prompts, version) is drawn outside the game image and is deliberately not
-      gridded.
+      Measured at 1280×800: the HTML overlay with gain off runs at 60.1 fps
+      versus 60.5 with no grid (no measurable cost); the CSS brightness filter
+      costs about 2.5 fps (58.0), which is why <kbd>J</kbd> exists. Rust applies
+      gain with a tone curve inside the shader (2,679 → 2,496 fps uncapped,
+      debug); the browser can only use linear CSS brightness, capped at 1.55.
+      The crisp overlay text is drawn outside the game image and is deliberately
+      not gridded.
     </p>
   </section>
 
@@ -674,6 +685,12 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyH') {
     toggleLcdSubpixel();
+    e.preventDefault();
+    return;
+  }
+  if (e.code === 'KeyJ') {
+    lcd.gainOn = !lcd.gainOn;
+    if (lcd.on) buildLcd();
     e.preventDefault();
     return;
   }
@@ -1018,54 +1035,74 @@ function draw() {
    ==========================================================================*/
 const screenEl = document.getElementById('screen');
 const lcdCanvas = document.getElementById('lcd');
-const lcd = { on: false, subpixel: true, scale: 1 };
+const lcd = { on: false, subpixel: true, gainOn: true, scale: 1 };
 
 function buildLcd() {
-  const scale = lcd.scale;
-  lcdCanvas.width = W * scale;
-  lcdCanvas.height = H * scale;
-  lcdCanvas.style.width = `${W * scale}px`;
-  lcdCanvas.style.height = `${H * scale}px`;
+  const s = lcd.scale;
+  const k = Math.max(1, s - 1);          // content pixels, integer gutter 1
+  const rgb = lcd.subpixel && k >= 3;
+  // Linear CSS brightness clips highlights, so cap it; the Rust shader uses a
+  // tone curve instead and can apply the full (s/k)^2.
+  const gain = lcd.gainOn ? Math.min(1.55, (s * s) / (k * k)) : 1.0;
+  lcd.gain = gain;
+  lcd.rgb = rgb;
 
-  const cell = scale;
+  lcdCanvas.width = W * s;
+  lcdCanvas.height = H * s;
+  lcdCanvas.style.width = `${W * s}px`;
+  lcdCanvas.style.height = `${H * s}px`;
+
   const tile = document.createElement('canvas');
-  tile.width = cell;
-  tile.height = cell;
+  tile.width = s;
+  tile.height = s;
   const t = tile.getContext('2d');
 
-  // Base: white multiplies to no change.
+  // Content area [0,k) x [0,k); the last row/column is the black gutter.
   t.fillStyle = '#fff';
-  t.fillRect(0, 0, cell, cell);
+  t.fillRect(0, 0, k, k);
 
-  if (lcd.subpixel && cell >= 3) {
-    const b1 = Math.round(cell / 3);
-    const b2 = Math.round((cell * 2) / 3);
+  if (rgb) {
+    const b1 = Math.round(k / 3);
+    const b2 = Math.round((k * 2) / 3);
     // Multiply factors: 1.0 on the dominant channel, 0.72 on the others.
-    t.fillStyle = 'rgb(255,184,184)'; // dominant red
-    t.fillRect(0, 0, b1, cell);
-    t.fillStyle = 'rgb(184,255,184)'; // dominant green
-    t.fillRect(b1, 0, b2 - b1, cell);
-    t.fillStyle = 'rgb(184,184,255)'; // dominant blue
-    t.fillRect(b2, 0, cell - b2, cell);
+    t.fillStyle = 'rgb(255,184,184)';
+    t.fillRect(0, 0, b1, k);
+    t.fillStyle = 'rgb(184,255,184)';
+    t.fillRect(b1, 0, b2 - b1, k);
+    t.fillStyle = 'rgb(184,184,255)';
+    t.fillRect(b2, 0, k - b2, k);
   }
 
-  // Black matrix: one partially transparent pixel on the right and bottom of
-  // each cell. Alpha keeps the pattern from turning into a hard dot matrix at
-  // low scales; the game canvas gets the brightness compensation above.
-  t.fillStyle = 'rgba(0,0,0,0.55)';
-  t.fillRect(cell - 1, 0, 1, cell);
-  t.fillRect(0, cell - 1, cell, 1);
+  t.fillStyle = '#000';
+  t.fillRect(k, 0, s - k, s);
+  t.fillRect(0, k, k, s - k);
 
   const ctx = lcdCanvas.getContext('2d');
   ctx.clearRect(0, 0, lcdCanvas.width, lcdCanvas.height);
   ctx.fillStyle = ctx.createPattern(tile, 'repeat');
   ctx.fillRect(0, 0, lcdCanvas.width, lcdCanvas.height);
+
+  canvas.style.filter = lcd.gainOn
+    ? `brightness(${gain.toFixed(2)}) saturate(1.02)`
+    : '';
+  const status = document.getElementById('lcdstatus');
+  if (status) {
+    status.textContent = lcd.on
+      ? `LCD: ${rgb ? 'RGB' : 'mono'}, ${s}x pitch (${k}px content + 1px gutter, gain ${lcd.gainOn ? 'on' : 'off'})`
+      : '';
+  }
 }
 
 function setLcd(on) {
   lcd.on = on;
   screenEl.classList.toggle('lcd', on);
-  if (on) buildLcd();
+  if (on) {
+    buildLcd();
+  } else {
+    canvas.style.filter = '';
+    const status = document.getElementById('lcdstatus');
+    if (status) status.textContent = '';
+  }
 }
 
 function toggleLcd() { setLcd(!lcd.on); }

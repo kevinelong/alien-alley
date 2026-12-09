@@ -1,34 +1,42 @@
-//! Screen-door / LCD pixel-grid post-processing.
+//! Screen-door / LCD pixel grid, with two geometries for comparison.
 //!
-//! The game is drawn into a 320x200 render target, then that texture is drawn
-//! to the window through this fragment shader. Because the pattern is built in
-//! *virtual pixel* coordinates (`uv * 320x200`), it stays locked to the art at
-//! any integer scale:
+//! The game is 320x200. With square pixels that is 16:10 (1.6); the 4:3 CRT
+//! look would require a 1.2 pixel aspect ratio and therefore non-square pixels,
+//! which this project does not use. Every mode below keeps square pixels.
 //!
-//! * **Black matrix** — soft darkening at each virtual pixel's edges
-//!   (`gap`, in virtual-pixel units) produces the visible inter-pixel gaps.
-//! * **RGB subpixels** — each virtual pixel is split into three vertical
-//!   bands; the non-dominant channels are attenuated to imitate LCD colour
-//!   filters.
-//! * **Brightness compensation** — `gain` (about 1.3-1.45) restores the
-//!   luminance the mask removes.
+//! ## Mode `hard` (default) — integer pitch
+//! With integer presentation scale `s` (window pixels per virtual pixel):
 //!
-//! The recipe is the one used by `perfect-retroshaders` and RetroArch's
-//! `lcd-grid-v2`, reduced to one pass with no lookup textures. Integer-only
-//! presentation means the pattern cannot shimmer at fractional scales.
+//! ```text
+//! k = s - g                      content pixels per virtual pixel
+//! g                              gutter, whole device pixels (default 1)
+//! pitch = s x s                  (square)
+//! content = k x k                (square)
+//! effective resolution = 320k x 200k
+//! ```
 //!
-//! ## Why the parameters are compiled in
-//! The first version passed gap/gain/subpixel as shader uniforms. On the
-//! Windows OpenGL backend `Material::set_uniform` reported them as
-//! non-existent (the uniforms were optimised out of the linked program), and
-//! the unset uniforms defaulted to zero, which blacked the frame out. Setting
-//! the values as preprocessor constants at compile time sidesteps that
-//! reflection path entirely. `rebuild()` recompiles when a key changes a
-//! parameter; that is a few milliseconds and only happens on a keypress.
+//! The gutter is *inside* the pitch, on the right and bottom of each virtual
+//! pixel, so lines sit exactly on the device-pixel lattice. There is no
+//! resampling, no half-pixel origin, and no period that could beat against the
+//! pixel grid. `k >= 3` is required for 1-pixel RGB subpixel bands; at s = 2 or
+//! 3 the mode falls back to monochrome. Luminance is compensated by
+//! `(s/k)^2` (1.78 at s=4) unless `--grid-gain` overrides it; at full gain
+//! saturated colours clip slightly, which is the price of a true black matrix.
 //!
-//! The effect applies to the game image, not to the crisp screen-space text
-//! drawn afterwards (prompts, version). That text is an affordance, not part
-//! of the emulated screen.
+//! ## Mode `soft` — virtual-unit mask
+//! The previous approach: `smoothstep` in virtual-pixel units, so the gap is a
+//! fraction of a virtual pixel and partial device pixels are darkened. Pixels
+//! remain square and alignment is still periodic, but the matrix is soft and
+//! the effective aperture is not a whole number of device pixels. This is the
+//! "aperture grille" look rather than a hard LCD matrix.
+//!
+//! Both modes work on a 320x200 RenderTarget and apply the effect in virtual
+//! pixel space; the caller guarantees an integer scale and integer letterbox
+//! offsets.
+//!
+//! Parameters are compiled into the shader (constants, not uniforms): on the
+//! Windows OpenGL backend `Material::set_uniform` reported the custom uniforms
+//! as missing, leaving them at zero and blacking the frame out.
 
 use macroquad::prelude::*;
 
@@ -50,7 +58,8 @@ void main() {
 }
 "#;
 
-const FRAGMENT: &str = r#"#version 100
+/// Hard mode: CELL = s, CONTENT = k, B1/B2 band boundaries, GAIN.
+const FRAGMENT_HARD: &str = r#"#version 100
 precision mediump float;
 
 varying lowp vec4 color;
@@ -61,77 +70,164 @@ uniform sampler2D Texture;
 void main() {
     vec3 src = texture2D(Texture, uv).rgb * color.rgb;
 
-    // Position inside the virtual pixel (0..1 on each axis).
-    vec2 f = fract(uv * vec2(320.0, 200.0));
+    vec2 pos = fract(uv * vec2(320.0, 200.0)) * __CELL__;
+    float in_x = 1.0 - step(__CONTENT__, pos.x);
+    float in_y = 1.0 - step(__CONTENT__, pos.y);
+    float inside = in_x * in_y;
 
-    // Distance to the nearest pixel edge: 0 at the edge, 0.5 at the centre.
-    vec2 edge = min(f, 1.0 - f);
+    float x = floor(pos.x);
+    vec3 sub = vec3(1.0);
+#if __RGB__
+    sub.r = x < __B1__ ? 1.0 : 0.72;
+    sub.g = (x >= __B1__ && x < __B2__) ? 1.0 : 0.72;
+    sub.b = x >= __B2__ ? 1.0 : 0.72;
+#endif
 
-    // Soft black matrix: 0 at the edge, 1 once past the gap.
-    float gx = smoothstep(0.0, __GAP__, edge.x);
-    float gy = smoothstep(0.0, __GAP__, edge.y);
-
-    // Three vertical RGB bands. Attenuate the channels that are not the
-    // band's dominant colour, imitating an LCD colour filter.
-    __SUBPIXEL__
-
-    gl_FragColor = vec4(src * sub * (gx * gy) * __GAIN__, 1.0);
+    // Tone-mapped gain: at c=1 the output is 1 regardless of GAIN, so
+    // highlights never clip; midtones get the compensation.
+    vec3 boosted = src * __GAIN__ / (1.0 + src * (__GAIN__ - 1.0));
+    gl_FragColor = vec4(boosted * sub * inside, 1.0);
 }
 "#;
 
-fn compile(gap: f32, gain: f32, subpixel: bool) -> Material {
-    let sub = if subpixel {
-        r#"float band = floor(f.x * 3.0);
-    vec3 sub = vec3(
-        band < 0.5 ? 1.0 : 0.72,
-        (band > 0.5 && band < 1.5) ? 1.0 : 0.72,
-        band > 1.5 ? 1.0 : 0.72
-    );"#
-    } else {
-        "vec3 sub = vec3(1.0);"
-    };
-    let source = FRAGMENT
-        .replace("__GAP__", &format!("{:.4}", gap.max(0.001)))
-        .replace("__GAIN__", &format!("{:.4}", gain.clamp(1.0, 2.5)))
-        .replace("__SUBPIXEL__", sub);
-    load_material(
-        ShaderSource::Glsl {
-            vertex: VERTEX,
-            fragment: &source,
-        },
-        Default::default(),
-    )
-    .expect("LCD grid shader failed to compile")
+/// Soft mode: GAPV is the edge width in virtual-pixel units, GAIN a multiplier.
+const FRAGMENT_SOFT: &str = r#"#version 100
+precision mediump float;
+
+varying lowp vec4 color;
+varying lowp vec2 uv;
+
+uniform sampler2D Texture;
+
+void main() {
+    vec3 src = texture2D(Texture, uv).rgb * color.rgb;
+
+    vec2 f = fract(uv * vec2(320.0, 200.0));
+    vec2 edge = min(f, 1.0 - f);
+    float gx = smoothstep(0.0, __GAPV__, edge.x);
+    float gy = smoothstep(0.0, __GAPV__, edge.y);
+
+    float band = floor(f.x * 3.0);
+    vec3 sub = vec3(1.0);
+#if __RGB__
+    sub.r = band < 0.5 ? 1.0 : 0.72;
+    sub.g = (band > 0.5 && band < 1.5) ? 1.0 : 0.72;
+    sub.b = band > 1.5 ? 1.0 : 0.72;
+#endif
+
+    vec3 boosted = src * __GAIN__ / (1.0 + src * (__GAIN__ - 1.0));
+    gl_FragColor = vec4(boosted * sub * (gx * gy), 1.0);
+}
+"#;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Mode {
+    Hard,
+    Soft,
 }
 
-/// Parameters mirror the CLI flags so the effect can be tuned without a rebuild.
 pub struct Grid {
     pub enabled: bool,
-    pub gap: f32,
-    pub gain: f32,
+    pub mode: Mode,
+    pub gap_hard: i32,
+    pub gap_soft: f32,
+    pub gain_override: Option<f32>,
     pub subpixel: bool,
+    scale: i32,
+    compiled_key: Option<(i32, Mode, f32, f32, bool)>,
     material: Material,
 }
 
+fn compile_hard(cell: f32, gap: f32, gain: f32, subpixel: bool) -> Material {
+    let content = (cell - gap).max(1.0);
+    let rgb = subpixel && content >= 3.0;
+    let b1 = (content / 3.0).round();
+    let b2 = (content * 2.0 / 3.0).round();
+    let source = FRAGMENT_HARD
+        .replace("__CELL__", &format!("{:.1}", cell))
+        .replace("__CONTENT__", &format!("{:.1}", content))
+        .replace("__B1__", &format!("{:.1}", b1))
+        .replace("__B2__", &format!("{:.1}", b2))
+        .replace("__GAIN__", &format!("{:.4}", gain))
+        .replace("__RGB__", if rgb { "1" } else { "0" });
+    load_material(
+        ShaderSource::Glsl { vertex: VERTEX, fragment: &source },
+        Default::default(),
+    )
+    .expect("hard grid shader failed to compile")
+}
+
+fn compile_soft(gap_v: f32, gain: f32, subpixel: bool) -> Material {
+    let source = FRAGMENT_SOFT
+        .replace("__GAPV__", &format!("{:.4}", gap_v))
+        .replace("__GAIN__", &format!("{:.4}", gain))
+        .replace("__RGB__", if subpixel { "1" } else { "0" });
+    load_material(
+        ShaderSource::Glsl { vertex: VERTEX, fragment: &source },
+        Default::default(),
+    )
+    .expect("soft grid shader failed to compile")
+}
+
 impl Grid {
-    pub fn new(enabled: bool, gap: f32, gain: f32, subpixel: bool) -> Self {
-        Self {
+    pub fn new(
+        enabled: bool,
+        mode: Mode,
+        gap_hard: i32,
+        gap_soft: f32,
+        gain: Option<f32>,
+        subpixel: bool,
+    ) -> Self {
+        let mut g = Self {
             enabled,
-            gap,
-            gain,
+            mode,
+            gap_hard: gap_hard.clamp(1, 3),
+            gap_soft: gap_soft.clamp(0.01, 0.45),
+            gain_override: gain,
             subpixel,
-            material: compile(gap, gain, subpixel),
+            scale: 4,
+            compiled_key: None,
+            material: compile_hard(4.0, 1.0, 1.7, subpixel),
+        };
+        g.prepare(4);
+        g
+    }
+
+    /// Compile for the current scale/parameters if needed.
+    pub fn prepare(&mut self, scale: i32) {
+        let scale = scale.max(1);
+        self.scale = scale;
+        let (gap, gain) = match self.mode {
+            Mode::Hard => {
+                let gap = (self.gap_hard.min(scale - 1)).max(0) as f32;
+                let content = (scale as f32 - gap).max(1.0);
+                let gain = self
+                    .gain_override
+                    .unwrap_or((scale as f32 * scale as f32) / (content * content));
+                (gap, gain)
+            }
+            Mode::Soft => (self.gap_soft, self.gain_override.unwrap_or(1.30)),
+        };
+        let key = (scale, self.mode, gap, gain, self.subpixel);
+        if self.compiled_key == Some(key) {
+            return;
         }
+        self.material = match self.mode {
+            Mode::Hard => compile_hard(scale as f32, gap, gain, self.subpixel),
+            Mode::Soft => compile_soft(gap, gain, self.subpixel),
+        };
+        self.compiled_key = Some(key);
     }
 
-    /// Recompile after a parameter change (keyboard tuning).
     pub fn rebuild(&mut self) {
-        self.material = compile(self.gap, self.gain, self.subpixel);
+        self.compiled_key = None;
+        self.prepare(self.scale);
     }
 
-    /// Draw the 320x200 render target at `(x,y)` with size `(w,h)`.
-    /// When disabled this is a plain nearest-neighbour blit.
-    pub fn draw(&self, texture: &Texture2D, x: f32, y: f32, w: f32, h: f32) {
+    /// Draw the 320x200 target at `(x,y)`, size `(w,h)`. `w/320` is the integer
+    /// presentation scale used to compile the geometry.
+    pub fn draw(&mut self, texture: &Texture2D, x: f32, y: f32, w: f32, h: f32) {
+        self.prepare((w / 320.0).round() as i32);
         if self.enabled {
             gl_use_material(&self.material);
         }
@@ -142,8 +238,7 @@ impl Grid {
             WHITE,
             DrawTextureParams {
                 dest_size: Some(vec2(w, h)),
-                // Render targets are stored bottom-up relative to the screen
-                // camera; flip at blit time so the world is upright.
+                // Render targets are bottom-up relative to the screen camera.
                 flip_y: true,
                 ..Default::default()
             },
