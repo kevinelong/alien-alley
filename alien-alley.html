@@ -109,7 +109,7 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.4.1 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v0.4.2 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
 </header>
 
 <main>
@@ -467,7 +467,7 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
       retained on the title page and here; see <code>LICENSE.md</code> and
       <code>NOTICE.md</code> in the repository.
     </p>
-    <p class="small">Build statistics: 33 assets, 4.31 MB of binary, 5.80 MB as one HTML file (base64 adds 34% plus the prose and code).</p>
+    <p class="small">Build statistics: 33 assets, 4.31 MB of binary, 5.80 MB as one HTML file (base64 adds 35% plus the prose and code).</p>
   </footer>
 </main>
 
@@ -520,6 +520,12 @@ const ASSETS = {
   "explode": "data:audio/wav;base64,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Av0A/v79Av///gD/AQD+AAIC/gICA/4CAgL/AAD/Af/+/gP//P4E//3+Av///wABAAAA/wD/AP8A/gD8//oC+v35A/v++wD8Af3//AH+//0B///+AQH/AQID/QIDBP4DAQMAAwACAAEAAQD/AP8A/wH//v4C//3+BAD9/wL//v4B///9Av3+/QL//v4C//79Av7+/gL+//4A/wH///4A/wH//v4D//3+A//9/gL///8AAAAAAQD+/gL//v0B/QD9//0C//7+AQAAAf8BAQIAAv8AAf///gH+AP3/+wH8//wB/gD/AP//AAEB/wAB///+Af3/+wH7//oB+//6AfwA/P77A/3+/QH/AAD/AAECAAMAA/8DAQQAAwADAAH//gH+APwA+//7Af3//QL//QADAv0AAgAA///+Av39+wL7//oB+wD8//sB/P/8AP0B/P77A/39/QP//f4C///+Af///gD/Af///gH///4A/wH///4B//8AAQH/AAEB/wABAQAB/gAEAfv+Bf/8/gL///4A/wL//f4C///9//wD+/z5BPr9+QL7/vsC/f79A//9AAID/wMABAAEAQP+AAP//f4C/v/8AP0B/v7+Av///wEB/gACAf4AAQEB//3+A/7+/AH8APv/+gH7//sC/f39BP/7/gQA/v4B/wD///4B///+Av79/QT+/P0D/f78Af4A/wD///8BAf8AAQL/AQEC/wAAAQIB/QADAP3/A//+/gL//f4D//7/AQAAAP7+BP/8/gP+/vsA+wL6/vkC+v75AfwA/f/9Av/9/gT//AADAv0CAgMAA/8DAgT9AgMD/QICAQD///4C/v78AP0C/f38BP78/gP//QADAP7+Af7//AH7//kC+/37A/3+/QH/AP8AAQABAAIAAgACAAEAAQAAAP8A///+Av/9/gP//v8BAAD///4B///+Af4A/v79A/79/gL///4B//7+Av/+/gL///4A/gD9AP3//AL+/v0C/v7+Av/9/gQA/AADAf4BAQIAAf8AAgD9/gP//v4B/wD///4B/wD///4C//3+BP78/QP9/vwB/AD9AP0A/QD+AP8A/wAAAQH+AAMB/QADAf0AAwD9/gP//v4B///9Af4A/gD+AP7//QH+//0D//z+BP/8/gL/AP8A/wAAAAEAAf8AAgH+AAEBAQH9AAQA/P8D//7+Af8AAP8AAQH/AAEA//4B/f77A/v8+QT6/fkC+//7AP0A/gH///4BAf8AAAEAAQIB/QAD//3+Af8C//3/A//9/gL/AP///gH+//0B/v/9Af7//AH9AP3//AH9//wB/gD+//0B/v/9Af7//gH/AP///gH//v4C/wD///4BAP8AAAEBAf8AAQEAAQAB/wACAf4AAf8A/gD8APv/+QH5//kC+v37Av7//gABAQL+AQIBAAH9AAUA+v4H//r+BP/+/gH/AAAAAf8AAQEAAf/+Av79/AL8//sB/AD8//wB/v7+A//+AAIB/v8B///+Av/+/gH///4BAAAB/wABAf8AAAEBAf8AAQEAAf//AP8B///9Av39+wP8/fsD/P77AfwA/f/+Av/+/wEAAAD//gL//v4B///+AgD+/wIB/gABAAABAAEBAf4AAgH+AAIB/////wP//P0E/f37Avz/+wD8APwB/P78A/78/QMA////AAIC/gICA/4CAQMAA/8BAwH9/wIA/v8CAP//AAECAfwBBAL9AQIB//8B/v/8Afz/+gH6APr/+QH8APwA/gD+AP/+/wQB/AIDBP4EAQb/BQEFAAX/AwED/wABAAD/AP7+/AP9/vwB/QD+//0B/gH+/v0C/v79Av7+/QP+/f0C/v79Av7//gEA/v8CAf4AAgP/AgAEAAQABQAF/wQCBP4CAgL+/wH/AP0A/AD8Afv++wL8//sA/QH+/v0C/v/9AP4B/v7+Av///wAAAQD/AAABAQH/AQED/gECAv8BAAEBAf4AAQEBAf4AAQEBAP3+BP78/QP9/vwC/f79Af4A/wD/AAAAAAAAAAABAP7/AQAA/wH+//0B/v78Av7//QH+AP7//gEA/wABAgAE/wMBBP4EAwT8AwUD+wEEAf3+Av7//AH8//sB/f/8AP4B//7/AwD9/gL///4B/v79A//8/gQA/v8AAAEA/v8CAf8AAQH/AAEB/v8DAP3/AwD+/wAAAf///QL+/v0C/v3+BAD8AAQB/QEBAgEC/QEEAvwAAwD////+A/77/Qb/+/4EAP3/AgD//wD/Af7//QH9//wA/QD9Af7+/QP+/f4CAP8AAAIBA/8CAQT/AwEEAAT/AwEDAAL/AAEAAP7//QH9//wB/QD9AP3//AL+/f0E/vz9A/7//gD/AAAAAP//AgH+AAIB/gACAf4AAgH+AAIA/v8CAP7/AgD+/wL//v4C/v7+Af8AAAABAAEAAQAB/wACAP7/AgD+/wH///4C//7+Av/9/wIAAAD//wL//v4A/gL+/P0F/vz9Av8A///+Af///wEBAAH/AQIC/QIEA/wCAwL+AQIC/QAEAPv/Bf/8/gL+//0A/gH+//0A/gD+AP8A/wD/AP///wIA/v8BAP//AgD9/wQA/P8DAP7/AQAAAAAAAAD//wH///4B/wD///4BAAAA/wABAQAB/gAEAPz/Av8B//3+BP/8/wMA/v8CAP7/AgD////+A//8/QT+/f0C/v7+A//9/wMA/f8CAP//AQD//wEB/wAAAQIB/AEEAv4B/wAEAfoABgD7/wT//f0B/QD9AP0A/QD+AP7//gL//v4CAP7/AgD+/wIA/v8CAP4AAgH+AQECAAMAAgAC/wECAf7/AQAA///9Av39+wP8/vwB/gD+/v4DAP4AAgH9AAMB/f8DAP7/AQAAAP//Af8A///+Af8AAP//AgD9/wMA/v8BAAAB/gADAv4BAQL/AQEB//8B///9Af3//AH9//wA/QL9/PwE/v3+Av8AAP7/AgH/AQACAQL/AgADAgP8AgUC+wEEAf7/AP4C/fz8BPz++wD9Af3//QD/AQD//wABAQH/AAABAAEAAAAAAQD+/wIA/////wIA/v8CAP//AP8A/wAAAAAAAAABAAEAAf8AAgH+/wIA/f4D/v79Af4A/v/9Af///gEA//8BAf8AAAEBAf4AAwH9AAIB//8AAAEA/v8DAP3+Av8A//7+A//+/gH/AP///gEAAAD//wIA/v8BAAAA//8BAAAAAP8A/wD///4BAAAAAAAAAP//AgD+/wIA/v8BAAAAAAABAf0ABAD7/wUA/f8B/wD///4C//3+BP/8/gP///7//gIA/f8EAPz/BAD8AAMB/gACAf7/AQAAAP/+Av/+/gH///4C//7+Av/+/wEAAAAAAAABAAH/AAIB/gACAf8A/wACAP7/A//9/QL+//0A/gL+/P4F//r+BwD6/wMAAAD+/wMA/f8BAAEA//8BAP////8DAP3/AwD9/wIA//8A/wH///8AAAEA/v8="
  }
 };
+
+/* Public-domain 8x8 bitmap font (font8x8 by Daniel Hepper), one byte per row,
+   bit 0 = leftmost pixel. Used for every child-screen text so it survives the
+   screen-door grid without anti-aliased strokes. */
+const FONT8X8_B64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGDw8GBgAGAA2NgAAAAAAADY2fzZ/NjYADD4DHjAfDAAAYzMYDGZjABw2HG47M24ABgYDAAAAAAAYDAYGBgwYAAYMGBgYDAYAAGY8/zxmAAAADAw/DAwAAAAAAAAADAwGAAAAPwAAAAAAAAAAAAwMAGAwGAwGAwEAPmNze29nPgAMDgwMDAw/AB4zMBwGMz8AHjMwHDAzHgA4PDYzfzB4AD8DHzAwMx4AHAYDHzMzHgA/MzAYDAwMAB4zMx4zMx4AHjMzPjAYDgAADAwAAAwMAAAMDAAADAwGGAwGAwYMGAAAAD8AAD8AAAYMGDAYDAYAHjMwGAwADAA+Y3t7ewMeAAweMzM/MzMAP2ZmPmZmPwA8ZgMDA2Y8AB82ZmZmNh8Af0YWHhZGfwB/RhYeFgYPADxmAwNzZnwAMzMzPzMzMwAeDAwMDAweAHgwMDAzMx4AZ2Y2HjZmZwAPBgYGRmZ/AGN3f39rY2MAY2dve3NjYwAcNmNjYzYcAD9mZj4GBg8AHjMzMzseOAA/ZmY+NmZnAB4zBw44Mx4APy0MDAwMHgAzMzMzMzM/ADMzMzMzHgwAY2Nja393YwBjYzYcHDZjADMzMx4MDB4Af2MxGExmfwAeBgYGBgYeAAMGDBgwYEAAHhgYGBgYHgAIHDZjAAAAAAAAAAAAAAD/DAwYAAAAAAAAAB4wPjNuAAcGBj5mZjsAAAAeMwMzHgA4MDA+MzNuAAAAHjM/Ax4AHDYGDwYGDwAAAG4zMz4wHwcGNm5mZmcADAAODAwMHgAwADAwMDMzHgcGZjYeNmcADgwMDAwMHgAAADN/f2tjAAAAHzMzMzMAAAAeMzMzHgAAADtmZj4GDwAAbjMzPjB4AAA7bmYGDwAAAD4DHjAfAAgMPgwMLBgAAAAzMzMzbgAAADMzMx4MAAAAY2t/fzYAAABjNhw2YwAAADMzMz4wHwAAPxkMJj8AOAwMBwwMOAAYGBgAGBgYAAcMDDgMDAcAbjsAAAAAAAAAAAAAAAAAAA==";
+const FONT8 = Uint8Array.from(atob(FONT8X8_B64), (c) => c.charCodeAt(0));
 
 /* ============================================================================
    1. SMALL HELPERS
@@ -1076,27 +1082,42 @@ function drawHud() {
   }
 }
 
-function textCenter(text, y, size, color, weight = 'bold') {
-  ctx.font = `${weight} ${size}px ui-monospace, Consolas, monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
+function glyph8(ch, x, y, color) {
+  const code = ch.charCodeAt(0);
+  if (code > 127) return;
   ctx.fillStyle = color;
-  ctx.fillText(text, W / 2, y);
+  for (let row = 0; row < 8; row++) {
+    const bits = FONT8[code * 8 + row];
+    for (let col = 0; col < 8; col++) {
+      if (bits & (1 << col)) ctx.fillRect(x + col, y + row, 1, 1);
+    }
+  }
+}
+
+function text8(text, x, y, color) {
+  for (let i = 0; i < text.length; i++) glyph8(text[i], x + i * 8, y, color);
+}
+
+function text8Center(text, y, color) {
+  text8(text, Math.floor((W - text.length * 8) / 2), y, color);
 }
 
 function drawHighScores(entry) {
-  textCenter('*** High Scores ***', 16, 8, '#ffd327');
+  text8Center('*** High Scores ***', 16, '#ffd327');
   for (let i = 0; i < HS_LEN; i++) {
     let name = game.scores[i].name;
     if (entry && i === game.entrySlot) {
       const cursor = Math.floor(performance.now() / 500) % 2 === 0 ? '_' : ' ';
       name = (game.entryText + cursor).slice(0, HS_NAME_MAX);
     }
-    const line = `${String(i + 1).padStart(2, ' ')}. ${name.padEnd(20, ' ')}  ${String(game.scores[i].score).padStart(5, ' ')}`;
-    textCenter(line, 56 + 8 * i, 8, '#ffe74b');
+    const y = 56 + 8 * i;
+    text8(`${String(i + 1).padStart(2, ' ')}.`, 32, y, '#ffe74b');
+    text8(name.slice(0, HS_NAME_MAX), 64, y, '#ffe74b');
+    const sc = String(game.scores[i].score);
+    text8(sc, 240 + (5 - sc.length) * 8, y, '#ffe74b');
   }
-  if (entry) textCenter('TYPE NAME - ENTER TO SAVE', 190, 8, '#ffc700');
-  else textCenter('PRESS ANY KEY', 190, 8, '#ffe74b');
+  if (entry) text8Center('TYPE NAME - ENTER TO SAVE', 184, '#ffc700');
+  else text8Center('PRESS ANY KEY', 184, '#ffe74b');
 }
 
 function draw() {
@@ -1107,19 +1128,18 @@ function draw() {
 
   if (game.state === 'intro') {
     if (game.introPage === 0) {
-      textCenter('Coriolis Group Books', 56, 8, '#ffd327');
-      textCenter('Presents', 80, 8, '#ffd327');
+      text8Center('Coriolis Group Books', 56, '#ffd327');
+      text8Center('Presents', 80, '#ffd327');
     } else {
-      textCenter('A', 56, 8, '#ffd327');
-      textCenter('Dave Roberts', 80, 8, '#ffd327');
-      textCenter('Production', 104, 8, '#ffd327');
+      text8Center('A', 56, '#ffd327');
+      text8Center('Dave Roberts', 80, '#ffd327');
+      text8Center('Production', 104, '#ffd327');
     }
   } else if (game.state === 'title') {
     ctx.drawImage(IMG.title, 0, 0);
     ctx.fillStyle = 'rgba(0,0,0,.72)';
-    ctx.fillRect(0, 182, W, 18);
-    // 12px, not 8: the 1-in-4 screen-door rows/columns erase thin 8px strokes.
-    textCenter('SPACE: PLAY    S: SCORES', 188, 12, '#ffd327');
+    ctx.fillRect(0, 188, W, 12);
+    text8Center('SPACE: PLAY    S: SCORES', 190, '#ffd327');
   } else if (game.state === 'scores' || game.state === 'entry') {
     drawHighScores(game.state === 'entry');
   } else {
@@ -1129,12 +1149,12 @@ function draw() {
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
-  // window corner. 0.4.1 is replaced at build time.
+  // window corner. 0.4.2 is replaced at build time.
   ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'rgba(200,200,210,.8)';
-  ctx.fillText('v0.4.1', W - 2, H - 1);
+  ctx.fillText('v0.4.2', W - 2, H - 1);
 }
 
 /* ============================================================================

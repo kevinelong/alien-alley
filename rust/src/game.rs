@@ -578,44 +578,71 @@ impl Game {
     pub(crate) fn draw(&self, gfx: &Gfx) {
         draw_rectangle(0.0, 0.0, W, H, BLACK);
         match self.state {
-            State::Intro => self.draw_intro(),
+            State::Intro => self.draw_intro(gfx),
             State::Title => {
                 draw_texture(&gfx.title, 0.0, 0.0, WHITE);
-                draw_rectangle(0.0, 182.0, W, 18.0, Color::new(0.0, 0.0, 0.0, 0.72));
-                // Larger than the 8px table text: the prompt has to survive a
-                // 1-in-4 row/column removal, and the engine font is thin.
-                self.center_text("SPACE: PLAY    S: SCORES", 196.0, 12, INTRO_COLOR);
+                draw_rectangle(0.0, 188.0, W, 12.0, Color::new(0.0, 0.0, 0.0, 0.72));
+                self.text8_center(gfx, "SPACE: PLAY    S: SCORES", 190.0, INTRO_COLOR);
             }
             State::Play => {
                 self.draw_starfield(gfx);
                 self.draw_play(gfx);
                 self.draw_hud(gfx);
             }
-            State::Scores => self.draw_high_scores(false),
-            State::Entry => self.draw_high_scores(true),
+            State::Scores => self.draw_high_scores(gfx, false),
+            State::Entry => self.draw_high_scores(gfx, true),
         }
     }
 
-    fn center_text(&self, text: &str, y: f32, size: u16, color: Color) {
-        let m = measure_text(text, None, size, 1.0);
-        // Integer placement: a half-pixel origin resamples the glyph and the
-        // grid then cuts the softened strokes away.
-        draw_text(text, ((W - m.width) * 0.5).floor(), y.floor(), size as f32, color);
+    /// One hard 8x8 glyph from the bitmap atlas; no anti-aliasing.
+    fn glyph(&self, gfx: &Gfx, ch: char, x: f32, y: f32, color: Color) {
+        let code = ch as usize;
+        if code >= 128 {
+            return;
+        }
+        draw_texture_ex(
+            &gfx.font,
+            x,
+            y,
+            color,
+            DrawTextureParams {
+                dest_size: Some(vec2(8.0, 8.0)),
+                source: Some(Rect::new(
+                    ((code % 16) * 8) as f32,
+                    ((code / 16) * 8) as f32,
+                    8.0,
+                    8.0,
+                )),
+                ..Default::default()
+            },
+        );
     }
 
-    fn draw_intro(&self) {
+    fn text8(&self, gfx: &Gfx, text: &str, x: f32, y: f32, color: Color) {
+        for (i, ch) in text.chars().enumerate() {
+            self.glyph(gfx, ch, x + 8.0 * i as f32, y, color);
+        }
+    }
+
+    fn text8_center(&self, gfx: &Gfx, text: &str, y: f32, color: Color) {
+        let cells = text.chars().count() as f32;
+        let x = ((W - cells * 8.0) * 0.5).floor();
+        self.text8(gfx, text, x, y, color);
+    }
+
+    fn draw_intro(&self, gfx: &Gfx) {
         if self.intro_page == 0 {
-            self.center_text("Coriolis Group Books", 64.0, 8, INTRO_COLOR);
-            self.center_text("Presents", 88.0, 8, INTRO_COLOR);
+            self.text8_center(gfx, "Coriolis Group Books", 56.0, INTRO_COLOR);
+            self.text8_center(gfx, "Presents", 80.0, INTRO_COLOR);
         } else {
-            self.center_text("A", 64.0, 8, INTRO_COLOR);
-            self.center_text("Dave Roberts", 88.0, 8, INTRO_COLOR);
-            self.center_text("Production", 112.0, 8, INTRO_COLOR);
+            self.text8_center(gfx, "A", 56.0, INTRO_COLOR);
+            self.text8_center(gfx, "Dave Roberts", 80.0, INTRO_COLOR);
+            self.text8_center(gfx, "Production", 104.0, INTRO_COLOR);
         }
     }
 
-    fn draw_high_scores(&self, entry: bool) {
-        self.center_text("*** High Scores ***", 24.0, 8, INTRO_COLOR);
+    fn draw_high_scores(&self, gfx: &Gfx, entry: bool) {
+        self.text8_center(gfx, "*** High Scores ***", 16.0, INTRO_COLOR);
         for i in 0..HS_LEN {
             let name = if entry && i == self.entry_slot {
                 let cursor = if (get_time() * 2.0) as i64 % 2 == 0 { "_" } else { " " };
@@ -624,20 +651,20 @@ impl Game {
                 self.highscores[i].name.clone()
             };
             let name: String = name.chars().take(HS_NAME_MAX).collect();
-            let y = 64.0 + 8.0 * i as f32;
-            // Fixed columns, as in the 8x8 VGA text screen: rank at column 4,
-            // name at column 8, score right-aligned at column 36.
+            let y = 56.0 + 8.0 * i as f32;
+            // The original 8x8 text grid: rank at column 4, name at column 8,
+            // five score cells ending at column 35.
             let rank = format!("{:2}.", i + 1);
-            draw_text(&rank, 32.0, y, 8.0, HS_COLOR);
-            draw_text(&name, 64.0, y, 8.0, HS_COLOR);
+            self.text8(gfx, &rank, 32.0, y, HS_COLOR);
+            self.text8(gfx, &name, 64.0, y, HS_COLOR);
             let score = format!("{}", self.highscores[i].score);
-            let m = measure_text(&score, None, 8, 1.0);
-            draw_text(&score, 288.0 - m.width, y, 8.0, HS_COLOR);
+            let x = 240.0 + (5usize.saturating_sub(score.len())) as f32 * 8.0;
+            self.text8(gfx, &score, x, y, HS_COLOR);
         }
         if entry {
-            self.center_text("TYPE NAME - ENTER TO SAVE", 190.0, 8, ENTRY_COLOR);
+            self.text8_center(gfx, "TYPE NAME - ENTER TO SAVE", 184.0, ENTRY_COLOR);
         } else {
-            self.center_text("PRESS ANY KEY", 190.0, 8, HS_COLOR);
+            self.text8_center(gfx, "PRESS ANY KEY", 184.0, HS_COLOR);
         }
     }
 

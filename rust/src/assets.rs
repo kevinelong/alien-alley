@@ -53,10 +53,31 @@ pub(crate) struct Gfx {
     pub(crate) stars: [Texture2D; 2],
     pub(crate) earth: Texture2D,
     pub(crate) digit: [Texture2D; 10],
+    /// Public-domain 8x8 bitmap font atlas (font8x8 by Daniel Hepper).
+    pub(crate) font: Texture2D,
 }
 
 impl Gfx {
     pub(crate) fn load() -> Self {
+        // 16x8 glyph atlas from the raw 128x8 font binary (bit 0 = left).
+        let bytes = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../assets/font/font8x8.bin"));
+        let mut atlas = Image::gen_image_color(128, 64, Color::new(0.0, 0.0, 0.0, 0.0));
+        for code in 0..128usize {
+            for row in 0..8usize {
+                let bits = bytes[code * 8 + row];
+                for col in 0..8usize {
+                    if bits & (1 << col) != 0 {
+                        atlas.set_pixel(
+                            ((code % 16) * 8 + col) as u32,
+                            ((code / 16) * 8 + row) as u32,
+                            WHITE,
+                        );
+                    }
+                }
+            }
+        }
+        let font = Texture2D::from_image(&atlas);
+        font.set_filter(FilterMode::Nearest);
         Self {
             title: tex!("/../assets/gfx/qb64/title.png"),
             hud: [
@@ -98,6 +119,7 @@ impl Gfx {
                 tex!("/../assets/gfx/qb64/8.png"),
                 tex!("/../assets/gfx/qb64/9.png"),
             ],
+            font,
         }
     }
 }

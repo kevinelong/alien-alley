@@ -77,7 +77,7 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.4.1
+rust/                     Cargo package, version 0.4.2
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
@@ -316,8 +316,8 @@ The 1994 flow is restored, not just the shooter:
 
 Tables persist to `AAHSCORE.DAT` next to the Rust executable (original
 `%-20s %d` format) and to `localStorage` in HTML. All of these screens are drawn
-inside the 320×200 target, so the screen-door grid applies exactly as it does
-to gameplay.
+inside the 320×200 target with a hard 8×8 bitmap font, so the screen-door grid
+cuts solid pixels exactly as it does in the title art.
 
 ![Child screens: Rust and HTML](docs/images/child-screens.png)
 
@@ -334,8 +334,10 @@ credits attached when redistributing.
 
 ## Version
 
-`0.4.1` — fixes child-screen text rendering: integer text placement and a
-12px title prompt so the 3+1 grid does not erase 1px anti-aliased strokes.
+`0.4.2` — all child-screen text now uses a hard 8×8 bitmap font (font8x8,
+public domain), so the grid cuts solid pixels instead of erasing anti-aliased
+strokes; the title prompt returns to the original 8×8 text cell. `0.4.1`
+fixed integer placement.
 `0.4.0` — added the original child screens: intro credits, high-score table,
 name entry, and the 1994 return-to-title flow; all gridded. 0.3.0 added the
 HTML device-pixel grid mode; 0.2.0 added the screen-door grid; the 0.1.2

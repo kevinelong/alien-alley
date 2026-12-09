@@ -444,6 +444,12 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
    ==========================================================================*/
 const ASSETS = /*__ASSETS_JSON__*/;
 
+/* Public-domain 8x8 bitmap font (font8x8 by Daniel Hepper), one byte per row,
+   bit 0 = leftmost pixel. Used for every child-screen text so it survives the
+   screen-door grid without anti-aliased strokes. */
+const FONT8X8_B64 = "__FONT8X8_B64__";
+const FONT8 = Uint8Array.from(atob(FONT8X8_B64), (c) => c.charCodeAt(0));
+
 /* ============================================================================
    1. SMALL HELPERS
    ==========================================================================*/
@@ -999,27 +1005,42 @@ function drawHud() {
   }
 }
 
-function textCenter(text, y, size, color, weight = 'bold') {
-  ctx.font = `${weight} ${size}px ui-monospace, Consolas, monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
+function glyph8(ch, x, y, color) {
+  const code = ch.charCodeAt(0);
+  if (code > 127) return;
   ctx.fillStyle = color;
-  ctx.fillText(text, W / 2, y);
+  for (let row = 0; row < 8; row++) {
+    const bits = FONT8[code * 8 + row];
+    for (let col = 0; col < 8; col++) {
+      if (bits & (1 << col)) ctx.fillRect(x + col, y + row, 1, 1);
+    }
+  }
+}
+
+function text8(text, x, y, color) {
+  for (let i = 0; i < text.length; i++) glyph8(text[i], x + i * 8, y, color);
+}
+
+function text8Center(text, y, color) {
+  text8(text, Math.floor((W - text.length * 8) / 2), y, color);
 }
 
 function drawHighScores(entry) {
-  textCenter('*** High Scores ***', 16, 8, '#ffd327');
+  text8Center('*** High Scores ***', 16, '#ffd327');
   for (let i = 0; i < HS_LEN; i++) {
     let name = game.scores[i].name;
     if (entry && i === game.entrySlot) {
       const cursor = Math.floor(performance.now() / 500) % 2 === 0 ? '_' : ' ';
       name = (game.entryText + cursor).slice(0, HS_NAME_MAX);
     }
-    const line = `${String(i + 1).padStart(2, ' ')}. ${name.padEnd(20, ' ')}  ${String(game.scores[i].score).padStart(5, ' ')}`;
-    textCenter(line, 56 + 8 * i, 8, '#ffe74b');
+    const y = 56 + 8 * i;
+    text8(`${String(i + 1).padStart(2, ' ')}.`, 32, y, '#ffe74b');
+    text8(name.slice(0, HS_NAME_MAX), 64, y, '#ffe74b');
+    const sc = String(game.scores[i].score);
+    text8(sc, 240 + (5 - sc.length) * 8, y, '#ffe74b');
   }
-  if (entry) textCenter('TYPE NAME - ENTER TO SAVE', 190, 8, '#ffc700');
-  else textCenter('PRESS ANY KEY', 190, 8, '#ffe74b');
+  if (entry) text8Center('TYPE NAME - ENTER TO SAVE', 184, '#ffc700');
+  else text8Center('PRESS ANY KEY', 184, '#ffe74b');
 }
 
 function draw() {
@@ -1030,19 +1051,18 @@ function draw() {
 
   if (game.state === 'intro') {
     if (game.introPage === 0) {
-      textCenter('Coriolis Group Books', 56, 8, '#ffd327');
-      textCenter('Presents', 80, 8, '#ffd327');
+      text8Center('Coriolis Group Books', 56, '#ffd327');
+      text8Center('Presents', 80, '#ffd327');
     } else {
-      textCenter('A', 56, 8, '#ffd327');
-      textCenter('Dave Roberts', 80, 8, '#ffd327');
-      textCenter('Production', 104, 8, '#ffd327');
+      text8Center('A', 56, '#ffd327');
+      text8Center('Dave Roberts', 80, '#ffd327');
+      text8Center('Production', 104, '#ffd327');
     }
   } else if (game.state === 'title') {
     ctx.drawImage(IMG.title, 0, 0);
     ctx.fillStyle = 'rgba(0,0,0,.72)';
-    ctx.fillRect(0, 182, W, 18);
-    // 12px, not 8: the 1-in-4 screen-door rows/columns erase thin 8px strokes.
-    textCenter('SPACE: PLAY    S: SCORES', 188, 12, '#ffd327');
+    ctx.fillRect(0, 188, W, 12);
+    text8Center('SPACE: PLAY    S: SCORES', 190, '#ffd327');
   } else if (game.state === 'scores' || game.state === 'entry') {
     drawHighScores(game.state === 'entry');
   } else {
