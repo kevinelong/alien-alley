@@ -77,7 +77,7 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.3.0
+rust/                     Cargo package, version 0.4.0
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
@@ -302,6 +302,27 @@ pixels, including linear-gain clipping, tone-mapped gain, mono/RGB and the soft
 virtual-unit mask. Full math, lattice measurements and reproduction commands:
 `docs/SCREEN-DOOR.md`.
 
+## Child screens
+
+The 1994 flow is restored, not just the shooter:
+
+- two **intro credit pages** (Coriolis Group Books Presents; A Dave Roberts
+  Production), skippable,
+- **title** with `S` for scores,
+- **high-score table** (10 entries, 20-char names, default presidents),
+- **name entry** when a score beats tenth place, with backspace and Enter,
+- death returns to name entry/title as the original did; the invented
+  "GAME OVER" overlay is gone.
+
+Tables persist to `AAHSCORE.DAT` next to the Rust executable (original
+`%-20s %d` format) and to `localStorage` in HTML. All of these screens are drawn
+inside the 320×200 target, so the screen-door grid applies exactly as it does
+to gameplay.
+
+![Child screens: Rust and HTML](docs/images/child-screens.png)
+
+Details and source mapping: `docs/CHILD-SCREENS.md`.
+
 ## Licensing
 
 The new code and documentation here are FSL-1.1-MIT (`LICENSE.md`). The original
@@ -313,8 +334,9 @@ credits attached when redistributing.
 
 ## Version
 
-`0.3.0` — adds the HTML device-pixel grid mode (integer device pitch, `L` to
-compare with CSS). 0.2.0 added the screen-door grid to both targets; the 0.1.2
+`0.4.0` — adds the original child screens: intro credits, high-score table,
+name entry, and the 1994 return-to-title flow; all gridded. 0.3.0 added the
+HTML device-pixel grid mode; 0.2.0 added the screen-door grid; the 0.1.2
 fidelity fixes remain in the same tree. One
 constant is authoritative per target (`Cargo.toml` for Rust, the template for
 HTML), and both display it: bottom-right of the Rust window and bottom-right of

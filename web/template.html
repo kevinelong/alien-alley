@@ -266,7 +266,8 @@
       The 1994 code used bitmap masks (<code>CollisionTestBitmap</code>) after a rectangle test. This
       port uses small radius checks, which is the same hit feel at 32×31 sprites and much cheaper on
       phones. A hit costs one of five shield segments; at zero the hero explodes and a one-second
-      death delay precedes the game-over screen. Ten points per alien, as in the original.
+      death delay, then the high-score name entry if the score qualifies (else the
+      title). Ten points per alien, as in the original.
     </p>
     <p class="small">
       Side note: the 2026 QB64 port re-balanced shields to 80 units with 5 damage per hit. This file
@@ -287,7 +288,7 @@
     <p>
       Browsers refuse to start audio before a user gesture. The game therefore stays silent until the
       first key press or click; that same gesture starts the title music. Tracks loop and switch with
-      the game state (intro on the title, main during play, fanfare on game over). Sound effects are
+      the game state (title, play, and the high-score screens). Sound effects are
       cloned <code>&lt;audio&gt;</code> elements so a laser and an explosion can overlap without
       cutting each other off.
     </p>
@@ -334,7 +335,7 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
       <li>Small helpers: random numbers, clamping, audio</li>
       <li>Game constants and state</li>
       <li>Input</li>
-      <li>Simulation: title, play, game over</li>
+      <li>Simulation: intro credits, title, play, high scores, name entry</li>
       <li>Starfield</li>
       <li>Collisions and explosions</li>
       <li>Rendering</li>
@@ -549,14 +550,46 @@ const ALIEN_FIRE_LOCKOUT = 1.7;
 const DEATH_DELAY = 1.0;
 const BOOM_FRAME = 0.045;
 
+const HS_KEY = 'alien-alley-highscores-v1';
+const HS_LEN = 10;
+const HS_NAME_MAX = 20;
+
+function defaultScores() {
+  const names = ['George Washington', 'John Adams', 'Thomas Jefferson',
+    'James Madison', 'James Monroe', 'John Quincy Adams', 'Andrew Jackson',
+    'Martin Van Buren', 'William H. Harrison', 'John Tyler'];
+  return names.map((name, i) => ({ name, score: 100 - 10 * i }));
+}
+
+function loadHighScores() {
+  try {
+    const raw = localStorage.getItem(HS_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (Array.isArray(data) && data.length === HS_LEN) {
+        return data.map((h) => ({ name: String(h.name ?? '').slice(0, HS_NAME_MAX), score: Number(h.score) || 0 }));
+      }
+    }
+  } catch (e) { /* file:// or privacy mode */ }
+  return defaultScores();
+}
+
+function saveHighScores() {
+  try { localStorage.setItem(HS_KEY, JSON.stringify(game.scores)); } catch (e) { /* ignore */ }
+}
+
 const game = {
-  state: 'title',                 // 'title' | 'play' | 'over'
+  state: 'intro',                 // 'intro' | 'title' | 'play' | 'scores' | 'entry'
+  introPage: 0,
+  introT: 0,
+  scores: loadHighScores(),
+  entrySlot: 0,
+  entryText: '',
   map: null,
   scroll: 0,
   hero: { x: W / 2, y: 85 },
   shields: 5,
   score: 0,
-  best: 0,
   heroBolts: [],
   aliens: [],
   alienBolts: [],
@@ -574,6 +607,38 @@ function seedMap() {
     const r = game.rng();
     game.map[i] = r < 0.02 ? 2 : r < 0.30 ? 1 : 0;
   }
+}
+
+function showTitle() {
+  game.state = 'title';
+  playMusic('intro');
+}
+
+function advanceIntro() {
+  game.introPage += 1;
+  game.introT = 0;
+  if (game.introPage > 1) showTitle();
+}
+
+function qualifies() {
+  return game.score > game.scores[HS_LEN - 1].score;
+}
+
+function beginEntry() {
+  let pos = game.scores.findIndex((h) => game.score > h.score);
+  if (pos < 0) pos = HS_LEN - 1;
+  game.scores.splice(pos, 0, { name: '', score: game.score });
+  game.scores.length = HS_LEN;
+  game.entrySlot = pos;
+  game.entryText = '';
+  game.state = 'entry';
+  playMusic('end');
+}
+
+function commitEntry() {
+  game.scores[game.entrySlot].name = game.entryText;
+  saveHighScores();
+  showTitle();
 }
 
 function startGame() {
@@ -638,21 +703,38 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape') {
-    game.state = 'title';
-    playMusic('intro');
+    if (game.state === 'entry') {
+      showTitle();
+    } else {
+      showTitle();
+    }
     return;
   }
-  if (e.code === 'KeyR' && game.state !== 'title') {
+  if (game.state === 'intro') {
+    if (e.code === 'Space' || e.code === 'Enter') { advanceIntro(); e.preventDefault(); }
+    return;
+  }
+  if (game.state === 'title') {
+    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyK') { startGame(); e.preventDefault(); return; }
+    if (e.code === 'KeyS') { game.state = 'scores'; playMusic('end'); e.preventDefault(); return; }
+    return;
+  }
+  if (game.state === 'scores') {
+    showTitle();
+    e.preventDefault();
+    return;
+  }
+  if (game.state === 'entry') {
+    if (e.code === 'Enter') { commitEntry(); e.preventDefault(); return; }
+    if (e.code === 'Backspace') { game.entryText = game.entryText.slice(0, -1); e.preventDefault(); return; }
+    if (e.key.length === 1 && e.key >= ' ' && e.key <= '~' && game.entryText.length < HS_NAME_MAX) {
+      game.entryText += e.key;
+      e.preventDefault();
+    }
+    return;
+  }
+  if (e.code === 'KeyR') {
     startGame();
-    return;
-  }
-  if (game.state === 'title' && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyK')) {
-    startGame();
-    return;
-  }
-  if (game.state === 'over' && (e.code === 'Space' || e.code === 'Enter')) {
-    game.state = 'title';
-    playMusic('intro');
     return;
   }
   if (MOVE_KEYS[e.code]) { held.add(MOVE_KEYS[e.code]); e.preventDefault(); }
@@ -664,9 +746,10 @@ window.addEventListener('keyup', (e) => {
 canvas.addEventListener('pointerdown', (e) => {
   unlockAudio();
   e.preventDefault();
-  if (game.state === 'title') startGame();
-  else if (game.state === 'over') { game.state = 'title'; playMusic('intro'); }
-  else pressed.add('fire');
+  if (game.state === 'intro') advanceIntro();
+  else if (game.state === 'title') startGame();
+  else if (game.state === 'scores') showTitle();
+  else if (game.state === 'play') pressed.add('fire');
 });
 
 /* ============================================================================
@@ -682,6 +765,10 @@ function update(dt) {
     game.blink = !game.blink;
   }
 
+  if (game.state === 'intro') {
+    game.introT += dt;
+    if (game.introT >= 3) advanceIntro();
+  }
   if (game.state === 'play') updatePlay(dt);
 
   // Edge flags are consumed exactly once per frame.
@@ -694,9 +781,8 @@ function updatePlay(dt) {
     game.scroll = (game.scroll + SCROLL_SPEED * dt) % (TILE * MAP_ROWS);
     stepBooms(dt);
     if (game.dying <= 0) {
-      game.best = Math.max(game.best, game.score);
-      game.state = 'over';
-      playMusic('end');
+      if (qualifies()) beginEntry();
+      else showTitle();
     }
     return;
   }
@@ -921,33 +1007,47 @@ function textCenter(text, y, size, color, weight = 'bold') {
   ctx.fillText(text, W / 2, y);
 }
 
+function drawHighScores(entry) {
+  textCenter('*** High Scores ***', 16, 8, '#ffd327');
+  for (let i = 0; i < HS_LEN; i++) {
+    let name = game.scores[i].name;
+    if (entry && i === game.entrySlot) {
+      const cursor = Math.floor(performance.now() / 500) % 2 === 0 ? '_' : ' ';
+      name = (game.entryText + cursor).slice(0, HS_NAME_MAX);
+    }
+    const line = `${String(i + 1).padStart(2, ' ')}. ${name.padEnd(20, ' ')}  ${String(game.scores[i].score).padStart(5, ' ')}`;
+    textCenter(line, 56 + 8 * i, 8, '#ffe74b');
+  }
+  if (entry) textCenter('TYPE NAME - ENTER TO SAVE', 190, 8, '#ffc700');
+  else textCenter('PRESS ANY KEY', 190, 8, '#ffe74b');
+}
+
 function draw() {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
 
-  if (game.state === 'title') {
-    ctx.drawImage(IMG.title, 0, 0);
-    ctx.fillStyle = 'rgba(0,0,0,.62)';
-    ctx.fillRect(0, H - 22, W, 14);
-    if (Math.floor(performance.now() / 500) % 2 === 0) {
-      textCenter('PRESS SPACE TO PLAY', H - 19, 8, '#ffd447');
+  if (game.state === 'intro') {
+    if (game.introPage === 0) {
+      textCenter('Coriolis Group Books', 56, 8, '#ffd327');
+      textCenter('Presents', 80, 8, '#ffd327');
+    } else {
+      textCenter('A', 56, 8, '#ffd327');
+      textCenter('Dave Roberts', 80, 8, '#ffd327');
+      textCenter('Production', 104, 8, '#ffd327');
     }
+  } else if (game.state === 'title') {
+    ctx.drawImage(IMG.title, 0, 0);
+    ctx.fillStyle = 'rgba(0,0,0,.72)';
+    ctx.fillRect(0, 184, W, 16);
+    textCenter('SPACE: PLAY    S: SCORES', 188, 8, '#ffd327');
+  } else if (game.state === 'scores' || game.state === 'entry') {
+    drawHighScores(game.state === 'entry');
   } else {
     drawStarfield();
     drawPlayfield();
     drawHud();
-    if (game.state === 'over') {
-      ctx.fillStyle = 'rgba(0,0,0,.72)';
-      ctx.fillRect(0, 0, W, H);
-      textCenter('GAME OVER', 72, 18, '#ff594d');
-      textCenter(`SCORE ${game.score}`, 104, 10, '#fff');
-      textCenter(`BEST ${Math.max(game.best, game.score)}`, 120, 8, '#b3e5ff');
-      if (Math.floor(performance.now() / 500) % 2 === 0) {
-        textCenter('SPACE: TITLE', 140, 8, '#ffd447');
-      }
-    }
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
@@ -1120,7 +1220,6 @@ function frame(now) {
 }
 
 seedMap();
-playMusic('intro');
 fitCanvas();
 loadImages().then(() => {
   requestAnimationFrame(frame);

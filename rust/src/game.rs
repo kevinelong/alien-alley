@@ -48,12 +48,96 @@ const GUN_BLINK: f32 = 1.0 / 7.0;
 const ALIEN_FIRE_LOCKOUT: f32 = 1.7;
 const DEATH_DELAY: f32 = 1.0;
 const EXPLOSION_FRAME_TIME: f32 = 0.045;
+const INTRO_PAGE_TIME: f32 = 3.0;
+const HS_LEN: usize = 10;
+const HS_NAME_MAX: usize = 20;
+const HS_COLOR: Color = Color::new(1.0, 0.906, 0.294, 1.0);   // palette 2
+const INTRO_COLOR: Color = Color::new(1.0, 0.827, 0.153, 1.0); // palette 4
+const ENTRY_COLOR: Color = Color::new(1.0, 0.780, 0.0, 1.0);   // palette 9
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum State {
+    Intro,
     Title,
     Play,
-    Over,
+    Scores,
+    Entry,
+}
+
+#[derive(Clone)]
+pub(crate) struct HighScore {
+    pub name: String,
+    pub score: u32,
+}
+
+fn scores_path() -> std::path::PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join("AAHSCORE.DAT")))
+        .unwrap_or_else(|| std::path::PathBuf::from("AAHSCORE.DAT"))
+}
+
+fn default_scores() -> Vec<HighScore> {
+    let names = [
+        "George Washington",
+        "John Adams",
+        "Thomas Jefferson",
+        "James Madison",
+        "James Monroe",
+        "John Quincy Adams",
+        "Andrew Jackson",
+        "Martin Van Buren",
+        "William H. Harrison",
+        "John Tyler",
+    ];
+    names
+        .iter()
+        .enumerate()
+        .map(|(i, n)| HighScore {
+            name: (*n).to_string(),
+            score: 100 - 10 * i as u32,
+        })
+        .collect()
+}
+
+/// Original file format: 10 lines of `%-20s %d`.
+fn load_scores() -> Vec<HighScore> {
+    load_scores_from(&scores_path())
+}
+
+fn load_scores_from(path: &std::path::Path) -> Vec<HighScore> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(_) => return default_scores(),
+    };
+    let mut out = Vec::with_capacity(HS_LEN);
+    for line in text.lines().take(HS_LEN) {
+        if line.len() < 21 {
+            return default_scores();
+        }
+        let name = line[..HS_NAME_MAX].trim_end().to_string();
+        let score = match line[HS_NAME_MAX..].trim().parse::<u32>() {
+            Ok(v) => v,
+            Err(_) => return default_scores(),
+        };
+        out.push(HighScore { name, score });
+    }
+    if out.len() != HS_LEN {
+        return default_scores();
+    }
+    out
+}
+
+fn save_scores(scores: &[HighScore]) {
+    save_scores_to(&scores_path(), scores);
+}
+
+fn save_scores_to(path: &std::path::Path, scores: &[HighScore]) {
+    let mut text = String::new();
+    for h in scores.iter().take(HS_LEN) {
+        text.push_str(&format!("{:<20} {}\n", h.name, h.score));
+    }
+    let _ = std::fs::write(path, text);
 }
 
 struct HeroBolt {
@@ -89,7 +173,11 @@ pub(crate) struct Game {
     hero_y: f32,
     shields: i32,
     pub(crate) score: u32,
-    pub(crate) best: u32,
+    intro_page: u8,
+    intro_t: f32,
+    highscores: Vec<HighScore>,
+    entry_slot: usize,
+    entry_text: String,
     hero_bolts: Vec<HeroBolt>,
     aliens: Vec<Alien>,
     alien_bolts: Vec<AlienBolt>,
@@ -110,14 +198,18 @@ fn mix64(mut z: u64) -> u64 {
 impl Game {
     pub(crate) fn new(seed: u64) -> Self {
         let mut g = Self {
-            state: State::Title,
+            state: State::Intro,
             map: [0; COLS * MAP_ROWS],
             scroll: 0.0,
             hero_x: W / 2.0,
             hero_y: 85.0,
             shields: 5,
             score: 0,
-            best: 0,
+            intro_page: 0,
+            intro_t: 0.0,
+            highscores: load_scores(),
+            entry_slot: 0,
+            entry_text: String::new(),
             hero_bolts: Vec::with_capacity(12),
             aliens: Vec::with_capacity(5),
             alien_bolts: Vec::with_capacity(24),
@@ -159,6 +251,48 @@ impl Game {
         self.rng = rng;
     }
 
+    /// Match the original: save the table on exit as well as after entry.
+    pub(crate) fn persist(&self) {
+        save_scores(&self.highscores);
+    }
+
+    pub(crate) fn show_title(&mut self) {
+        self.state = State::Title;
+    }
+
+    pub(crate) fn show_scores(&mut self) {
+        self.state = State::Scores;
+    }
+
+    /// Test/screenshot helper: enter the name-entry screen with a qualifying score.
+    pub(crate) fn demo_entry(&mut self) {
+        self.score = 120;
+        self.begin_entry();
+    }
+
+    fn qualifies(&self) -> bool {
+        self.score > self.highscores[HS_LEN - 1].score
+    }
+
+    fn begin_entry(&mut self) {
+        let pos = self
+            .highscores
+            .iter()
+            .position(|h| self.score > h.score)
+            .unwrap_or(HS_LEN - 1);
+        self.highscores.insert(
+            pos,
+            HighScore {
+                name: String::new(),
+                score: self.score,
+            },
+        );
+        self.highscores.truncate(HS_LEN);
+        self.entry_slot = pos;
+        self.entry_text.clear();
+        self.state = State::Entry;
+    }
+
     pub(crate) fn start(&mut self) {
         self.hero_x = W / 2.0;
         self.hero_y = 85.0;
@@ -188,17 +322,48 @@ impl Game {
             self.blink = !self.blink;
         }
         match self.state {
+            State::Intro => {
+                self.intro_t += dt;
+                let skip = is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Enter);
+                if skip || self.intro_t >= INTRO_PAGE_TIME {
+                    self.intro_t = 0.0;
+                    self.intro_page += 1;
+                    if self.intro_page > 1 {
+                        self.state = State::Title;
+                    }
+                }
+            }
             State::Title => {
                 if is_key_pressed(KeyCode::Space)
                     || is_key_pressed(KeyCode::Enter)
                     || is_key_pressed(KeyCode::K)
                 {
                     self.start();
+                } else if is_key_pressed(KeyCode::S) {
+                    self.state = State::Scores;
                 }
             }
-            State::Over => {
-                if is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Enter) {
+            State::Scores => {
+                if get_last_key_pressed().is_some() {
                     self.state = State::Title;
+                }
+            }
+            State::Entry => {
+                if is_key_pressed(KeyCode::Enter) {
+                    self.highscores[self.entry_slot].name = self.entry_text.clone();
+                    save_scores(&self.highscores);
+                    self.state = State::Title;
+                } else {
+                    while let Some(ch) = get_char_pressed() {
+                        if (ch.is_ascii_graphic() || ch == ' ')
+                            && self.entry_text.len() < HS_NAME_MAX
+                        {
+                            self.entry_text.push(ch);
+                        }
+                    }
+                    if is_key_pressed(KeyCode::Backspace) {
+                        self.entry_text.pop();
+                    }
                 }
             }
             State::Play => self.update_play(dt, audio),
@@ -211,8 +376,11 @@ impl Game {
             self.step_background(dt);
             self.step_booms(dt);
             if self.dying <= 0.0 {
-                self.best = self.best.max(self.score);
-                self.state = State::Over;
+                if self.qualifies() {
+                    self.begin_entry();
+                } else {
+                    self.state = State::Title;
+                }
             }
             return;
         }
@@ -410,17 +578,62 @@ impl Game {
     pub(crate) fn draw(&self, gfx: &Gfx) {
         draw_rectangle(0.0, 0.0, W, H, BLACK);
         match self.state {
+            State::Intro => self.draw_intro(),
             State::Title => {
                 draw_texture(&gfx.title, 0.0, 0.0, WHITE);
+                draw_rectangle(0.0, 184.0, W, 16.0, Color::new(0.0, 0.0, 0.0, 0.72));
+                self.center_text("SPACE: PLAY    S: SCORES", 195.0, 8, INTRO_COLOR);
             }
-            State::Play | State::Over => {
+            State::Play => {
                 self.draw_starfield(gfx);
                 self.draw_play(gfx);
                 self.draw_hud(gfx);
-                if self.state == State::Over {
-                    draw_rectangle(0.0, 0.0, W, H, Color::new(0.0, 0.0, 0.0, 0.72));
-                }
             }
+            State::Scores => self.draw_high_scores(false),
+            State::Entry => self.draw_high_scores(true),
+        }
+    }
+
+    fn center_text(&self, text: &str, y: f32, size: u16, color: Color) {
+        let m = measure_text(text, None, size, 1.0);
+        draw_text(text, (W - m.width) / 2.0, y, size as f32, color);
+    }
+
+    fn draw_intro(&self) {
+        if self.intro_page == 0 {
+            self.center_text("Coriolis Group Books", 64.0, 8, INTRO_COLOR);
+            self.center_text("Presents", 88.0, 8, INTRO_COLOR);
+        } else {
+            self.center_text("A", 64.0, 8, INTRO_COLOR);
+            self.center_text("Dave Roberts", 88.0, 8, INTRO_COLOR);
+            self.center_text("Production", 112.0, 8, INTRO_COLOR);
+        }
+    }
+
+    fn draw_high_scores(&self, entry: bool) {
+        self.center_text("*** High Scores ***", 24.0, 8, INTRO_COLOR);
+        for i in 0..HS_LEN {
+            let name = if entry && i == self.entry_slot {
+                let cursor = if (get_time() * 2.0) as i64 % 2 == 0 { "_" } else { " " };
+                format!("{}{}", self.entry_text, cursor)
+            } else {
+                self.highscores[i].name.clone()
+            };
+            let name: String = name.chars().take(HS_NAME_MAX).collect();
+            let y = 64.0 + 8.0 * i as f32;
+            // Fixed columns, as in the 8x8 VGA text screen: rank at column 4,
+            // name at column 8, score right-aligned at column 36.
+            let rank = format!("{:2}.", i + 1);
+            draw_text(&rank, 32.0, y, 8.0, HS_COLOR);
+            draw_text(&name, 64.0, y, 8.0, HS_COLOR);
+            let score = format!("{}", self.highscores[i].score);
+            let m = measure_text(&score, None, 8, 1.0);
+            draw_text(&score, 288.0 - m.width, y, 8.0, HS_COLOR);
+        }
+        if entry {
+            self.center_text("TYPE NAME - ENTER TO SAVE", 190.0, 8, ENTRY_COLOR);
+        } else {
+            self.center_text("PRESS ANY KEY", 190.0, 8, HS_COLOR);
         }
     }
 
@@ -502,3 +715,27 @@ fn draw_texture_centered(t: &Texture2D, x: f32, y: f32, color: Color) {
     draw_texture(t, x - t.width() / 2.0, y - t.height() / 2.0, color);
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn high_score_file_round_trip() {
+        let dir = std::env::temp_dir().join(format!("aa-hs-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("AAHSCORE.DAT");
+
+        let mut scores = default_scores();
+        scores[0].name = "KEVIN".to_string();
+        scores[0].score = 120;
+        save_scores_to(&path, &scores);
+        let loaded = load_scores_from(&path);
+
+        assert_eq!(loaded.len(), HS_LEN);
+        assert_eq!(loaded[0].name, "KEVIN");
+        assert_eq!(loaded[0].score, 120);
+        assert_eq!(loaded[9].score, 10);
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}

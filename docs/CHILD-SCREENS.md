@@ -1,0 +1,80 @@
+# Child screens — accuracy and grid coverage
+
+Shipped in v0.4.0 on `main`.
+
+The port originally jumped straight to the title and invented a "GAME OVER"
+overlay. The 1994 program has a fuller flow. This page maps every child screen
+to the original code and records how it is implemented in Rust and HTML.
+
+## Flow
+
+```text
+intro page 1 ──> intro page 2 ──> title ──> play
+                                    │         │
+                                    │         ├─ score > 10th ──> name entry ──> title
+                                    │         └─ otherwise ────────────────────> title
+                                    └─ S ──> high scores ──any key──> title
+```
+
+The intro advances after 3 s per page or on Space/Enter. The title starts on
+Space/Enter/K; `S` opens the scores. The scores screen returns on any key.
+Death waits the original 1 s delay, then enters the name screen only if the
+score beats the tenth entry; otherwise it returns to the title. There is no
+invented game-over text screen.
+
+## Source mapping
+
+| 1994 (`ALIEN3.C`) | Rust | HTML |
+| --- | --- | --- |
+| `IntroCredits`, lines 630–702 | `State::Intro`, `draw_intro` | `state === 'intro'`, draw block |
+| `TitlePage`, 703–740 | `State::Title`, title texture + prompt | title draw block |
+| `DisplayHighScores`, 741–758 | `draw_high_scores(false)` | `drawHighScores(false)` |
+| `DisplayHighScoreScreen`, 759–777 | `State::Scores` | `state === 'scores'` |
+| `NewHighScore`, 778–861 | `begin_entry`, `State::Entry`, `commit_entry` | `beginEntry`, entry state |
+| `DefaultHighScores`, 274–323 | `default_scores()` | `defaultScores()` |
+| `LoadHighScores` / `SaveHighScores`, 324–384 | `load_scores` / `save_scores` | `loadHighScores` / `saveHighScores` |
+| `Play` return path | death → entry or title | same |
+
+## Details kept
+
+* **Intro text**: "Coriolis Group Books" row 7, "Presents" row 10; then "A",
+  "Dave Roberts", "Production" rows 7/10/13, color 4.
+* **High scores**: title row 2, ten rows starting at row 7, title color 4,
+  entries color 2; rank at column 4, name at column 8, score right-aligned at
+  column 36. Names are 20 characters; entry text is color 9.
+* **Defaults**: the ten presidents and scores 100 down to 10.
+* **Qualification**: only a score strictly greater than the tenth entry is
+  inserted; the list shifts down and truncates to ten.
+* **Entry**: printable ASCII, 20-char limit, backspace, Enter saves; Esc
+  abandons.
+* **Persistence**: Rust writes `AAHSCORE.DAT` beside the executable in the
+  original `%-20s %d` ten-line format; HTML uses `localStorage` key
+  `alien-alley-highscores-v1`.
+* **Music**: title/intro and play tracks as before; scores and entry use the
+  end/fanfare track.
+
+## Grid coverage
+
+Rust draws the intro, title, table, cursor and prompts into the 320x200 render
+target, so the grid shader masks them exactly like gameplay. HTML draws them on
+the game canvas, under the grid overlay. Only the Rust version label is screen
+space (window chrome), and the HTML page header is outside the canvas.
+
+The 1 px gutters still land on the device lattice: `--grid-check` remains
+`0` mismatches at 1280x800, 1600x1000 and 1920x1200.
+
+## Screens
+
+![Child screens, Rust and HTML](images/child-screens.png)
+
+Captures: `rust/shots/screens/` and `fidelity/grid/html-*.png`.
+
+## Verification
+
+* Rust: screenshots with `--state intro|title|scores|entry`, grid on;
+  `cargo test` round-trips the high-score file (`KEVIN 120` top, tenth 100);
+  release `--grid-check` passes.
+* HTML: full flow exercised in Chrome — intro timer reached title after 6.4 s;
+  `S` opened scores; a qualifying 120 inserted an empty slot; typing `KEVIN`
+  and Enter committed; `localStorage` held the updated ten-entry list; reload
+  read it back. No console errors.
