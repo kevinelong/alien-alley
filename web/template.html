@@ -36,10 +36,13 @@
     position: relative;
     display: inline-block;
     line-height: 0;
-    border: 1px solid var(--line);
+    /* No CSS border: a 1px border at dpr 1.5 is 1.5 device px and would
+       offset the canvases by a fractional device pixel. The ring is a
+       box-shadow, which does not affect content geometry. */
+    border: 0;
     border-radius: 4px;
     overflow: hidden;
-    box-shadow: 0 18px 50px rgba(0,0,0,.55);
+    box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgba(0,0,0,.55);
     isolation: isolate;
     touch-action: none;
   }
@@ -119,7 +122,7 @@
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move ·
       <kbd>Space</kbd> / <kbd>Ctrl</kbd> fire · <kbd>Space</kbd> start ·
       <kbd>R</kbd> restart · <kbd>Esc</kbd> title ·
-      <kbd>G</kbd> LCD grid · <kbd>H</kbd> RGB/mono · <kbd>J</kbd> gain
+      <kbd>G</kbd> LCD grid · <kbd>H</kbd> RGB/mono · <kbd>J</kbd> gain · <kbd>L</kbd> device/CSS
       <span id="lcdstatus" class="small"></span>
     </p>
   </div>
@@ -376,7 +379,8 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
     <p>
       Press <kbd>G</kbd> to overlay an LCD-style pixel grid; <kbd>H</kbd> swaps
       between RGB subpixels and a monochrome black matrix; <kbd>J</kbd> toggles
-      the brightness compensation. The pattern is built once per integer scale
+      the brightness compensation; <kbd>L</kbd> switches between device-pixel
+      and CSS-pixel geometry. The pattern is built once per integer scale
       into an offscreen tile and multiplied over the game canvas by the browser's
       compositor. No per-frame JavaScript touches pixels, so the frame loop is
       unchanged; the only cost is one additional composited layer.
@@ -396,6 +400,16 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
       require 1.2:1 non-square pixels and is not used. At 4× (1280×800) the
       effective content is 3×3 per pixel; for 4× content you need a 1600×1000
       window. The status line under the canvas reports the current pitch.
+    </p>
+    <p>
+      Device mode (the default) chooses an integer number of <em>device</em>
+      pixels per game pixel, sizes the canvas backing accordingly, and builds
+      the overlay tile in device pixels, so every gutter is exactly one device
+      pixel. CSS mode keeps the old CSS-pixel tile. At DPR 1.25/1.5/1.75 the
+      compositor happens to round both to the same pitch; at DPR 2.625 the CSS
+      pitch would be 10.5 device px and its gutters alternate 2 and 3 px, while
+      device mode holds 10 content + 1 gutter. Measurement sheet:
+      <code>docs/images/html-device-vs-css.png</code>.
     </p>
     <p class="small">
       Measured at 1280×800: the HTML overlay with gain off runs at 60.1 fps
@@ -614,6 +628,12 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyJ') {
     lcd.gainOn = !lcd.gainOn;
     if (lcd.on) buildLcd();
+    e.preventDefault();
+    return;
+  }
+  if (e.code === 'KeyL') {
+    lcd.device = !lcd.device;
+    fitCanvas();
     e.preventDefault();
     return;
   }
@@ -958,7 +978,7 @@ function draw() {
    ==========================================================================*/
 const screenEl = document.getElementById('screen');
 const lcdCanvas = document.getElementById('lcd');
-const lcd = { on: false, subpixel: true, gainOn: true, scale: 1 };
+const lcd = { on: false, subpixel: true, gainOn: true, device: true, scale: 1 };
 
 function buildLcd() {
   const s = lcd.scale;
@@ -970,10 +990,19 @@ function buildLcd() {
   lcd.gain = gain;
   lcd.rgb = rgb;
 
+  const dpr = window.devicePixelRatio || 1;
   lcdCanvas.width = W * s;
   lcdCanvas.height = H * s;
-  lcdCanvas.style.width = `${W * s}px`;
-  lcdCanvas.style.height = `${H * s}px`;
+  if (lcd.device) {
+    // Backing is device-resolution; CSS size is the same physical size as the
+    // game canvas, so this canvas maps 1:1 to device pixels.
+    lcdCanvas.style.width = `${(W * s) / dpr}px`;
+    lcdCanvas.style.height = `${(H * s) / dpr}px`;
+  } else {
+    // Old method: backing is CSS-resolution, upscaled by the compositor.
+    lcdCanvas.style.width = `${W * s}px`;
+    lcdCanvas.style.height = `${H * s}px`;
+  }
 
   const tile = document.createElement('canvas');
   tile.width = s;
@@ -1011,7 +1040,7 @@ function buildLcd() {
   const status = document.getElementById('lcdstatus');
   if (status) {
     status.textContent = lcd.on
-      ? `LCD: ${rgb ? 'RGB' : 'mono'}, ${s}x pitch (${k}px content + 1px gutter, gain ${lcd.gainOn ? 'on' : 'off'})`
+      ? `LCD ${lcd.device ? 'device' : 'CSS'}: ${rgb ? 'RGB' : 'mono'}, ${s}x ${lcd.device ? 'device' : 'CSS'} pitch (${k}px content + 1px gutter, dpr ${dpr}, gain ${lcd.gainOn ? 'on' : 'off'})`
       : '';
   }
 }
@@ -1060,9 +1089,20 @@ function fitCanvas() {
   // Leave room for the page around the game; never scale below 1x.
   const availW = Math.min(window.innerWidth - 32, 1400);
   const availH = Math.max(240, window.innerHeight * 0.62);
-  const scale = Math.max(1, Math.floor(Math.min(availW / W, availH / H)));
-  canvas.style.width = `${W * scale}px`;
-  canvas.style.height = `${H * scale}px`;
+  const dpr = window.devicePixelRatio || 1;
+  let scale;
+  if (lcd.device) {
+    // Choose an INTEGER number of device pixels per game pixel, then express
+    // that as a CSS size. The overlay backing is 320*s device px and maps 1:1.
+    scale = Math.max(1, Math.floor(Math.min((availW * dpr) / W, (availH * dpr) / H)));
+    canvas.style.width = `${(W * scale) / dpr}px`;
+    canvas.style.height = `${(H * scale) / dpr}px`;
+  } else {
+    // Old behaviour: integer CSS scale, compositor upscales by dpr.
+    scale = Math.max(1, Math.floor(Math.min(availW / W, availH / H)));
+    canvas.style.width = `${W * scale}px`;
+    canvas.style.height = `${H * scale}px`;
+  }
   lcd.scale = scale;
   if (lcd.on) buildLcd();
 }
