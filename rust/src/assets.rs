@@ -55,8 +55,8 @@ pub(crate) struct Gfx {
     pub(crate) digit: [Texture2D; 10],
     /// 8x8 OCR-A-style font approximated from the title art (no font file shipped).
     pub(crate) font: Texture2D,
-    /// 50x20 blank red patch cropped from the title PCX (no text/shadow).
-    pub(crate) panel_red: Texture2D,
+    /// 320x160 random field sampled from the title PCX's blank red patch.
+    pub(crate) panel_noise: Texture2D,
 }
 
 impl Gfx {
@@ -81,7 +81,29 @@ impl Gfx {
         let font = Texture2D::from_image(&atlas);
         font.set_filter(FilterMode::Nearest);
 
-        let panel_red = tex!("/../assets/gfx/qb64/panel-red.png");
+        // Random per-pixel field drawn from the exact 50x20 blank patch.
+        let patch = Image::from_file_with_format(
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../assets/gfx/qb64/panel-red.png")),
+            Some(ImageFormat::Png),
+        )
+        .expect("panel-red.png");
+        let mut noise = Image::gen_image_color(320, 160, BLACK);
+        let mut seed = 0x5EED_1994u64;
+        for y in 0..160u32 {
+            for x in 0..320u32 {
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                let sx = (seed % patch.width as u64) as u32;
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                let sy = (seed % patch.height as u64) as u32;
+                noise.set_pixel(x, y, patch.get_pixel(sx, sy));
+            }
+        }
+        let panel_noise = Texture2D::from_image(&noise);
+        panel_noise.set_filter(FilterMode::Nearest);
         Self {
             title: tex!("/../assets/gfx/qb64/title.png"),
             hud: [
@@ -124,7 +146,7 @@ impl Gfx {
                 tex!("/../assets/gfx/qb64/9.png"),
             ],
             font,
-            panel_red,
+            panel_noise,
         }
     }
 }

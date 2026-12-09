@@ -80,9 +80,10 @@ Captures: `rust/shots/screens/` and `fidelity/grid/html-*.png`.
 * Panels match the title art's sampled chrome: a 236 grey outer rim all
   around; middle ring top 184, left 200, bottom/right 184; inner bevel top/left
   168 and bottom/right 132 (light from the top-left); 1px chamfered corners;
-  filled rounded corners (no black gaps), a hard black +2/+3 rounded drop
+  filled corners at the original ~3px radius with sampled dark dither accents,
+  a hard black +2/+3 rounded drop
   shadow (no blur), the exact 50x20 blank red patch from the title PCX at
-  (93,135) tiled 1:1, and balanced interior padding
+  (93,135) sampled randomly 1:1 into a 320x160 field (no tile seams), and balanced interior padding
   (8px generally, 6px for prompts, 3px for the title prompt constrained by the
   screen edge).
 * Entry-mode keys are text only: `G`/`[`/`]` (Rust) and `G/H/J/L` (HTML) grid

@@ -655,35 +655,23 @@ impl Game {
         if w < 12 || h < 12 {
             return;
         }
-        let r = 6;
+        let r = 3;
         // True black, single direction, rounded to the panel shape.
         fill_round(x + 2, y + 3, w, h, r, Color::new(0.0, 0.0, 0.0, 1.0));
         // Red dither fills the whole inner square; the rounded border pass
         // then covers every corner wedge, so no black gaps remain.
-        // Exact 50x20 blank patch from the title PCX, tiled at 1:1.
-        let iw = w - 6;
-        let ih = h - 6;
-        let mut ty = 0;
-        while ty < ih {
-            let th = (20).min(ih - ty);
-            let mut tx = 0;
-            while tx < iw {
-                let tw = (50).min(iw - tx);
-                draw_texture_ex(
-                    &gfx.panel_red,
-                    (x + 3 + tx) as f32,
-                    (y + 3 + ty) as f32,
-                    WHITE,
-                    DrawTextureParams {
-                        dest_size: Some(vec2(tw as f32, th as f32)),
-                        source: Some(Rect::new(0.0, 0.0, tw as f32, th as f32)),
-                        ..Default::default()
-                    },
-                );
-                tx += 50;
-            }
-            ty += 20;
-        }
+        // Random field from the blank patch's own palette; no tile seams.
+        draw_texture_ex(
+            &gfx.panel_noise,
+            (x + 3) as f32,
+            (y + 3) as f32,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2((w - 6) as f32, (h - 6) as f32)),
+                source: Some(Rect::new(0.0, 0.0, (w - 6) as f32, (h - 6) as f32)),
+                ..Default::default()
+            },
+        );
         let g = |v: u8| Color::new(v as f32 / 255.0, v as f32 / 255.0, v as f32 / 255.0, 1.0);
         for py in y..y + h {
             for px in x..x + w {
@@ -691,9 +679,12 @@ impl Game {
                     continue;
                 };
                 let color = match ring {
-                    0 => g(236),
+                    0 => {
+                        let (top, left, bottom, right) = (g(236), g(236), g(236), g(216));
+                        edge_color(px, py, x, y, w, h, top, left, bottom, right)
+                    }
                     1 => {
-                        let (top, left, bottom, right) = (g(184), g(200), g(184), g(184));
+                        let (top, left, bottom, right) = (g(184), g(200), g(184), g(168));
                         edge_color(px, py, x + 1, y + 1, w - 2, h - 2, top, left, bottom, right)
                     }
                     2 => {
@@ -704,6 +695,25 @@ impl Game {
                 };
                 draw_rectangle(px as f32, py as f32, 1.0, 1.0, color);
             }
+        }
+        // Corner dither sampled from the PCX: small dark/medium pixels at
+        // the extreme diagonal, not a large smooth arc.
+        let dith = [
+            (x + 1, y + 1, 100),
+            (x + 2, y + 1, 152),
+            (x + 1, y + 2, 152),
+            (x + w - 2, y + 1, 100),
+            (x + w - 3, y + 1, 152),
+            (x + w - 2, y + 2, 152),
+            (x + w - 2, y + h - 2, 60),
+            (x + w - 3, y + h - 2, 116),
+            (x + w - 2, y + h - 3, 116),
+            (x + 1, y + h - 2, 60),
+            (x + 2, y + h - 2, 116),
+            (x + 1, y + h - 3, 116),
+        ];
+        for (px, py, v) in dith {
+            draw_rectangle(px as f32, py as f32, 1.0, 1.0, g(v));
         }
     }
 

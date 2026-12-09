@@ -115,4 +115,5 @@ above. Nothing in this repository's FSL licence applies to the 1994 material.
 
 * **`assets/gfx/qb64/panel-red.png`** is a 50x20 blank red patch cropped
   verbatim from the title art (`title.pcx`, offset 93,135); it contains only
-  the original red dither pixels, no text, chrome or shadow.
+  the original red dither pixels, no text, chrome or shadow. At runtime it is
+  sampled randomly at 1:1 into a 320x160 field, so the panel does not tile.

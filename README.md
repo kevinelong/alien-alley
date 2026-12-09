@@ -335,6 +335,9 @@ credits attached when redistributing.
 
 ## Version
 
+`0.5.4` — red fill is a random 1:1 field sampled from the exact blank-patch
+palette (no tiling); corners reduced to the original ~3px radius with sampled
+dark dither accents (60-152 grey); outer right rim 216, middle right 168.
 `0.5.3` — corners are filled rounded chrome (no background gaps), the red fill
 is the exact 50×20 blank patch cropped from the title PCX at (93,135) - no
 synthetic palette, no black/noise masks - and the drop shadow follows the

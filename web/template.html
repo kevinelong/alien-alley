@@ -1110,36 +1110,70 @@ function fillRound(g, x, y, w, h, r, color) {
   }
 }
 
+let panelNoiseCanvas = null;
+function getPanelNoise() {
+  if (panelNoiseCanvas) return panelNoiseCanvas;
+  const src = document.createElement('canvas');
+  src.width = 50; src.height = 20;
+  const sg = src.getContext('2d');
+  sg.drawImage(IMG.panelRed, 0, 0);
+  const sd = sg.getImageData(0, 0, 50, 20).data;
+  const out = document.createElement('canvas');
+  out.width = 320; out.height = 160;
+  const og = out.getContext('2d');
+  const img = og.createImageData(320, 160);
+  let seed = 0x5eed1994;
+  const rnd = () => {
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+    return seed >>> 0;
+  };
+  for (let i = 0; i < 320 * 160; i++) {
+    const sx = rnd() % 50, sy = rnd() % 20;
+    const si = (sy * 50 + sx) * 4;
+    img.data[i*4] = sd[si]; img.data[i*4+1] = sd[si+1];
+    img.data[i*4+2] = sd[si+2]; img.data[i*4+3] = 255;
+  }
+  og.putImageData(img, 0, 0);
+  panelNoiseCanvas = out;
+  return out;
+}
+
 function buildPanel(w, h) {
-  const r = 6;
+  const r = 3;
   const c = document.createElement('canvas');
   c.width = w + 3;
   c.height = h + 4;
   const g = c.getContext('2d');
   fillRound(g, 2, 3, w, h, r, '#000');
   // Exact 50x20 blank red patch from the title PCX, tiled at 1:1.
-  const pat = g.createPattern(IMG.panelRed, 'repeat');
+  const pat = g.createPattern(getPanelNoise(), 'repeat');
   g.fillStyle = pat;
   g.fillRect(3, 3, w - 6, h - 6);
   const rings = [
-    ['#ececec', '#ececec', '#ececec', '#ececec'],
-    ['#b8b8b8', '#c8c8c8', '#b8b8b8', '#b8b8b8'],
+    ['#ececec', '#ececec', '#ececec', '#d8d8d8'],
+    ['#b8b8b8', '#c8c8c8', '#b8b8b8', '#a8a8a8'],
     ['#a8a8a8', '#a8a8a8', '#848484', '#848484'],
   ];
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
       const ring = panelRing(px, py, 0, 0, w, h, r);
       if (ring < 0 || ring === 3) continue;
-      let color;
-      if (ring === 0) color = rings[0][0];
-      else {
-        const [top, left, bottom, right] = rings[ring];
-        color = edgeColor(px, py, ring, ring, w - 2 * ring, h - 2 * ring, top, left, bottom, right);
-      }
+      const [top, left, bottom, right] = rings[ring];
+      const color = edgeColor(px, py, ring, ring, w - 2 * ring, h - 2 * ring, top, left, bottom, right);
       g.fillStyle = color;
       g.fillRect(px, py, 1, 1);
     }
   }
+  const dith = [
+    [1,1,'#646464'],[2,1,'#989898'],[1,2,'#989898'],
+    [w-2,1,'#646464'],[w-3,1,'#989898'],[w-2,2,'#989898'],
+    [w-2,h-2,'#3c3c3c'],[w-3,h-2,'#747474'],[w-2,h-3,'#747474'],
+    [1,h-2,'#3c3c3c'],[2,h-2,'#747474'],[1,h-3,'#747474'],
+  ];
+  dith.forEach(([px, py, color]) => {
+    g.fillStyle = color;
+    g.fillRect(px, py, 1, 1);
+  });
   return c;
 }
 
