@@ -57,6 +57,7 @@ struct Opts {
     grid_gain: Option<f32>,
     subpixel: bool,
     novsync: bool,
+    grid_check: bool,
 }
 
 fn parse_opts() -> Opts {
@@ -72,6 +73,7 @@ fn parse_opts() -> Opts {
         grid_gain: None,
         subpixel: true,
         novsync: false,
+        grid_check: false,
     };
     let args: Vec<String> = env::args().skip(1).collect();
     let mut i = 0;
@@ -126,6 +128,15 @@ fn parse_opts() -> Opts {
                 o.novsync = true;
                 i += 1;
             }
+            "--grid-check" => {
+                o.grid_check = true;
+                o.grid = true;
+                o.state = State::Play;
+                if o.frames == u64::MAX {
+                    o.frames = 10;
+                }
+                i += 1;
+            }
             "--no-subpixel" => {
                 o.subpixel = false;
                 i += 1;
@@ -142,6 +153,49 @@ fn parse_opts() -> Opts {
         }
     }
     o
+}
+
+
+/// Measure the gutter lattice on a captured frame over the solid shield bar.
+///
+/// The bar is 40x10 native pixels of lime at (96,180); every physical pixel in
+/// that area should be either content or a 1px gutter. We try every phase of
+/// the lattice and report the closest match, so a single misplaced or skipped
+/// line shows up as mismatches. Returns (mismatches, total, phase_x, phase_y).
+fn check_grid_frame(img: &Image, ox: f32, oy: f32, scale: i32, gap: i32) -> (u64, u64, i32, i32) {
+    let s = scale.max(2);
+    let k = (s - gap).max(1);
+    let x0 = (ox as i32 + 96 * s).max(0) as u32;
+    let x1 = (ox as i32 + 136 * s).max(0) as u32;
+    let y0 = (oy as i32 + 180 * s).max(0) as u32;
+    let y1 = (oy as i32 + 190 * s).max(0) as u32;
+    let mut best = (u64::MAX, 0u64, 0i32, 0i32);
+    for py in 0..s {
+        for px in 0..s {
+            let mut mismatches = 0u64;
+            let mut total = 0u64;
+            for y in y0..y1.min(img.height as u32) {
+                for x in x0..x1.min(img.width as u32) {
+                    let gx = (x as i32 - ox as i32 - px).rem_euclid(s) >= k;
+                    let gy = (y as i32 - oy as i32 - py).rem_euclid(s) >= k;
+                    let expected_black = gx || gy;
+                    // get_screen_data() stores rows bottom-up (export_png
+                    // flips them); sample with a flipped y.
+                    let sy = img.height as u32 - 1 - y;
+                    let c = img.get_pixel(x, sy);
+                    let black = c.r < 0.02 && c.g < 0.02 && c.b < 0.02;
+                    if black != expected_black {
+                        mismatches += 1;
+                    }
+                    total += 1;
+                }
+            }
+            if mismatches < best.0 {
+                best = (mismatches, total, px, py);
+            }
+        }
+    }
+    best
 }
 
 fn window_conf() -> Conf {
@@ -174,7 +228,10 @@ fn window_conf() -> Conf {
         window_title: "Alien Alley (Rust)".to_owned(),
         window_width: width,
         window_height: height,
-        high_dpi: false,
+        // Render into the real framebuffer. With high_dpi=false the OS
+        // compositor upscales a low-resolution framebuffer on scaled displays,
+        // which turns the 1 px gutters into fractional, uneven lines.
+        high_dpi: true,
         window_resizable: true,
         ..Default::default()
     }
@@ -202,11 +259,26 @@ async fn main() {
         game.start();
         game.state = State::Over;
     }
+    let (fb_w, fb_h) = macroquad::miniquad::window::screen_size();
+    let dpi = macroquad::miniquad::window::dpi_scale();
     eprintln!(
-        "Alien Alley v{VERSION}: 320x200 native, assets embedded, \
+        "Alien Alley v{VERSION}: framebuffer {:.0}x{:.0} @ {:.2} dpi, \
          audio={} state={:?} grid={} mode={:?} gap={} subpixel={}",
-        opts.audio, game.state, grid.enabled, grid.mode, opts.grid_gap, grid.subpixel
+        fb_w, fb_h, dpi, opts.audio, game.state, grid.enabled, grid.mode,
+        opts.grid_gap, grid.subpixel
     );
+
+    // Never present the grid below an RGB-capable pitch: at 3x the content is
+    // only 2x2 with a 1px gutter, which reads as a coarse dot matrix. Grow the
+    // window once at startup so the 3x content keeps 1px gutters (4x pitch).
+    if grid.enabled {
+        let (w, h) = macroquad::miniquad::window::screen_size();
+        let s = (w / W).min(h / H).floor();
+        if s < 4.0 && s >= 1.0 {
+            let dpi = macroquad::miniquad::window::dpi_scale();
+            request_new_screen_size(1280.0 / dpi, 800.0 / dpi);
+        }
+    }
 
     let bench_start = get_time();
     let mut frame: u64 = 0;
@@ -219,6 +291,17 @@ async fn main() {
         if is_key_pressed(KeyCode::G) {
             grid.enabled = !grid.enabled;
             eprintln!("grid: {}", if grid.enabled { "on" } else { "off" });
+            if grid.enabled {
+                // Below 4x physical there is no room for 3 content + 1 gutter;
+                // grow the window to the smallest RGB-capable pitch instead of
+                // showing a coarse 2x matrix. Window size is in logical points.
+                let (w, h) = macroquad::miniquad::window::screen_size();
+                let scale = (w / W).min(h / H).floor();
+                if scale < 4.0 {
+                    let dpi = macroquad::miniquad::window::dpi_scale();
+                    request_new_screen_size(1280.0 / dpi, 800.0 / dpi);
+                }
+            }
         }
         if is_key_pressed(KeyCode::LeftBracket) {
             match grid.mode {
@@ -243,16 +326,20 @@ async fn main() {
             State::Over => audio.music(Track::End),
         }
 
-        // Letterboxed, integer-scaled 320x200 presentation.
-        let sw = screen_width();
-        let sh = screen_height();
-        let scale = (sw / W).min(sh / H).floor().max(1.0);
+        // Letterboxed, integer-scaled 320x200 presentation, computed in
+        // PHYSICAL framebuffer pixels. macroquad's screen_width()/height() are
+        // logical (framebuffer / dpi); using them here would make the grid
+        // pitch fractional on a 125%/150% display.
+        let (fb_w, fb_h) = macroquad::miniquad::window::screen_size();
+        let dpi = macroquad::miniquad::window::dpi_scale();
+        let scale = (fb_w / W).min(fb_h / H).floor().max(1.0);
         let vw = W * scale;
         let vh = H * scale;
-        // Floor the letterbox offsets: a half-pixel origin would put texels on
-        // fractional device pixels, which nearest sampling cannot align.
-        let ox = ((sw - vw) * 0.5).floor();
-        let oy = ((sh - vh) * 0.5).floor();
+        // Integer origin in physical pixels. The blit camera below maps one
+        // world unit to one physical pixel, so this is exact even when the
+        // leftover margin is odd.
+        let ox = ((fb_w - vw) * 0.5).floor();
+        let oy = ((fb_h - vh) * 0.5).floor();
         // 1) Draw the game into a native 320x200 render target. The camera
         //    maps the virtual screen exactly; render-target y is already
         //    flipped, so zoom.y is negative here (unlike the screen camera).
@@ -266,15 +353,30 @@ async fn main() {
         game.draw(&gfx);
 
         // 2) Blit the target to the window, optionally through the grid shader.
-        set_default_camera();
+        //    A 1:1 physical-pixel camera (not the default logical one) puts the
+        //    quad on exact integer device pixels.
+        set_camera(&Camera2D {
+            target: vec2(fb_w / 2.0, fb_h / 2.0),
+            zoom: vec2(2.0 / fb_w, 2.0 / fb_h),
+            ..Default::default()
+        });
         clear_background(Color::new(0.02, 0.02, 0.03, 1.0));
         grid.draw(&game_rt.texture, ox, oy, vw, vh);
+        set_default_camera();
+
+        // The default camera is in logical points, so convert the physical
+        // game rect once for the overlay text.
+        let (lw, lh) = (screen_width(), screen_height());
+        let ox_l = ox / dpi;
+        let oy_l = oy / dpi;
+        let vw_l = vw / dpi;
+        let vh_l = vh / dpi;
         let overlay = |text: &str, y: f32, size: u16, color: Color| {
             let m = measure_text(text, None, size, 1.0);
             draw_text(
                 text,
-                ox + (vw - m.width) * 0.5,
-                oy + y,
+                ox_l + (vw_l - m.width) * 0.5,
+                oy_l + y,
                 size as f32,
                 color,
             );
@@ -283,32 +385,32 @@ async fn main() {
         let blink_on = ((get_time() * 2.0) as i64) % 2 == 0;
         match game.state {
             State::Title => {
-                draw_rectangle(ox, oy + vh - 34.0, vw, 24.0, Color::new(0.0, 0.0, 0.0, 0.6));
+                draw_rectangle(ox_l, oy_l + vh_l - 34.0, vw_l, 24.0, Color::new(0.0, 0.0, 0.0, 0.6));
                 if blink_on {
                     overlay(
                         "PRESS SPACE TO PLAY",
-                        vh - 16.0,
+                        vh_l - 16.0,
                         22,
                         Color::new(1.0, 0.85, 0.3, 1.0),
                     );
                 }
             }
             State::Over => {
-                overlay("GAME OVER", vh * 0.40, 34, Color::new(1.0, 0.35, 0.3, 1.0));
+                overlay("GAME OVER", vh_l * 0.40, 34, Color::new(1.0, 0.35, 0.3, 1.0));
                 overlay(
                     &format!("SCORE {}", game.score),
-                    vh * 0.52,
+                    vh_l * 0.52,
                     24,
                     WHITE,
                 );
                 overlay(
                     &format!("BEST {}", game.best.max(game.score)),
-                    vh * 0.60,
+                    vh_l * 0.60,
                     20,
                     Color::new(0.7, 0.9, 1.0, 1.0),
                 );
                 if blink_on {
-                    overlay("SPACE: TITLE", vh * 0.72, 20, Color::new(1.0, 0.85, 0.3, 1.0));
+                    overlay("SPACE: TITLE", vh_l * 0.72, 20, Color::new(1.0, 0.85, 0.3, 1.0));
                 }
             }
             State::Play => {}
@@ -318,8 +420,8 @@ async fn main() {
         let vm = measure_text(&ver, None, 16, 1.0);
         draw_text(
             &ver,
-            sw - vm.width - 10.0,
-            sh - 8.0,
+            lw - vm.width - 10.0,
+            lh - 8.0,
             16.0,
             Color::new(0.75, 0.75, 0.8, 0.85),
         );
@@ -328,6 +430,31 @@ async fn main() {
             if let Some(path) = &opts.shot {
                 get_screen_data().export_png(path);
                 eprintln!("wrote {path}");
+            }
+            if opts.grid_check {
+                let img = get_screen_data();
+                let s = (vw / 320.0).round() as i32;
+                let (mis, total, px, py) = check_grid_frame(&img, ox, oy, s, grid.gap_hard);
+                eprintln!(
+                    "grid-check: framebuffer {:.0}x{:.0}, scale {}x, content {}px, gutter {}px, \
+                     bar {}x{}, phase ({}, {}), mismatches {}/{}",
+                    fb_w,
+                    fb_h,
+                    s,
+                    s - grid.gap_hard,
+                    grid.gap_hard,
+                    40 * s,
+                    10 * s,
+                    px,
+                    py,
+                    mis,
+                    total
+                );
+                if mis == 0 {
+                    eprintln!("grid-check: PASS - every gutter is one physical pixel and on the lattice");
+                } else {
+                    eprintln!("grid-check: FAIL - {} pixels disagree with an integer lattice", mis);
+                }
             }
             if opts.frames != u64::MAX {
                 let elapsed = get_time() - bench_start;

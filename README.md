@@ -278,10 +278,17 @@ and a capped CSS brightness filter.
 
 ![Grid comparison: Rust off/on, HTML off/on](docs/images/grid-compare.png)
 
-Measured at 1280×800 (4×): Rust debug uncapped 2,679.4 fps off vs 2,496.2 fps on
-(6.8% shader fill cost); HTML grid overlay 60.1 fps with gain off vs 60.5 off
-(no loss), 58.0 fps with the brightness filter on (`J` disables it). `G` toggles
-the grid, `H` switches RGB/monochrome in HTML, `[`/`]` tune the Rust gap.
+Rust renders into the physical framebuffer (`high_dpi`), maps one world unit to
+one device pixel, and computes the grid from integer `gl_FragCoord` values —
+not `fract(uv)` — so gutters cannot round away at any scale. Enabling the grid
+below 4× grows the window once. `--grid-check` verifies the captured framebuffer:
+0 mismatches at 1280×800 (6,400 px), 1600×1000 (10,000), 1920×1200 (14,400) and
+an odd 1281×800 window.
+
+Measured at 1280×800 (4×): Rust debug uncapped 2,803.8 fps off vs 2,797.4 fps on
+(0.2%); HTML grid overlay 60.1 fps with gain off vs 60.5 off (no loss), 58.0 fps
+with the brightness filter on (`J` disables it). `G` toggles the grid,
+`H` switches RGB/monochrome in HTML, `[`/`]` tune the Rust gap.
 
 The branch also keeps eight treatments for side-by-side comparison at 1:1 device
 pixels, including linear-gain clipping, tone-mapped gain, mono/RGB and the soft

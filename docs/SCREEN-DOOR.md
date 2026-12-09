@@ -74,6 +74,45 @@ s=4). Rust compensates with `(s/k)²` applied through a tone curve
 compositor can only apply a linear CSS `brightness()`, so its gain is capped at
 1.55 and `J` toggles the compensation.
 
+## Why the first Rust build looked wrong
+
+Three separate defects produced the "terrible" Rust output while the HTML
+version looked fine:
+
+1. **Logical vs physical pixels.** macroquad's `screen_width()` returns
+   framebuffer size divided by the DPI scale (logical points). On a Windows
+   display at 125%/150%, the framebuffer was upscaled by the compositor, so a
+   1 px gutter in logical space became 1.25/1.5 physical pixels and the
+   compositor spread the remainder unevenly. Fixed with `high_dpi: true`, a
+   camera that maps one world unit to one physical framebuffer pixel, and
+   integer physical origins.
+2. **`fract()` rounding at cell boundaries.** The shader computed the cell
+   phase as `fract(uv * 320) * s`. Exactly on a boundary this can round to the
+   next cell, so at 5x/6x individual gutters were skipped (found by the
+   self-check: gaps missing at two columns). Replaced with integer
+   `gl_FragCoord` arithmetic and baked origin/height: a cell index is computed
+   with integer division, never from a float fraction.
+3. **Grid below 4x.** Pressing `G` at 960x600 gives `s=3`, `k=2`: a coarse
+   2x2 dot matrix. Enabling the grid now grows the window once to a 4x pitch
+   (physical 1280x800) instead of showing that.
+
+## Verification on the actual framebuffer
+
+`--grid-check` renders the game, captures the framebuffer, and compares every
+pixel of the solid shield bar against the expected integer lattice (trying all
+phases). A skipped or fractional line shows up as a mismatch.
+
+| Window | Framebuffer | s | k | Result |
+| --- | --- | --- | --- | --- |
+| 1280×800 | 1280×800 | 4 | 3 | **0 / 6,400 mismatches** |
+| 1281×800 (odd margin) | 1281×800 | 4 | 3 | **0 / 6,400** |
+| 1600×1000 | 1600×1000 | 5 | 4 | **0 / 10,000** |
+| 1920×1200 | 1920×1200 | 6 | 5 | **0 / 14,400** |
+| 960×600 with `--grid` | auto-resized to 1280×800 | 4 | 3 | **0 / 6,400** |
+
+The 5x capture `rust/shots/grid/on-5x.png` shows runs of exactly **4 content
+pixels + 1 gutter**, 80 runs across the bar, with no exceptions.
+
 ## Treatments compared
 
 All captures are the same frame (seed 7, 120 frames), 1280×800, 4× pitch. The
@@ -147,8 +186,8 @@ The browser version builds the same `k=3, g=1` tile and reports
 
 | Build | Treatment | Measurement | Result |
 | --- | --- | --- | --- |
-| Rust debug, uncapped | grid off | 601 frames | 0.224 s → **2,679.4 fps** |
-| Rust debug, uncapped | hard RGB, tone gain | 601 frames | 0.241 s → **2,496.2 fps** (6.8% cost) |
+| Rust debug, uncapped | grid off | 601 frames | 0.214 s → **2,803.8 fps** |
+| Rust debug, uncapped | hard RGB, tone gain | 601 frames | 0.215 s → **2,797.4 fps** (0.2% cost) |
 | HTML/Chrome 158 | grid off | 2 s rAF | **60.5 fps** |
 | HTML/Chrome 158 | grid on, gain off (`J`) | 2 s rAF | **60.1 fps** |
 | HTML/Chrome 158 | grid on, gain on | 2 s rAF | **58.0 fps** |

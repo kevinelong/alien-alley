@@ -438,7 +438,7 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
       Measured at 1280×800: the HTML overlay with gain off runs at 60.1 fps
       versus 60.5 with no grid (no measurable cost); the CSS brightness filter
       costs about 2.5 fps (58.0), which is why <kbd>J</kbd> exists. Rust applies
-      gain with a tone curve inside the shader (2,679 → 2,496 fps uncapped,
+      gain with a tone curve inside the shader (≈2,804 → 2,797 fps uncapped,
       debug); the browser can only use linear CSS brightness, capped at 1.55.
       The crisp overlay text is drawn outside the game image and is deliberately
       not gridded.

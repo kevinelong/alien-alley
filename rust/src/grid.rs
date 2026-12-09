@@ -70,23 +70,27 @@ uniform sampler2D Texture;
 void main() {
     vec3 src = texture2D(Texture, uv).rgb * color.rgb;
 
-    vec2 pos = fract(uv * vec2(320.0, 200.0)) * __CELL__;
-    float in_x = 1.0 - step(__CONTENT__, pos.x);
-    float in_y = 1.0 - step(__CONTENT__, pos.y);
-    float inside = in_x * in_y;
+    // Integer device-pixel coordinates. gl_FragCoord is bottom-left origin;
+    // convert to top-left and subtract the integer quad origin baked at
+    // compile time. No fract()/uv math: cell boundaries cannot round to the
+    // neighbouring pixel, so no gutter can ever be skipped.
+    int px = int(floor(gl_FragCoord.x)) - __OX__;
+    int py = __FBH__ - 1 - int(floor(gl_FragCoord.y)) - __OY__;
+    int lx = px - (px / __CELL__) * __CELL__;
+    int ly = py - (py / __CELL__) * __CELL__;
 
-    float x = floor(pos.x);
+    bool inside = (lx < __CONTENT__) && (ly < __CONTENT__);
+    float mask = inside ? 1.0 : 0.0;
+
     vec3 sub = vec3(1.0);
 #if __RGB__
-    sub.r = x < __B1__ ? 1.0 : 0.72;
-    sub.g = (x >= __B1__ && x < __B2__) ? 1.0 : 0.72;
-    sub.b = x >= __B2__ ? 1.0 : 0.72;
+    sub.r = lx < __B1__ ? 1.0 : 0.72;
+    sub.g = (lx >= __B1__ && lx < __B2__) ? 1.0 : 0.72;
+    sub.b = lx >= __B2__ ? 1.0 : 0.72;
 #endif
 
-    // Tone-mapped gain: at c=1 the output is 1 regardless of GAIN, so
-    // highlights never clip; midtones get the compensation.
     vec3 boosted = src * __GAIN__ / (1.0 + src * (__GAIN__ - 1.0));
-    gl_FragColor = vec4(boosted * sub * inside, 1.0);
+    gl_FragColor = vec4(boosted * sub * mask, 1.0);
 }
 "#;
 
@@ -134,20 +138,31 @@ pub struct Grid {
     pub gain_override: Option<f32>,
     pub subpixel: bool,
     scale: i32,
-    compiled_key: Option<(i32, Mode, f32, f32, bool)>,
+    compiled_key: Option<(i32, i32, i32, i32, Mode, f32, f32, bool)>,
     material: Material,
 }
 
-fn compile_hard(cell: f32, gap: f32, gain: f32, subpixel: bool) -> Material {
-    let content = (cell - gap).max(1.0);
-    let rgb = subpixel && content >= 3.0;
-    let b1 = (content / 3.0).round();
-    let b2 = (content * 2.0 / 3.0).round();
+fn compile_hard(
+    cell: i32,
+    gap: i32,
+    gain: f32,
+    subpixel: bool,
+    ox: i32,
+    oy: i32,
+    fb_h: i32,
+) -> Material {
+    let content = (cell - gap).max(1);
+    let rgb = subpixel && content >= 3;
+    let b1 = ((content as f32 / 3.0).round() as i32).clamp(1, content);
+    let b2 = ((content as f32 * 2.0 / 3.0).round() as i32).clamp(b1, content);
     let source = FRAGMENT_HARD
-        .replace("__CELL__", &format!("{:.1}", cell))
-        .replace("__CONTENT__", &format!("{:.1}", content))
-        .replace("__B1__", &format!("{:.1}", b1))
-        .replace("__B2__", &format!("{:.1}", b2))
+        .replace("__CELL__", &format!("{}", cell))
+        .replace("__CONTENT__", &format!("{}", content))
+        .replace("__B1__", &format!("{}", b1))
+        .replace("__B2__", &format!("{}", b2))
+        .replace("__OX__", &format!("{}", ox))
+        .replace("__OY__", &format!("{}", oy))
+        .replace("__FBH__", &format!("{}", fb_h))
         .replace("__GAIN__", &format!("{:.4}", gain))
         .replace("__RGB__", if rgb { "1" } else { "0" });
     load_material(
@@ -187,33 +202,52 @@ impl Grid {
             subpixel,
             scale: 4,
             compiled_key: None,
-            material: compile_hard(4.0, 1.0, 1.7, subpixel),
+            material: compile_hard(4, 1, 1.7, subpixel, 0, 0, 800),
         };
-        g.prepare(4);
+        g.prepare(4, 0, 0, 800);
         g
     }
 
-    /// Compile for the current scale/parameters if needed.
-    pub fn prepare(&mut self, scale: i32) {
+    /// Compile for the current scale/geometry/parameters if needed.
+    /// `ox`,`oy` are the integer device-pixel origin of the blit and `fb_h`
+    /// the framebuffer height (needed to flip gl_FragCoord's y).
+    pub fn prepare(&mut self, scale: i32, ox: i32, oy: i32, fb_h: i32) {
         let scale = scale.max(1);
         self.scale = scale;
         let (gap, gain) = match self.mode {
             Mode::Hard => {
-                let gap = (self.gap_hard.min(scale - 1)).max(0) as f32;
-                let content = (scale as f32 - gap).max(1.0);
+                let gapi = self.gap_hard.min(scale - 1).max(0);
+                let content = (scale - gapi).max(1) as f32;
                 let gain = self
                     .gain_override
                     .unwrap_or((scale as f32 * scale as f32) / (content * content));
-                (gap, gain)
+                (gapi as f32, gain)
             }
             Mode::Soft => (self.gap_soft, self.gain_override.unwrap_or(1.30)),
         };
-        let key = (scale, self.mode, gap, gain, self.subpixel);
+        let key = (
+            scale,
+            ox,
+            oy,
+            fb_h,
+            self.mode,
+            if self.mode == Mode::Hard { gap } else { self.gap_soft },
+            gain,
+            self.subpixel,
+        );
         if self.compiled_key == Some(key) {
             return;
         }
         self.material = match self.mode {
-            Mode::Hard => compile_hard(scale as f32, gap, gain, self.subpixel),
+            Mode::Hard => compile_hard(
+                scale,
+                gap as i32,
+                gain,
+                self.subpixel,
+                ox,
+                oy,
+                fb_h,
+            ),
             Mode::Soft => compile_soft(gap, gain, self.subpixel),
         };
         self.compiled_key = Some(key);
@@ -221,13 +255,18 @@ impl Grid {
 
     pub fn rebuild(&mut self) {
         self.compiled_key = None;
-        self.prepare(self.scale);
     }
 
     /// Draw the 320x200 target at `(x,y)`, size `(w,h)`. `w/320` is the integer
     /// presentation scale used to compile the geometry.
     pub fn draw(&mut self, texture: &Texture2D, x: f32, y: f32, w: f32, h: f32) {
-        self.prepare((w / 320.0).round() as i32);
+        let (_, fb_h) = macroquad::miniquad::window::screen_size();
+        self.prepare(
+            (w / 320.0).round() as i32,
+            x.round() as i32,
+            y.round() as i32,
+            fb_h.round() as i32,
+        );
         if self.enabled {
             gl_use_material(&self.material);
         }
