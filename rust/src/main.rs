@@ -90,7 +90,9 @@ fn parse_opts() -> Opts {
             "--state" if i + 1 < args.len() => {
                 o.state = match args[i + 1].as_str() {
                     "play" => State::Play,
-                    "over" => State::Over,
+                    "intro" => State::Intro,
+                    "scores" => State::Scores,
+                    "entry" => State::Entry,
                     _ => State::Title,
                 };
                 i += 2;
@@ -253,11 +255,12 @@ async fn main() {
     );
     let game_rt = render_target(320, 200);
     game_rt.texture.set_filter(FilterMode::Nearest);
-    if opts.state == State::Play {
-        game.start();
-    } else if opts.state == State::Over {
-        game.start();
-        game.state = State::Over;
+    match opts.state {
+        State::Play => game.start(),
+        State::Title => game.show_title(),
+        State::Scores => game.show_scores(),
+        State::Entry => game.demo_entry(),
+        State::Intro => {}
     }
     let (fb_w, fb_h) = macroquad::miniquad::window::screen_size();
     let dpi = macroquad::miniquad::window::dpi_scale();
@@ -286,6 +289,7 @@ async fn main() {
         let dt = get_frame_time().min(0.05);
 
         if is_key_pressed(KeyCode::Escape) {
+            game.persist();
             std::process::exit(0);
         }
         if is_key_pressed(KeyCode::G) {
@@ -321,9 +325,10 @@ async fn main() {
 
         game.update(dt, &mut audio);
         match game.state {
+            State::Intro => audio.music(Track::None),
             State::Title => audio.music(Track::Intro),
             State::Play => audio.music(Track::Main),
-            State::Over => audio.music(Track::End),
+            State::Scores | State::Entry => audio.music(Track::End),
         }
 
         // Letterboxed, integer-scaled 320x200 presentation, computed in
@@ -331,7 +336,6 @@ async fn main() {
         // logical (framebuffer / dpi); using them here would make the grid
         // pitch fractional on a 125%/150% display.
         let (fb_w, fb_h) = macroquad::miniquad::window::screen_size();
-        let dpi = macroquad::miniquad::window::dpi_scale();
         let scale = (fb_w / W).min(fb_h / H).floor().max(1.0);
         let vw = W * scale;
         let vh = H * scale;
@@ -364,58 +368,9 @@ async fn main() {
         grid.draw(&game_rt.texture, ox, oy, vw, vh);
         set_default_camera();
 
-        // The default camera is in logical points, so convert the physical
-        // game rect once for the overlay text.
+        // Only the build version remains screen-space; every child screen is
+        // drawn into the 320x200 target so it goes through the grid shader.
         let (lw, lh) = (screen_width(), screen_height());
-        let ox_l = ox / dpi;
-        let oy_l = oy / dpi;
-        let vw_l = vw / dpi;
-        let vh_l = vh / dpi;
-        let overlay = |text: &str, y: f32, size: u16, color: Color| {
-            let m = measure_text(text, None, size, 1.0);
-            draw_text(
-                text,
-                ox_l + (vw_l - m.width) * 0.5,
-                oy_l + y,
-                size as f32,
-                color,
-            );
-        };
-
-        let blink_on = ((get_time() * 2.0) as i64) % 2 == 0;
-        match game.state {
-            State::Title => {
-                draw_rectangle(ox_l, oy_l + vh_l - 34.0, vw_l, 24.0, Color::new(0.0, 0.0, 0.0, 0.6));
-                if blink_on {
-                    overlay(
-                        "PRESS SPACE TO PLAY",
-                        vh_l - 16.0,
-                        22,
-                        Color::new(1.0, 0.85, 0.3, 1.0),
-                    );
-                }
-            }
-            State::Over => {
-                overlay("GAME OVER", vh_l * 0.40, 34, Color::new(1.0, 0.35, 0.3, 1.0));
-                overlay(
-                    &format!("SCORE {}", game.score),
-                    vh_l * 0.52,
-                    24,
-                    WHITE,
-                );
-                overlay(
-                    &format!("BEST {}", game.best.max(game.score)),
-                    vh_l * 0.60,
-                    20,
-                    Color::new(0.7, 0.9, 1.0, 1.0),
-                );
-                if blink_on {
-                    overlay("SPACE: TITLE", vh_l * 0.72, 20, Color::new(1.0, 0.85, 0.3, 1.0));
-                }
-            }
-            State::Play => {}
-        }
-
         let ver = format!("v{VERSION}");
         let vm = measure_text(&ver, None, 16, 1.0);
         draw_text(
