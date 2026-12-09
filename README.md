@@ -77,7 +77,7 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.2.0
+rust/                     Cargo package, version 0.3.0
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
@@ -297,7 +297,7 @@ Measured at 1280×800 (4×): Rust debug uncapped 2,803.8 fps off vs 2,797.4 fps 
 with the brightness filter on (`J` disables it). `G` toggles the grid,
 `H` switches RGB/monochrome in HTML, `[`/`]` tune the Rust gap.
 
-The branch also keeps eight treatments for side-by-side comparison at 1:1 device
+The repository also keeps eight treatments for side-by-side comparison at 1:1 device
 pixels, including linear-gain clipping, tone-mapped gain, mono/RGB and the soft
 virtual-unit mask. Full math, lattice measurements and reproduction commands:
 `docs/SCREEN-DOOR.md`.
@@ -313,7 +313,9 @@ credits attached when redistributing.
 
 ## Version
 
-`0.2.0` — minor bump for the optional screen-door grid pass; the 0.1.2 fidelity fixes remain in the same tree. One
+`0.3.0` — adds the HTML device-pixel grid mode (integer device pitch, `L` to
+compare with CSS). 0.2.0 added the screen-door grid to both targets; the 0.1.2
+fidelity fixes remain in the same tree. One
 constant is authoritative per target (`Cargo.toml` for Rust, the template for
 HTML), and both display it: bottom-right of the Rust window and bottom-right of
 the game canvas.

@@ -1,12 +1,10 @@
 # HTML grid: device-pixel mode vs CSS overlay
 
-Branch: `feature/html-device-pixel-grid` (experiment; not merged).
-
 The desktop HTML already had an integer **CSS** grid. The Rust fixes showed the
-weak point: CSS pixels are not device pixels. This branch adds a **device**
+weak point: CSS pixels are not device pixels. v0.3.0 adds a **device**
 mode and toggles between them with `L`, then measures both at fractional DPR.
 
-Default on the branch: device mode.
+Default: device mode.
 
 ## The two geometries
 
