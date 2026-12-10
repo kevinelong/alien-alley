@@ -25,6 +25,8 @@
   header h1 { font-size: 34px; margin: 0 0 4px; letter-spacing: .5px; }
   header .sub { margin: 0 0 6px; color: var(--muted); }
   header .meta { margin: 0; font-size: 13px; color: var(--muted); }
+  header .links { margin: 10px 0 0; display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+  header .links a { color: var(--accent); }
   .stage {
     margin: 22px 0 8px;
     display: flex;
@@ -110,6 +112,10 @@
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
   <p class="meta">v0.7.0 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <nav class="links" aria-label="Project links">
+    <a href="https://github.com/kevinelong/alien-alley">Source on GitHub</a>
+    <a href="https://github.com/kevinelong/alien-alley-releases/releases/latest">Download Windows .exe</a>
+  </nav>
 </header>
 
 <main>
@@ -469,7 +475,7 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
       retained on the title page and here; see <code>LICENSE.md</code> and
       <code>NOTICE.md</code> in the repository.
     </p>
-    <p class="small">Build statistics: 34 assets, 4.31 MB of binary, 5.80 MB as one HTML file (base64 adds 35% plus the prose and code).</p>
+    <p class="small">Build statistics: 34 assets, 4.31 MB of binary, 5.81 MB as one HTML file (base64 adds 35% plus the prose and code).</p>
   </footer>
 </main>
 

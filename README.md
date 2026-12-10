@@ -12,6 +12,8 @@ two modern implementations built on the original art:
 **Play in a browser:** https://kevinelong.github.io/alien-alley/ - the same
 self-contained file is committed as `index.html` for GitHub Pages.
 
+**Download Windows:** https://github.com/kevinelong/alien-alley-releases/releases/latest
+
 ![Title screen](rust/shots/title.png)
 
 ![Gameplay](rust/shots/play.png)
