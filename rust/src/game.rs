@@ -339,7 +339,7 @@ impl Game {
                     || is_key_pressed(KeyCode::K)
                 {
                     self.start();
-                } else if is_key_pressed(KeyCode::S) {
+                } else if is_key_pressed(KeyCode::H) {
                     self.state = State::Scores;
                 }
             }
@@ -581,7 +581,7 @@ impl Game {
             State::Intro => self.draw_intro(gfx),
             State::Title => {
                 draw_texture(&gfx.title, 0.0, 0.0, WHITE);
-                self.panel_lines_pad(gfx, &["SPACE: PLAY    S: SCORES"], INTRO_COLOR, 176.0, 3.0);
+                self.panel_lines_pad(gfx, &["Space: To Play    H: For High Scores"], INTRO_COLOR, 176.0, 3.0);
             }
             State::Play => {
                 self.draw_starfield(gfx);

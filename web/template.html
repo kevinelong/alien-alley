@@ -122,7 +122,7 @@
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move ·
       <kbd>Space</kbd> / <kbd>Ctrl</kbd> fire · <kbd>Space</kbd> start ·
       <kbd>R</kbd> restart · <kbd>Esc</kbd> title ·
-      <kbd>G</kbd> LCD grid · <kbd>H</kbd> RGB/mono · <kbd>J</kbd> gain · <kbd>L</kbd> device/CSS
+      <kbd>G</kbd> LCD grid · <kbd>U</kbd> RGB/mono · <kbd>J</kbd> gain · <kbd>L</kbd> device/CSS
       <span id="lcdstatus" class="small"></span>
     </p>
   </div>
@@ -378,7 +378,7 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
   <section class="card">
     <h2>9. Screen-door / LCD grid</h2>
     <p>
-      Press <kbd>G</kbd> to overlay an LCD-style pixel grid; <kbd>H</kbd> swaps
+      Press <kbd>G</kbd> to overlay an LCD-style pixel grid; <kbd>U</kbd> swaps
       between RGB subpixels and a monochrome black matrix; <kbd>J</kbd> toggles
       the brightness compensation; <kbd>L</kbd> switches between device-pixel
       and CSS-pixel geometry. The pattern is built once per integer scale
@@ -697,7 +697,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
-  if (game.state !== 'entry' && e.code === 'KeyH') {
+  if (game.state !== 'entry' && e.code === 'KeyU') {
     toggleLcdSubpixel();
     e.preventDefault();
     return;
@@ -728,7 +728,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (game.state === 'title') {
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyK') { startGame(); e.preventDefault(); return; }
-    if (e.code === 'KeyS') { game.state = 'scores'; playMusic('end'); e.preventDefault(); return; }
+    if (e.code === 'KeyH') { game.state = 'scores'; playMusic('end'); e.preventDefault(); return; }
     return;
   }
   if (game.state === 'scores') {
@@ -1239,7 +1239,7 @@ function draw() {
     }
   } else if (game.state === 'title') {
     ctx.drawImage(IMG.title, 0, 0);
-    panelLines(['SPACE: PLAY    S: SCORES'], '#ffd327', 176, 3);
+    panelLines(['Space: To Play    H: For High Scores'], '#ffd327', 176, 3);
   } else if (game.state === 'scores' || game.state === 'entry') {
     drawHighScores(game.state === 'entry');
   } else {

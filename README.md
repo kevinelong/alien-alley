@@ -296,7 +296,7 @@ Measured at 1280×800 (4×): Rust debug uncapped 2,803.8 fps off vs 2,797.4 fps 
 (0.2%); HTML grid overlay 60.3 fps on play and child screens,
 the same as grid off - brightness is applied in a 320×200 canvas pass (`J`
 toggles it). `G` toggles the grid,
-`H` switches RGB/monochrome in HTML, `[`/`]` tune the Rust gap.
+`U` switches RGB/monochrome in HTML, `[`/`]` tune the Rust gap.
 
 The repository also keeps eight treatments for side-by-side comparison at 1:1 device
 pixels, including linear-gain clipping, tone-mapped gain, mono/RGB and the soft
@@ -335,7 +335,8 @@ credits attached when redistributing.
 
 ## Version
 
-`0.5.6` — grid startup targets 1284×804 so a 150% DPI 1280×800 request
+`0.5.7` — title prompt in title case: `Space: To Play    H: For High Scores`;
+the HTML RGB/mono grid toggle moves from `H` to `U`. `0.5.6` — grid startup targets 1284×804 so a 150% DPI 1280×800 request
 still yields a 4× pitch instead of falling to 3×. `0.5.5` — child-screen text uses the PCX intent: a **+2/+2 black floating
 shadow** (fit: 91% precision, 100% recall of black pixels) and a vertical gold
 gradient (252,140,0 edge -> 252,252,0 centre -> 252,180,0 lower edge), with
