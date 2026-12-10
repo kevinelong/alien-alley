@@ -21,7 +21,7 @@
 //! a 320x200 render target and scaled through a shader with integer pitch
 //! geometry — `k = s - gutter` content pixels, square, plus a whole-pixel black
 //! gutter. RGB needs `k >= 3`, so s >= 4; `--grid` alone defaults the window to
-//! 1280x800 (3 px content + 1 px gutter). `G` toggles it live; `[` / `]` change
+//! by default at any window size. `G` toggles it live; `[` / `]` change
 //! the gutter. `--grid-mode hard|soft`, `--grid-gap`, `--grid-gain` and
 //! `--no-subpixel` set the initial treatment.
 //!
@@ -68,7 +68,7 @@ fn parse_opts() -> Opts {
         state: State::Title,
         audio: true,
         seed: 0x5eed_1994,
-        grid: false,
+        grid: true,
         grid_mode: Mode::Hard,
         grid_gap: 1.0,
         grid_gain: None,
@@ -113,6 +113,10 @@ fn parse_opts() -> Opts {
             }
             "--grid" => {
                 o.grid = true;
+                i += 1;
+            }
+            "--no-grid" => {
+                o.grid = false;
                 i += 1;
             }
             "--grid-gap" if i + 1 < args.len() => {
@@ -211,10 +215,10 @@ fn window_conf() -> Conf {
     let args: Vec<String> = env::args().collect();
     // The RGB grid needs s >= 4 (3 content px + 1 gutter). Default to 4x when
     // the grid is requested and no explicit window was given.
-    let want_grid = args.iter().any(|a| a == "--grid");
+    let no_grid = args.iter().any(|a| a == "--no-grid");
     let has_window = args.iter().any(|a| a == "--window");
-    let mut width = if want_grid && !has_window { 1284 } else { 960 };
-    let mut height = if want_grid && !has_window { 804 } else { 600 };
+    let mut width = if !no_grid && !has_window { 1284 } else { 960 };
+    let mut height = if !no_grid && !has_window { 804 } else { 600 };
     if let Some(pos) = args.iter().position(|a| a == "--window") {
         if let Some(v) = args.get(pos + 1) {
             if let Some((w, h)) = v.split_once('x') {
@@ -281,15 +285,6 @@ async fn main() {
     // Never present the grid below an RGB-capable pitch: at 3x the content is
     // only 2x2 with a 1px gutter, which reads as a coarse dot matrix. Grow the
     // window once at startup so the 3x content keeps 1px gutters (4x pitch).
-    if grid.enabled {
-        let (w, h) = macroquad::miniquad::window::screen_size();
-        let s = (w / W).min(h / H).floor();
-        if s < 4.0 && s >= 1.0 {
-            let dpi = macroquad::miniquad::window::dpi_scale();
-            request_new_screen_size(1284.0 / dpi, 804.0 / dpi);
-        }
-    }
-
     let bench_start = get_time();
     let mut frame: u64 = 0;
     loop {
@@ -304,17 +299,6 @@ async fn main() {
         if !typing && is_key_pressed(KeyCode::G) {
             grid.enabled = !grid.enabled;
             eprintln!("grid: {}", if grid.enabled { "on" } else { "off" });
-            if grid.enabled {
-                // Below 4x physical there is no room for 3 content + 1 gutter;
-                // grow the window to the smallest RGB-capable pitch instead of
-                // showing a coarse 2x matrix. Window size is in logical points.
-                let (w, h) = macroquad::miniquad::window::screen_size();
-                let scale = (w / W).min(h / H).floor();
-                if scale < 4.0 {
-                    let dpi = macroquad::miniquad::window::dpi_scale();
-                    request_new_screen_size(1284.0 / dpi, 804.0 / dpi);
-                }
-            }
         }
         if !typing && is_key_pressed(KeyCode::LeftBracket) {
             match grid.mode {

@@ -1,6 +1,6 @@
 [package]
 name = "alien-alley"
-version = "0.5.10"
+version = "0.6.0"
 edition = "2021"
 description = "Alien Alley (1994) reimagined in Rust, using the original PCX art"
 license = "MIT"

@@ -378,7 +378,7 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
   <section class="card">
     <h2>9. Screen-door / LCD grid</h2>
     <p>
-      Press <kbd>G</kbd> to overlay an LCD-style pixel grid; <kbd>U</kbd> swaps
+      The LCD-style pixel grid is on by default; press <kbd>G</kbd> to remove it; <kbd>U</kbd> swaps
       between RGB subpixels and a monochrome black matrix; <kbd>J</kbd> toggles
       the brightness compensation; <kbd>L</kbd> switches between device-pixel
       and CSS-pixel geometry. The pattern is built once per integer scale
@@ -1289,7 +1289,7 @@ function draw() {
    ==========================================================================*/
 const screenEl = document.getElementById('screen');
 const lcdCanvas = document.getElementById('lcd');
-const lcd = { on: false, subpixel: true, gainOn: true, device: true, scale: 1 };
+const lcd = { on: true, subpixel: true, gainOn: true, device: true, scale: 1 };
 
 function buildLcd() {
   const s = lcd.scale;
@@ -1430,6 +1430,7 @@ function frame(now) {
 
 seedMap();
 fitCanvas();
+setLcd(true);
 loadImages().then(() => {
   requestAnimationFrame(frame);
 }).catch((err) => {

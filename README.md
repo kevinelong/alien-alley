@@ -295,7 +295,7 @@ an odd 1281×800 window.
 Measured at 1280×800 (4×): Rust debug uncapped 2,803.8 fps off vs 2,797.4 fps on
 (0.2%); HTML grid overlay 60.3 fps on play and child screens,
 the same as grid off - brightness is applied in a 320×200 canvas pass (`J`
-toggles it). `G` toggles the grid,
+toggles it). `G` toggles the grid (on by default; `--no-grid` starts without it),
 `U` switches RGB/monochrome in HTML, `[`/`]` tune the Rust gap.
 
 The repository also keeps eight treatments for side-by-side comparison at 1:1 device
@@ -335,7 +335,9 @@ credits attached when redistributing.
 
 ## Version
 
-`0.5.10` — `--shields 1..5` test override, for proving hits with fewer shields.
+`0.6.0` — the screen-door grid is on by default at every window size; low
+resolutions use the mono 2+1/1+1 pitch instead of being auto-resized. Use
+`--no-grid` to start without it. `0.5.10` — `--shields 1..5` test override, for proving hits with fewer shields.
 `0.5.9` — alien bolts now hit the full 32×31 hero extents; the old 9px
 half-width let the ±10/11 px bolts pass through the wings. `0.5.8` — high-score prompt is title case: `Press Any Key`.
 `0.5.7` — title prompt in title case: `Space: To Play    H: For High Scores`;
