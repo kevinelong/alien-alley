@@ -335,6 +335,7 @@ credits attached when redistributing.
 
 ## Version
 
+`0.5.8` — high-score prompt is title case: `Press Any Key`.
 `0.5.7` — title prompt in title case: `Space: To Play    H: For High Scores`;
 the HTML RGB/mono grid toggle moves from `H` to `U`. `0.5.6` — grid startup targets 1284×804 so a 150% DPI 1280×800 request
 still yields a 4× pitch instead of falling to 3×. `0.5.5` — child-screen text uses the PCX intent: a **+2/+2 black floating

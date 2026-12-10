@@ -803,7 +803,7 @@ impl Game {
         if entry {
             self.panel_lines_pad(gfx, &["TYPE NAME - ENTER TO SAVE"], ENTRY_COLOR, 168.0, 6.0);
         } else {
-            self.panel_lines_pad(gfx, &["PRESS ANY KEY"], HS_COLOR, 168.0, 6.0);
+            self.panel_lines_pad(gfx, &["Press Any Key"], HS_COLOR, 168.0, 6.0);
         }
     }
 
