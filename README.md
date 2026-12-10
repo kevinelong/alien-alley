@@ -335,7 +335,8 @@ credits attached when redistributing.
 
 ## Version
 
-`0.5.5` — child-screen text uses the PCX intent: a **+2/+2 black floating
+`0.5.6` — grid startup targets 1284×804 so a 150% DPI 1280×800 request
+still yields a 4× pitch instead of falling to 3×. `0.5.5` — child-screen text uses the PCX intent: a **+2/+2 black floating
 shadow** (fit: 91% precision, 100% recall of black pixels) and a vertical gold
 gradient (252,140,0 edge -> 252,252,0 centre -> 252,180,0 lower edge), with
 one extra horizontal pixel to match the title font's 2px stems. `0.5.4` — red fill is a random 1:1 field sampled from the exact blank-patch

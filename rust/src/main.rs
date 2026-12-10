@@ -207,8 +207,8 @@ fn window_conf() -> Conf {
     // the grid is requested and no explicit window was given.
     let want_grid = args.iter().any(|a| a == "--grid");
     let has_window = args.iter().any(|a| a == "--window");
-    let mut width = if want_grid && !has_window { 1280 } else { 960 };
-    let mut height = if want_grid && !has_window { 800 } else { 600 };
+    let mut width = if want_grid && !has_window { 1284 } else { 960 };
+    let mut height = if want_grid && !has_window { 804 } else { 600 };
     if let Some(pos) = args.iter().position(|a| a == "--window") {
         if let Some(v) = args.get(pos + 1) {
             if let Some((w, h)) = v.split_once('x') {
@@ -279,7 +279,7 @@ async fn main() {
         let s = (w / W).min(h / H).floor();
         if s < 4.0 && s >= 1.0 {
             let dpi = macroquad::miniquad::window::dpi_scale();
-            request_new_screen_size(1280.0 / dpi, 800.0 / dpi);
+            request_new_screen_size(1284.0 / dpi, 804.0 / dpi);
         }
     }
 
@@ -305,7 +305,7 @@ async fn main() {
                 let scale = (w / W).min(h / H).floor();
                 if scale < 4.0 {
                     let dpi = macroquad::miniquad::window::dpi_scale();
-                    request_new_screen_size(1280.0 / dpi, 800.0 / dpi);
+                    request_new_screen_size(1284.0 / dpi, 804.0 / dpi);
                 }
             }
         }
