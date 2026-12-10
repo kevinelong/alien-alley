@@ -335,7 +335,7 @@ credits attached when redistributing.
 
 ## Version
 
-`0.6.0` — the screen-door grid is on by default at every window size; low
+`0.6.1` — HTML gun-blink rate aligned with Rust/1994 (1/7 s). `0.6.0` — the screen-door grid is on by default at every window size; low
 resolutions use the mono 2+1/1+1 pitch instead of being auto-resized. Use
 `--no-grid` to start without it. `0.5.10` — `--shields 1..5` test override, for proving hits with fewer shields.
 `0.5.9` — alien bolts now hit the full 32×31 hero extents; the old 9px
