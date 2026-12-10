@@ -206,8 +206,8 @@ starfield 70 px/s, 1.7 s alien fire lockout, 5 shields, 10 points per alien.
 
 Deliberate differences from 1994, stated once and applied in both targets:
 
-* Collision is radius-based instead of bitmap-mask based. At 32×31 sprites the
-  hit feel is the same and the cost is lower on phones.
+* Collision uses sprite half-extents (32×31) instead of bitmap masks. The
+  cost is lower on phones and bolts touching the wings register.
 * Shields use the 1994 five-segment rule. The 2026 port rebalanced to 80 units
   with 5 damage per hit; that was not adopted.
 * High scores are session-only; the original wrote `AAHSCORE.DAT`. Adding

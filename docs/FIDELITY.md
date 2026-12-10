@@ -77,8 +77,8 @@ Sources for the fixed values:
   frames, affecting every sprite gun at once. The ports ship two pre-rendered
   frames; the visual result is the same except that hidden gun pixels are
   transparent instead of black (invisible over the black starfield).
-* **Collision.** Radius tests replace per-pixel bitmap masks; at 32x31 sprites
-  the hit feel matches and the cost is lower on phones.
+* **Collision.** Sprite half-extents replace per-pixel bitmap masks; the cost
+  is lower on phones and bolts touching the wings register.
 * **Shields model.** Five segments, one lost per hit, following the 1994 rule.
   The modern port's 80-point/5-damage rebalance was not adopted.
 * **Random content.** Star placement, planet placement, alien spawn positions,
