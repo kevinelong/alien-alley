@@ -23,7 +23,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "web/template.html"
 OUT = ROOT / "alien-alley.html"
-VERSION = "0.6.1"
+VERSION = "0.7.0"
 
 GFX = ROOT / "assets/gfx/qb64"
 AUDIO = ROOT / "assets/audio"
@@ -129,7 +129,10 @@ def main() -> int:
     tmp.write_text(html, encoding="utf-8", newline="\n")
     tmp.replace(OUT)
 
-    print(f"wrote {OUT.relative_to(ROOT)} ({size / (1024 * 1024):.2f} MB)")
+    # GitHub Pages entry point: the same self-contained file at the root.
+    index = ROOT / "index.html"
+    index.write_bytes(OUT.read_bytes())
+    print(f"wrote {OUT.relative_to(ROOT)} and {index.relative_to(ROOT)} ({size / (1024 * 1024):.2f} MB)")
     print(stats)
     return 0
 
