@@ -80,7 +80,10 @@ Captures: `rust/shots/screens/` and `fidelity/grid/html-*.png`.
 * Panels match the title art's sampled chrome: a 236 grey outer rim all
   around; middle ring top 184, left 200, bottom/right 184; inner bevel top/left
   168 and bottom/right 132 (light from the top-left); 1px chamfered corners;
-  filled corners at the original ~3px radius with sampled dark dither accents,
+  floating text with a +2/+2 black shadow (fitted to the PCX: 91% precision,
+  100% recall of its black pixels) and a sampled vertical gold gradient
+  (252,140,0 edge -> 252,252,0 centre -> 252,180,0 lower edge), no all-around
+  outline, filled corners at the original ~3px radius with sampled dark dither accents,
   a hard black +2/+3 rounded drop
   shadow (no blur), the exact 50x20 blank red patch from the title PCX at
   (93,135) sampled randomly 1:1 into a 320x160 field (no tile seams), and balanced interior padding

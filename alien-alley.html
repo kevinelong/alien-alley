@@ -109,7 +109,7 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.5.4 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v0.5.5 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
 </header>
 
 <main>
@@ -1091,60 +1091,65 @@ function drawHud() {
 }
 
 const glyphCache = new Map();
-function glyphSprite(ch, color) {
+const GOLD_ROWS = [
+  [252,140,0],[252,196,0],[252,220,0],[252,252,0],
+  [252,252,0],[252,220,0],[252,180,0],[252,140,0],
+];
+function glyphSprite(ch) {
   const code = ch.charCodeAt(0);
   if (code > 127) return null;
-  const key = code + color;
-  if (glyphCache.has(key)) return glyphCache.get(key);
+  if (glyphCache.has(code)) return glyphCache.get(code);
   const c = document.createElement('canvas');
   c.width = 10;
   c.height = 10;
   const g = c.getContext('2d');
+  // +2/+2 black copy of the glyph mask: the PCX text's floating shadow.
   g.fillStyle = '#000';
   for (let row = 0; row < 8; row++) {
     const bits = FONT8[code * 8 + row];
     for (let col = 0; col < 8; col++) {
-      if (!(bits & (1 << col))) continue;
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++)
-          g.fillRect(col + 1 + dx, row + 1 + dy, 1, 1);
+      if (bits & (1 << col)) g.fillRect(col + 2, row + 2, 1, 1);
     }
   }
-  g.fillStyle = color;
+  // Gold vertical fill, emboldened one pixel horizontally like the title art.
   for (let row = 0; row < 8; row++) {
     const bits = FONT8[code * 8 + row];
+    const [r, gg, b] = GOLD_ROWS[row];
+    g.fillStyle = `rgb(${r},${gg},${b})`;
     for (let col = 0; col < 8; col++) {
-      if (bits & (1 << col)) g.fillRect(col + 1, row + 1, 1, 1);
+      if (bits & (1 << col)) {
+        g.fillRect(col, row, 1, 1);
+        g.fillRect(col + 1, row, 1, 1);
+      }
     }
   }
-  glyphCache.set(key, c);
+  glyphCache.set(code, c);
   return c;
 }
 
 function glyph8(ch, x, y, color) {
-  const spr = glyphSprite(ch, color);
-  if (spr) ctx.drawImage(spr, x - 1, y - 1);
+  const spr = glyphSprite(ch);
+  if (spr) ctx.drawImage(spr, x, y);
 }
 
 const textCache = new Map();
 function textSprite(text, color) {
-  const key = color + '\0' + text;
-  if (textCache.has(key)) return textCache.get(key);
+  if (textCache.has(text)) return textCache.get(text);
   const c = document.createElement('canvas');
-  c.width = text.length * 8 + 2;
+  c.width = text.length * 8 + 3;
   c.height = 10;
   const g = c.getContext('2d');
   for (let i = 0; i < text.length; i++) {
-    const spr = glyphSprite(text[i], color);
+    const spr = glyphSprite(text[i]);
     if (spr) g.drawImage(spr, i * 8, 0);
   }
-  textCache.set(key, c);
+  textCache.set(text, c);
   return c;
 }
 
 function text8(text, x, y, color) {
   const spr = textSprite(text, color);
-  ctx.drawImage(spr, x - 1, y - 1);
+  ctx.drawImage(spr, x, y);
 }
 
 function text8Center(text, y, color) {
@@ -1323,12 +1328,12 @@ function draw() {
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
-  // window corner. 0.5.4 is replaced at build time.
+  // window corner. 0.5.5 is replaced at build time.
   ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'rgba(200,200,210,.8)';
-  ctx.fillText('v0.5.4', W - 2, H - 1);
+  ctx.fillText('v0.5.5', W - 2, H - 1);
 
   // Brightness compensation on the 320x200 canvas. A full-screen CSS filter
   // costs 10-15 fps in compositing; this pass is 51k pixels.

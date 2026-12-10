@@ -594,41 +594,53 @@ impl Game {
     }
 
     /// One hard 8x8 glyph from the bitmap atlas; no anti-aliasing.
-    fn glyph(&self, gfx: &Gfx, ch: char, x: f32, y: f32, color: Color) {
+    fn glyph(&self, gfx: &Gfx, ch: char, x: f32, y: f32, _color: Color) {
         let code = ch as usize;
         if code >= 128 {
             return;
         }
         let gx = ((code % 16) * 8) as f32;
         let gy = ((code / 16) * 8) as f32;
-        let draw = |dx: f32, dy: f32, col: Color| {
-            draw_texture_ex(
-                &gfx.font,
-                x + dx,
-                y + dy,
-                col,
-                DrawTextureParams {
-                    dest_size: Some(vec2(8.0, 8.0)),
-                    source: Some(Rect::new(gx, gy, 8.0, 8.0)),
-                    ..Default::default()
-                },
-            );
-        };
-        // 1px black outline, like the title art's lettering.
-        let black = Color::new(0.0, 0.0, 0.0, 1.0);
-        for (dx, dy) in [
-            (-1.0, 0.0),
-            (1.0, 0.0),
-            (0.0, -1.0),
-            (0.0, 1.0),
-            (-1.0, -1.0),
-            (1.0, -1.0),
-            (-1.0, 1.0),
-            (1.0, 1.0),
-        ] {
-            draw(dx, dy, black);
+        // Original intent: a +2/+2 black copy of the glyph, then the gold
+        // vertical gradient on top. No all-around outline.
+        draw_texture_ex(
+            &gfx.font,
+            x + 2.0,
+            y + 2.0,
+            Color::new(0.0, 0.0, 0.0, 1.0),
+            DrawTextureParams {
+                dest_size: Some(vec2(8.0, 8.0)),
+                source: Some(Rect::new(gx, gy, 8.0, 8.0)),
+                ..Default::default()
+            },
+        );
+        // Rows sampled from the title lettering: orange edge, bright gold
+        // centre, orange lower edge.
+        let gold = [
+            (252, 140, 0),
+            (252, 196, 0),
+            (252, 220, 0),
+            (252, 252, 0),
+            (252, 252, 0),
+            (252, 220, 0),
+            (252, 180, 0),
+            (252, 140, 0),
+        ];
+        for (row, (r, g, b)) in gold.iter().enumerate() {
+            for dx in [0.0, 1.0] {
+                draw_texture_ex(
+                    &gfx.font,
+                    x + dx,
+                    y + row as f32,
+                    Color::new(*r as f32 / 255.0, *g as f32 / 255.0, *b as f32 / 255.0, 1.0),
+                    DrawTextureParams {
+                        dest_size: Some(vec2(8.0, 1.0)),
+                        source: Some(Rect::new(gx, gy + row as f32, 8.0, 1.0)),
+                        ..Default::default()
+                    },
+                );
+            }
         }
-        draw(0.0, 0.0, color);
     }
 
     fn text8(&self, gfx: &Gfx, text: &str, x: f32, y: f32, color: Color) {
