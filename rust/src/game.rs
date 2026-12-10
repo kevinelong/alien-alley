@@ -506,7 +506,8 @@ impl Game {
         let mut dead_aliens = Vec::new();
         for (ai, a) in self.aliens.iter().enumerate() {
             for b in &self.hero_bolts {
-                if (a.x - b.x).abs() < 13.0 && (a.y - b.y).abs() < 13.0 {
+                // Hero bolt vs the 32x31 alien bitmap extents.
+                if (a.x - b.x).abs() < 16.0 && (a.y - b.y).abs() < 15.0 {
                     dead_aliens.push(ai);
                     break;
                 }
@@ -521,13 +522,15 @@ impl Game {
             audio.explode();
             // Remove any hero bolt that struck this alien.
             self.hero_bolts
-                .retain(|b| !((a.x - b.x).abs() < 13.0 && (a.y - b.y).abs() < 13.0));
+                .retain(|b| !((a.x - b.x).abs() < 16.0 && (a.y - b.y).abs() < 15.0));
         }
 
         // alien bolts vs hero
         let mut hit = false;
         self.alien_bolts.retain(|b| {
-            let d = (b.x - self.hero_x).abs() < 9.0 && (b.y - self.hero_y).abs() < 12.0;
+            // The hero is 32x31; the old 9px half-width missed the ±10/11
+            // alien bolts even when they crossed the wings.
+            let d = (b.x - self.hero_x).abs() < 16.0 && (b.y - self.hero_y).abs() < 15.0;
             if d {
                 hit = true;
             }

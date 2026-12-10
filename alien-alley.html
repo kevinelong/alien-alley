@@ -109,7 +109,7 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.5.8 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v0.5.9 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
 </header>
 
 <main>
@@ -302,8 +302,8 @@
     <h3>Collision</h3>
     <p>
       The 1994 code used bitmap masks (<code>CollisionTestBitmap</code>) after a rectangle test. This
-      port uses small radius checks, which is the same hit feel at 32×31 sprites and much cheaper on
-      phones. A hit costs one of five shield segments; at zero the hero explodes and a one-second
+      port uses sprite half-extents (32×31) for hit tests, which is cheaper than the original
+      bitmap masks while still covering the wings. A hit costs one of five shield segments; at zero the hero explodes and a one-second
       death delay, then the high-score name entry if the score qualifies (else the
       title). Ten points per alien, as in the original.
     </p>
@@ -955,7 +955,7 @@ function updatePlay(dt) {
   for (let i = 0; i < game.aliens.length; i++) {
     const a = game.aliens[i];
     for (const b of game.heroBolts) {
-      if (Math.abs(a.x - b.x) < 13 && Math.abs(a.y - b.y) < 13) {
+      if (Math.abs(a.x - b.x) < 16 && Math.abs(a.y - b.y) < 15) {
         deadAliens.add(i);
         break;
       }
@@ -965,7 +965,7 @@ function updatePlay(dt) {
     game.heroBolts = game.heroBolts.filter((b) => {
       return ![...deadAliens].some((i) => {
         const a = game.aliens[i];
-        return a && Math.abs(a.x - b.x) < 13 && Math.abs(a.y - b.y) < 13;
+        return a && Math.abs(a.x - b.x) < 16 && Math.abs(a.y - b.y) < 15;
       });
     });
     const kept = [];
@@ -984,7 +984,7 @@ function updatePlay(dt) {
   // Alien bolts vs hero.
   let hit = false;
   game.alienBolts = game.alienBolts.filter((b) => {
-    const close = Math.abs(b.x - game.hero.x) < 9 && Math.abs(b.y - game.hero.y) < 12;
+    const close = Math.abs(b.x - game.hero.x) < 16 && Math.abs(b.y - game.hero.y) < 15;
     if (close) hit = true;
     return !close;
   });
@@ -1328,12 +1328,12 @@ function draw() {
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
-  // window corner. 0.5.8 is replaced at build time.
+  // window corner. 0.5.9 is replaced at build time.
   ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'rgba(200,200,210,.8)';
-  ctx.fillText('v0.5.8', W - 2, H - 1);
+  ctx.fillText('v0.5.9', W - 2, H - 1);
 
   // Brightness compensation on the 320x200 canvas. A full-screen CSS filter
   // costs 10-15 fps in compositing; this pass is 51k pixels.
