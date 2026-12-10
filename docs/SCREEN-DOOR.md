@@ -59,20 +59,19 @@ RGB subpixels need at least three content pixels per axis, so **RGB requires
 | 1920×1200 | 6 | 5 | RGB | 1600×1000 |
 | 2240×1400 | 7 | 6 | RGB | 1920×1200 |
 
-This is the resolution adjustment: at 1280×800 the three content pixels per
-axis are the same 3× content a 960×600 no-grid window would show, with the
-one-pixel gutters added around it. Nothing is resampled or shrunk; the window
-grows to hold the matrix.
-
-When `--grid` is passed without `--window`, Rust defaults to 1280×800 (4×), the
-smallest RGB-capable pitch. The HTML page computes the same values from its
-integer CSS scale and reports the pitch under the canvas.
+At 1280×800 the three content pixels per axis are the same 3× content a
+960×600 no-grid window would show, with the one-pixel gutters around it.
+Nothing is resampled or shrunk. The grid is on by default and no longer resizes
+the window: a 960×600 window stays there at 3× with mono 2+1 cells. Without an
+explicit `--window`, Rust defaults to 1284×804 (4×); `--no-grid` starts
+without the pass. The HTML page computes the same values from its integer
+device/CSS scale and reports the pitch under the canvas.
 
 Luminance: removing the gutters leaves `k²/s²` of the emitting area (56% at
 s=4). Rust compensates with `(s/k)²` applied through a tone curve
 `c·g / (1 + c·(g−1))`, which leaves white at white and cannot clip. The HTML
-compositor can only apply a linear CSS `brightness()`, so its gain is capped at
-1.55 and `J` toggles the compensation.
+build applies linear brightness in a 320×200 canvas pass, so its gain is capped
+at 1.55 and `J` toggles the compensation.
 
 ## Why the first Rust build looked wrong
 
@@ -93,8 +92,9 @@ version looked fine:
    `gl_FragCoord` arithmetic and baked origin/height: a cell index is computed
    with integer division, never from a float fraction.
 3. **Grid below 4x.** Pressing `G` at 960x600 gives `s=3`, `k=2`: a coarse
-   2x2 dot matrix. Enabling the grid now grows the window once to a 4x pitch
-   (physical 1280x800) instead of showing that.
+   2x2 dot matrix with a 1px gutter. Early builds auto-grew the window to 4x;
+   since 0.6.0 the grid stays on at the requested size (mono at 2x/3x) rather
+   than resizing the window.
 
 ## Verification on the actual framebuffer
 
@@ -108,7 +108,7 @@ phases). A skipped or fractional line shows up as a mismatch.
 | 1281×800 (odd margin) | 1281×800 | 4 | 3 | **0 / 6,400** |
 | 1600×1000 | 1600×1000 | 5 | 4 | **0 / 10,000** |
 | 1920×1200 | 1920×1200 | 6 | 5 | **0 / 14,400** |
-| 960×600 with `--grid` | auto-resized to 1280×800 | 4 | 3 | **0 / 6,400** |
+| 960×600 | 960×600 | 3 | 2 | **0 / 3,600** |
 
 The 5x capture `rust/shots/grid/on-5x.png` shows runs of exactly **4 content
 pixels + 1 gutter**, 80 runs across the bar, with no exceptions.
@@ -190,33 +190,34 @@ The browser version builds the same `k=3, g=1` tile and reports
 | Rust debug, uncapped | hard RGB, tone gain | 601 frames | 0.215 s → **2,797.4 fps** (0.2% cost) |
 | HTML/Chrome 158 | grid off | 2 s rAF | **60.5 fps** |
 | HTML/Chrome 158 | grid on, gain off (`J`) | 2 s rAF | **60.1 fps** |
-| HTML/Chrome 158 | grid on, gain on | 2 s rAF | **58.0 fps** |
+| HTML/Chrome 158 | grid on, gain on, canvas pass | 2 s rAF | **60.3-60.8 fps** |
 
 The grid itself costs no measurable frames in HTML: the overlay is one static
-composited layer. The ~2.5 fps difference with gain on is the CSS brightness
-filter pass; `J` disables it. Rust's tone mapping is inside the same shader
-pass, so there is no extra frame, only the shader fill cost.
+composited layer. Gain now runs as a 320×200 canvas pass, so it is also within
+noise of grid-off (60.3-60.8 fps); an earlier full-screen CSS filter cost
+~2.5 fps and was removed. Rust's tone mapping is inside the same shader pass.
 
 ## Controls and flags
 
 Rust:
 
 ```text
---grid                    start enabled (defaults to 1280×800 if no --window)
+--grid                    accepted (grid is on by default)
+--no-grid                 start with the grid off
 --grid-mode hard|soft     hard = integer gutter (default), soft = virtual mask
 --grid-gap N              hard: whole pixels 1..3; soft: 0.01..0.45 virtual px
 --grid-gain N             override the automatic gain
 --no-subpixel             monochrome matrix
 --window WxH              choose an integer pitch (see table)
 
-G toggle · [ ] gap · keys rebuild the shader
+G toggle · [ ] gap · keys rebuild the shader; default window with no --window is 1284×804
 ```
 
 HTML:
 
 ```text
-G  grid on/off
-H  RGB / mono
+G  grid on/off (on by default)
+U  RGB / mono
 J  brightness compensation on/off
 ```
 

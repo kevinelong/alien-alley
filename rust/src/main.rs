@@ -12,17 +12,17 @@
 //! square block rather than a blurred rectangle.
 //!
 //! ## Command-line flags
-//! `--frames N`, `--shot PATH`, `--state title|play|over`, `--no-audio`,
+//! `--frames N`, `--shot PATH`, `--state intro|title|play|scores|entry`, `--no-audio`,
 //! `--seed N`, `--window WxH`. They exist so the build can be smoke-tested and
 //! screenshotted without a human at the keyboard.
 //!
 //! ## Screen-door grid
-//! `--grid` enables a post-processing pass (`grid.rs`): the game is drawn into
-//! a 320x200 render target and scaled through a shader with integer pitch
-//! geometry — `k = s - gutter` content pixels, square, plus a whole-pixel black
-//! gutter. RGB needs `k >= 3`, so s >= 4; `--grid` alone defaults the window to
-//! by default at any window size. `G` toggles it live; `[` / `]` change
-//! the gutter. `--grid-mode hard|soft`, `--grid-gap`, `--grid-gain` and
+//! A post-processing pass (`grid.rs`) draws the game into a 320x200 render
+//! target and scales it through a shader with integer pitch geometry —
+//! `k = s - gutter` content pixels, square, plus a whole-pixel black gutter.
+//! RGB needs `k >= 3`, so s >= 4. The grid is on by default at any window size
+//! and low pitches use mono; `--no-grid` disables it. `G` toggles it live;
+//! `[` / `]` change the gutter. `--grid-mode hard|soft`, `--grid-gap`, `--grid-gain` and
 //! `--no-subpixel` set the initial treatment.
 //!
 //! ## Portability

@@ -424,9 +424,9 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
       320×200 canvas pass, not a full-screen CSS filter. <kbd>J</kbd> still
       toggles it. Rust applies
       gain with a tone curve inside the shader (≈2,804 → 2,797 fps uncapped,
-      debug); the browser can only use linear CSS brightness, capped at 1.55.
-      The crisp overlay text is drawn outside the game image and is deliberately
-      not gridded.
+      debug); the browser can only use linear brightness, capped at 1.55.
+      All child-screen text is drawn into the 320×200 canvas before the grid,
+      so prompts, credits and scores receive the same screen-door treatment.
     </p>
   </section>
 

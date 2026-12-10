@@ -4,7 +4,7 @@ The desktop HTML already had an integer **CSS** grid. The Rust fixes showed the
 weak point: CSS pixels are not device pixels. v0.3.0 adds a **device**
 mode and toggles between them with `L`, then measures both at fractional DPR.
 
-Default: device mode.
+Default: grid on, device mode.
 
 ## The two geometries
 
@@ -72,14 +72,14 @@ Not fixed by this mode:
   would need the grid drawn into the game canvas;
 * CSS `brightness()` is still linear (capped at 1.55) whereas Rust uses a tone
   curve; `J` toggles it;
-* the overlay costs one composited layer (measured no loss at 60 fps:
-  60.5 with grid, 58.0 with the brightness filter).
+* the overlay costs one composited layer; gain is a 320×200 canvas pass, and
+  measured HTML child/play frames stay at 60.3-60.8 fps with it on.
 
 ## Controls and check
 
 ```text
-G  grid on/off
-H  RGB / mono
+G  grid on/off (on by default)
+U  RGB / mono
 J  brightness compensation
 L  device mode / CSS mode (status line shows pitch, content, gutter, dpr)
 ```

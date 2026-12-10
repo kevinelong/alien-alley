@@ -82,7 +82,7 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.5.0
+rust/                     Cargo package, version 0.7.0
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
@@ -292,8 +292,9 @@ Comparison and measurements: `docs/HTML-DEVICE-GRID.md`. Full-resolution viewer:
 
 Rust renders into the physical framebuffer (`high_dpi`), maps one world unit to
 one device pixel, and computes the grid from integer `gl_FragCoord` values —
-not `fract(uv)` — so gutters cannot round away at any scale. Enabling the grid
-below 4× grows the window once. `--grid-check` verifies the captured framebuffer:
+not `fract(uv)` — so gutters cannot round away at any scale. The grid is on by
+default and stays on at lower resolutions (3× uses 2 content + 1 gutter, 2×
+uses 1 + 1) instead of resizing the window. `--grid-check` verifies the captured framebuffer:
 0 mismatches at 1280×800 (6,400 px), 1600×1000 (10,000), 1920×1200 (14,400) and
 an odd 1281×800 window.
 
@@ -314,7 +315,7 @@ The 1994 flow is restored, not just the shooter:
 
 - two **intro credit pages** (Coriolis Group Books Presents; A Dave Roberts
   Production), skippable,
-- **title** with `S` for scores,
+- **title** with `H` for scores,
 - **high-score table** (10 entries, 20-char names, default presidents),
 - **name entry** when a score beats tenth place, with backspace and Enter,
 - death returns to name entry/title as the original did; the invented
@@ -322,8 +323,9 @@ The 1994 flow is restored, not just the shooter:
 
 Tables persist to `AAHSCORE.DAT` next to the Rust executable (original
 `%-20s %d` format) and to `localStorage` in HTML. All of these screens are drawn
-inside the 320×200 target with a hard 8×8 bitmap font, so the screen-door grid
-cuts solid pixels exactly as it does in the title art.
+inside the 320×200 target with an OCR-A-style 8×8 bitmap font, the sampled
+gold gradient and a +2/+2 black floating shadow, so the screen-door grid cuts
+solid pixels exactly as it does in the title art.
 
 ![Child screens: Rust and HTML](docs/images/child-screens.png)
 
@@ -346,8 +348,8 @@ resolutions use the mono 2+1/1+1 pitch instead of being auto-resized. Use
 `0.5.9` — alien bolts now hit the full 32×31 hero extents; the old 9px
 half-width let the ±10/11 px bolts pass through the wings. `0.5.8` — high-score prompt is title case: `Press Any Key`.
 `0.5.7` — title prompt in title case: `Space: To Play    H: For High Scores`;
-the HTML RGB/mono grid toggle moves from `H` to `U`. `0.5.6` — grid startup targets 1284×804 so a 150% DPI 1280×800 request
-still yields a 4× pitch instead of falling to 3×. `0.5.5` — child-screen text uses the PCX intent: a **+2/+2 black floating
+the HTML RGB/mono grid toggle moves from `H` to `U`. `0.5.6` — grid startup targeted 1284×804 at 150% DPI (superseded by 0.6.0,
+which no longer resizes for low pitches). `0.5.5` — child-screen text uses the PCX intent: a **+2/+2 black floating
 shadow** (fit: 91% precision, 100% recall of black pixels) and a vertical gold
 gradient (252,140,0 edge -> 252,252,0 centre -> 252,180,0 lower edge), with
 one extra horizontal pixel to match the title font's 2px stems. `0.5.4` — red fill is a random 1:1 field sampled from the exact blank-patch
