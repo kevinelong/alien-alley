@@ -23,7 +23,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "web/template.html"
 OUT = ROOT / "alien-alley.html"
-VERSION = "0.5.9"
+VERSION = "0.5.10"
 
 GFX = ROOT / "assets/gfx/qb64"
 AUDIO = ROOT / "assets/audio"

@@ -58,6 +58,7 @@ struct Opts {
     subpixel: bool,
     novsync: bool,
     grid_check: bool,
+    shields: i32,
 }
 
 fn parse_opts() -> Opts {
@@ -73,6 +74,7 @@ fn parse_opts() -> Opts {
         grid_gain: None,
         subpixel: true,
         novsync: false,
+        shields: 5,
         grid_check: false,
     };
     let args: Vec<String> = env::args().skip(1).collect();
@@ -95,6 +97,10 @@ fn parse_opts() -> Opts {
                     "entry" => State::Entry,
                     _ => State::Title,
                 };
+                i += 2;
+            }
+            "--shields" if i + 1 < args.len() => {
+                o.shields = args[i + 1].parse().unwrap_or(5);
                 i += 2;
             }
             "--no-audio" => {
@@ -262,6 +268,7 @@ async fn main() {
         State::Entry => game.demo_entry(),
         State::Intro => {}
     }
+    game.set_shields(opts.shields);
     let (fb_w, fb_h) = macroquad::miniquad::window::screen_size();
     let dpi = macroquad::miniquad::window::dpi_scale();
     eprintln!(

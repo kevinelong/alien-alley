@@ -335,6 +335,7 @@ credits attached when redistributing.
 
 ## Version
 
+`0.5.10` — `--shields 1..5` test override, for proving hits with fewer shields.
 `0.5.9` — alien bolts now hit the full 32×31 hero extents; the old 9px
 half-width let the ±10/11 px bolts pass through the wings. `0.5.8` — high-score prompt is title case: `Press Any Key`.
 `0.5.7` — title prompt in title case: `Space: To Play    H: For High Scores`;

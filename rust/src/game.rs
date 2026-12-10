@@ -293,6 +293,11 @@ impl Game {
         self.state = State::Entry;
     }
 
+    /// Demo/testing override; default is five.
+    pub(crate) fn set_shields(&mut self, n: i32) {
+        self.shields = n.clamp(1, 5);
+    }
+
     pub(crate) fn start(&mut self) {
         self.hero_x = W / 2.0;
         self.hero_y = 85.0;
