@@ -114,6 +114,8 @@ def main() -> int:
                         "      <tbody>\n" + table + "\n      </tbody>\n"
                         "    </table>")
     html = html.replace("${VERSION}", VERSION)
+    compare = base64.b64encode((ROOT / "docs/images/gameplay-compare.png").read_bytes()).decode("ascii")
+    html = html.replace("__COMPARE_IMG__", compare)
 
     tmp = OUT.with_suffix(".html.tmp")
     tmp.write_text(html, encoding="utf-8", newline="\n")

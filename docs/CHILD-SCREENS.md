@@ -13,11 +13,11 @@ intro page 1 ──> intro page 2 ──> title ──> play
                                     │         │
                                     │         ├─ score > 10th ──> name entry ──> title
                                     │         └─ otherwise ────────────────────> title
-                                    └─ S ──> high scores ──any key──> title
+                                    └─ H ──> high scores ──any key──> title
 ```
 
 The intro advances after 3 s per page or on Space/Enter. The title starts on
-Space/Enter/K; `S` opens the scores. The scores screen returns on any key.
+Space/Enter/K; `H` opens the scores. The scores screen returns on any key.
 Death waits the original 1 s delay, then enters the name screen only if the
 score beats the tenth entry; otherwise it returns to the title. There is no
 invented game-over text screen.

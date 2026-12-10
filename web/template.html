@@ -27,6 +27,11 @@
   header .meta { margin: 0; font-size: 13px; color: var(--muted); }
   header .links { margin: 10px 0 0; display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; }
   header .links a { color: var(--accent); }
+  .compare { margin: 16px 0 0; text-align: center; }
+  .compare img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .compare figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .display-settings { margin: 4px 0 0; max-width: 760px; text-align: left; }
+  .display-settings summary { cursor: pointer; color: var(--muted); }
   .stage {
     margin: 22px 0 8px;
     display: flex;
@@ -114,7 +119,8 @@
   <p class="meta">v${VERSION} · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
   <nav class="links" aria-label="Project links">
     <a href="https://github.com/kevinelong/alien-alley">Source on GitHub</a>
-    <a href="https://github.com/kevinelong/alien-alley-releases/releases/latest">Download Windows .exe</a>
+    <a href="https://github.com/kevinelong/alien-alley-releases/releases/latest">Windows download (64-bit ZIP)</a>
+    <a href="alien-alley.html" download="alien-alley.html">Download HTML (offline)</a>
   </nav>
 </header>
 
@@ -125,13 +131,23 @@
       <canvas id="lcd" aria-hidden="true"></canvas>
     </div>
     <p class="caption">
-      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move ·
-      <kbd>Space</kbd> / <kbd>Ctrl</kbd> fire · <kbd>Space</kbd> start ·
-      <kbd>R</kbd> restart · <kbd>Esc</kbd> title ·
-      <kbd>G</kbd> LCD grid · <kbd>U</kbd> RGB/mono · <kbd>J</kbd> gain · <kbd>L</kbd> device/CSS
-      <span id="lcdstatus" class="small"></span>
+      Press <kbd>Space</kbd> to start · move with arrows or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ·
+      fire with <kbd>Space</kbd>/<kbd>Ctrl</kbd> · <kbd>H</kbd> at the title for high scores.
+      Steering needs a keyboard; tapping fires on touch.
     </p>
+    <details class="display-settings">
+      <summary>Display settings</summary>
+      <p class="small">
+        <kbd>G</kbd> LCD grid · <kbd>U</kbd> RGB/mono · <kbd>J</kbd> gain · <kbd>L</kbd> device/CSS ·
+        <kbd>R</kbd> restart · <kbd>Esc</kbd> title
+        <span id="lcdstatus" class="small"></span>
+      </p>
+    </details>
   </div>
+  <figure class="compare">
+    <img src="data:image/png;base64,__COMPARE_IMG__" alt="The same frame from the 1994 DOS game, the Rust build and this browser build">
+    <figcaption>Same frame, same art and rules: 1994 DOS, Rust, browser. The six-digit score and solid shield bar are exact; random star/alien positions differ by design.</figcaption>
+  </figure>
 
   <section class="card">
     <h2>What this page is</h2>
@@ -215,7 +231,10 @@
       This page embeds the canonical (QB64-named) set plus the sound effects and rendered music as
       base64 data URIs. The table lists what is inside this file.
     </p>
-    <!--__ASSET_TABLE__-->
+    <details>
+      <summary>Full asset inventory</summary>
+      <!--__ASSET_TABLE__-->
+    </details>
     <p class="small">
       Base64 adds about 33% to each file. The three music tracks dominate: the art is a few hundred
       kilobytes, the music is a few megabytes. That is the honest cost of a genuinely single file;
@@ -270,10 +289,10 @@
     <h3>Collision</h3>
     <p>
       The 1994 code used bitmap masks (<code>CollisionTestBitmap</code>) after a rectangle test. This
-      port uses sprite half-extents (32×31) for hit tests, which is cheaper than the original
-      bitmap masks while still covering the wings. A hit costs one of five shield segments; at zero the hero explodes and a one-second
-      death delay, then the high-score name entry if the score qualifies (else the
-      title). Ten points per alien, as in the original.
+      port uses rectangular hitboxes: the full ship sprite is 32×31, with half-extents 16×15.
+      That is cheaper than the original pixel masks while still covering the wings.
+      Enemy fire removes one of five shield segments; at zero the hero explodes. Ramming an alien
+      ends the run immediately, regardless of shields. Ten points per alien, as in the original.
     </p>
     <p class="small">
       Side note: the 2026 QB64 port re-balanced shields to 80 units with 5 damage per hit. This file
@@ -323,19 +342,31 @@
 
   <section class="card">
     <h2>6. Rebuilding this file</h2>
-    <pre>python tools/convert_assets.py     # PCX -> PNG, slices, palette, manifest
+    <p>
+      From the committed derived assets, one command is enough:
+      <code>python tools/build_html.py</code>. It writes both
+      <code>alien-alley.html</code> and the Pages entry point <code>index.html</code>.
+    </p>
+    <p>
+      From a fresh clone, fetch the pinned upstream sources first, then regenerate
+      the assets and the page:
+    </p>
+    <pre>bash tools/fetch_upstream.sh       # once; pinned clones + original archive
+python tools/convert_assets.py     # PCX -> PNG, slices, palette, manifest
 bash tools/render_music.sh         # MIDI -> Ogg (needs fluidsynth + ffmpeg)
-python tools/build_html.py         # assets + web/template.html -> alien-alley.html</pre>
+python tools/build_html.py         # assets + web/template.html -> index.html</pre>
     <p class="small">
-      The generated page is <code>alien-alley.html</code> at the repository root. Its source template
-      is <code>web/template.html</code>; the builder only injects the base64 payload and the asset
-      table, so the readable code you are reading is the template.
+      The readable source is <a href="web/template.html"><code>web/template.html</code></a>;
+      the builder only injects the base64 payload, comparison image and asset table.
     </p>
   </section>
 
   <section class="card">
     <h2>7. Reading the code</h2>
-    <p>The script below is organised in numbered sections:</p>
+    <p>
+      The rendered page does not print its own script. Read it in
+      <a href="web/template.html"><code>web/template.html</code></a>, organised in numbered sections:
+    </p>
     <ol>
       <li>Embedded assets (generated payload)</li>
       <li>Small helpers: random numbers, clamping, audio</li>
@@ -367,7 +398,7 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
         <tr><td>Shield bar</td><td>(96,180)–(135,189), solid</td><td>y=177, five dividers</td><td>exact</td></tr>
         <tr><td>Score</td><td>6 digits at x=237, y=182</td><td>5 digits at x=242, y=177</td><td>exact</td></tr>
         <tr><td>Hero start</td><td>y=85, centre of playfield</td><td>y=140</td><td>y=85</td></tr>
-        <tr><td>Gun blink</td><td>0.286 s per phase</td><td>0.143 s</td><td>0.28 s</td></tr>
+        <tr><td>Gun blink</td><td>0.143 s phase / 0.286 s cycle (10 frames at 70 Hz)</td><td>0.143 s phase (Rust); 0.28 s (early HTML)</td><td>0.143 s phase / 0.286 s cycle</td></tr>
       </tbody>
     </table>
     <p>
@@ -376,8 +407,9 @@ python tools/build_html.py         # assets + web/template.html -> alien-alley.h
       differs from the DOS capture only by DOSBox's 6-bit palette rounding
       (maximum channel delta 23, no structural difference). The remaining
       differences are deliberate: square pixels instead of a 4:3 CRT stretch,
-      a "press space" hint that the original menu did not need, radius
-      collisions instead of bitmap masks, and a session-only high score.
+      a "press space" hint that the original menu did not need, rectangular
+      hitboxes instead of per-pixel bitmap masks, and high scores persisted to
+      browser storage or <code>AAHSCORE.DAT</code> rather than being session-only.
     </p>
   </section>
 

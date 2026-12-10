@@ -40,7 +40,7 @@ Black, Sound Effects: Dave Roberts).
 | Shield bar | `x 96..135`, `y 180..189`, solid lime, 400 px | `y 177`, five dark dividers | `(96,180)-(135,189)`, 400 lime px, solid |
 | Score digits | 6 digits, first at `x=237`, ink `238..284`, `y 183..197` | 5 digits at `x=242`, `y=177` | 6 digits at `237`, `y=182`; ink `238..284`, `y 183..197` |
 | Hero start | `y=85` (centre of the 170 px playfield) | `y=140` | `y=85` |
-| Gun blink | 0.286 s per phase (`GUN_BLINK_RATE 10` at ~35 Hz) | 0.143 s | 0.28 s |
+| Gun blink | 0.143 s phase / 0.286 s full cycle (`GUN_BLINK_RATE 10` at 70 Hz) | 0.143 s phase (Rust); 0.28 s (early HTML) | 0.143 s phase / 0.286 s cycle |
 
 Sources for the fixed values:
 
@@ -77,8 +77,9 @@ Sources for the fixed values:
   frames, affecting every sprite gun at once. The ports ship two pre-rendered
   frames; the visual result is the same except that hidden gun pixels are
   transparent instead of black (invisible over the black starfield).
-* **Collision.** Sprite half-extents replace per-pixel bitmap masks; the cost
-  is lower on phones and bolts touching the wings register.
+* **Collision.** Rectangular hitboxes replace per-pixel bitmap masks (full
+  sprite 32×31, half-extents 16×15); bolts touching the wings register. Enemy
+  fire removes one shield segment; colliding with an alien ends the run.
 * **Shields model.** Five segments, one lost per hit, following the 1994 rule.
   The modern port's 80-point/5-damage rebalance was not adopted.
 * **Random content.** Star placement, planet placement, alien spawn positions,

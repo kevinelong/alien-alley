@@ -178,7 +178,7 @@ comparison found four real discrepancies, all fixed:
 | Shield bar | (96,180)–(135,189), solid | y=177, five dividers | exact |
 | Score | 6 digits at x=237, y=182 | 5 digits at x=242, y=177 | exact |
 | Hero start | y=85, centre of playfield | y=140 | y=85 |
-| Gun blink | 0.286 s per phase (10 frames @35 Hz) | 0.143 s | 0.28 s |
+| Gun blink | 0.143 s phase / 0.286 s full cycle (10 frames at 70 Hz) | 0.143 s phase (Rust); 0.28 s (early HTML) | 0.143 s phase / 0.286 s cycle |
 
 Also confirmed: `cpanel.pcx` rows 0–30 (the 1994 status art) are pixel-identical
 to `hud0.pcx` (9,600/9,600 px); the title art matches the DOS capture except for
@@ -211,13 +211,13 @@ starfield 70 px/s, 1.7 s alien fire lockout, 5 shields, 10 points per alien.
 
 Deliberate differences from 1994, stated once and applied in both targets:
 
-* Collision uses sprite half-extents (32×31) instead of bitmap masks. The
+* Collision uses rectangular hitboxes (full sprite 32×31, half-extents 16×15)
+  instead of the original per-pixel bitmap masks. The
   cost is lower on phones and bolts touching the wings register.
 * Shields use the 1994 five-segment rule. The 2026 port rebalanced to 80 units
   with 5 damage per hit; that was not adopted.
-* High scores are session-only; the original wrote `AAHSCORE.DAT`. Adding
-  persistence needs a writable directory, which differs between desktop and
-  Android, so it is left for the packaging step.
+* High scores persist: Rust writes `AAHSCORE.DAT` in the original
+  `%-20s %d` format; HTML uses `localStorage` with the same ten entries.
 * Input is keyboard + mouse. Touch and gamepad are the next platform work.
 
 ## Verification
