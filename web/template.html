@@ -32,6 +32,9 @@
   .compare figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
   .display-settings { margin: 4px 0 0; max-width: 760px; text-align: left; }
   .display-settings summary { cursor: pointer; color: var(--muted); }
+  .preface { border-left: 3px solid var(--accent); }
+  .preface blockquote { margin: 12px 0 8px; padding-left: 14px; border-left: 1px solid var(--line); color: var(--fg); }
+  .preface cite { color: var(--muted); font-size: 13px; }
   .stage {
     margin: 22px 0 8px;
     display: flex;
@@ -125,6 +128,29 @@
 </header>
 
 <main>
+  <section class="card preface">
+    <h2>A note from Kevin Ernest Long, original Alien Alley artist</h2>
+    <p>
+      In 1994, if you worked through Dave Roberts’s <em>PC Game Programming Explorer</em>
+      and got your first alien on screen, that little green ship was one of mine.
+      I drew the ships, explosions, and title art for <em>Alien Alley</em>. Dave
+      showed readers how to bring them to life.
+    </p>
+    <p>
+      In the years since, I’ve built software, led engineering teams, and taught
+      Java and web development. Coming back to <em>Alien Alley</em> brings me back
+      to the artist’s side of a programming lesson. Here’s how the book introduced
+      me in 1994.
+    </p>
+    <blockquote>
+      Kevin Long has been an entrepreneur in the computer industry for the last
+      10 years. After some soul searching and a quick reevaluation of life, Kevin
+      has returned to doing what he loved in high school: Staying up late,
+      creating beautiful art and listening to obnoxious music.
+    </blockquote>
+    <p class="small"><cite>From “About the Artist,” <em>PC Game Programming Explorer</em>, 1994.</cite></p>
+  </section>
+
   <div class="stage">
     <div class="screen" id="screen">
       <canvas id="game" width="320" height="200" aria-label="Alien Alley, a vertical scrolling space shooter"></canvas>
