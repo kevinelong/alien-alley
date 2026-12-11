@@ -219,7 +219,7 @@ palette, keeps index 0 transparent, and writes both modern RGBA PNGs and 8-bit
 PCX files:
 
 ```text
-python tools/sprite_lab.py --seed 1994
+python tools/sprite_lab.py --seed 1994 --stipple 0.18
 ```
 
 Outputs:
@@ -232,8 +232,10 @@ Outputs:
 
 ![Deterministic sprite contact sheet](docs/images/sprite-lab-sheet.png)
 
-Same seed produces byte-identical outputs. These are art candidates; enemy
-stats and powerup gameplay are not wired in yet.
+Same seed and stipple produce byte-identical outputs. `--stipple` controls how
+strongly adjacent VGA ramp steps break up into the original's static/dithered
+texture. These are art candidates; enemy stats and powerup gameplay are not
+wired in yet.
 
 ## Fidelity check against the 1994 build
 

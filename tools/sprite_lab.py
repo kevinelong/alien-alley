@@ -49,6 +49,12 @@ def snap(rgb):
             best_d, best = d, p
     return best
 
+def hash01(x, y, seed):
+    x, y, seed = int(x), int(y), int(seed)
+    n = ((x + 1) * 374761393 + (y + 1) * 668265263 + (seed + 1) * 1442695041) & 0xFFFFFFFFFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFFFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xffff) / 65535.0
+
 def ramp(*hexes):
     out = []
     for h in hexes:
@@ -135,8 +141,8 @@ class Canvas:
         return Image.fromarray(self.a, "RGBA")
 
 
-def colorize_base(src, r):
-    """Recolour the original alien by luminance, preserving cockpit accents."""
+def colorize_base(src, r, seed=0, stipple=0.18):
+    """Recolour the original alien by luminance, with ordered static stipple."""
     arr = np.asarray(src.convert("RGBA")).copy()
     ys, xs = np.where(arr[:, :, 3] > 0)
     body = []
@@ -154,6 +160,10 @@ def colorize_base(src, r):
         lum = 0.2126 * R + 0.7152 * G + 0.0722 * B
         if G > R * 1.12 and G > B * 1.10:
             t = (lum - lo) / max(1.0, hi - lo)
+            # A little random static between adjacent VGA ramp steps. This is
+            # the stippled blend the originals use; no anti-aliased grey.
+            d = (hash01(x, y, seed) - 0.5) * stipple
+            t = min(1.0, max(0.0, t + d))
             idx = min(len(r) - 1, max(0, int(round(t * (len(r) - 1)))))
             col = r[idx]
         elif R > G * 1.18 and R > B * 1.10:
@@ -169,11 +179,11 @@ def scale_nearest(src, sx, sy):
     return src.resize((w, src.height), Image.Resampling.NEAREST), w
 
 
-def enemy(spec, seed):
+def enemy(spec, seed, stipple=0.18):
     rnd = random.Random(seed + spec["id"] * 1009)
     base = Image.open(ALIEN_SRC).convert("RGBA")
     img, w = scale_nearest(base, spec["sx"], 1.0)
-    recol = colorize_base(img, spec["ramp"])
+    recol = colorize_base(img, spec["ramp"], seed + spec["id"] * 17, stipple)
     c = Canvas(32, 31)
     x0 = (32 - w) // 2
     y0 = spec.get("drop", 0)
@@ -221,6 +231,10 @@ def enemy(spec, seed):
             c.rect(px, py, 8, 8, spec["ramp"][1])
             c.rect(px + 1, py + 1, 6, 6, METAL[2])
             c.rect(px + 2, py + 2, 4, 4, spec["ramp"][3])
+            for yy in range(py + 2, py + 6):
+                for xx in range(px + 2, px + 6):
+                    if hash01(xx, yy, seed + spec["id"]) < stipple:
+                        c.set(xx, yy, spec["ramp"][2])
             c.set(px + 3, py + 3, spec["ramp"][5])
             c.set(px + 4, py + 4, spec["ramp"][4])
             for yy in range(py, py + 8):
@@ -276,7 +290,7 @@ def blink_frame(img, spec):
     return c.image()
 
 # --------------------------------------------------------------- powerups ----
-def powerup(kind, frame, seed):
+def powerup(kind, frame, seed, stipple=0.18):
     c = Canvas(24, 24)
     cfg = {
         "shield": (CYAN, "shield"),
@@ -308,7 +322,9 @@ def powerup(kind, frame, seed):
                 c.set(x, y, r[1])
     # rim
     for y in range(6, 18):
-        c.set(8, y, METAL[3]); c.set(15, y, METAL[2])
+        m1 = METAL[4] if hash01(8, y, seed + frame) < stipple else METAL[3]
+        m2 = METAL[3] if hash01(15, y, seed + frame) < stipple else METAL[2]
+        c.set(8, y, m1); c.set(15, y, m2)
     c.hline(8, 15, 6, METAL[4]); c.hline(8, 15, 17, METAL[1])
     # glass core
     c.rect(9, 7, 6, 9, r[2])
@@ -475,6 +491,7 @@ POWERUPS = [
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seed", type=int, default=1994)
+    ap.add_argument("--stipple", type=float, default=0.18)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--sheet", type=Path, default=DEFAULT_SHEET)
     args = ap.parse_args()
@@ -487,10 +504,10 @@ def main():
 
     manifest = {"generator": "tools/sprite_lab.py", "version": 1, "seed": args.seed,
                 "source": "assets/gfx/qb64/alien0.png", "transparent_index": 0,
-                "palette": "assets/palette.json", "enemies": [], "powerups": []}
+                "palette": "assets/palette.json", "stipple": args.stipple, "enemies": [], "powerups": []}
     enemy_items = []
     for spec in ENEMIES:
-        f0 = enemy(spec, args.seed)
+        f0 = enemy(spec, args.seed, args.stipple)
         f1 = blink_frame(f0, spec)
         stem0 = out / "enemies" / f"{spec['slug']}-0"
         stem1 = out / "enemies" / f"{spec['slug']}-1"
@@ -508,7 +525,7 @@ def main():
     for name, role, kind in POWERUPS:
         frames = []
         for f in range(4):
-            img = powerup(kind, f, args.seed)
+            img = powerup(kind, f, args.seed, args.stipple)
             stem = out / "powerups" / f"{kind}-{f}"
             png, pcx = save_sprite(img, stem)
             frames.append(quantize(img))
