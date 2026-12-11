@@ -518,7 +518,10 @@ credits attached when redistributing.
 
 ## Version
 
-`0.7.0` — GitHub Pages entry point (`index.html`) and live web app. `0.6.1` — HTML gun-blink rate aligned with Rust/1994 (1/7 s). `0.6.0` — the screen-door grid is on by default at every window size; low
+`0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
+Raider, Bomber), shield/rapid-fire/super-bomb powerups, pickup toast/burst/chime,
+and the Bomber hit flash/health pips/scar. The C, HTML and Android targets remain
+the 0.7.0 baseline. `0.7.0` — GitHub Pages entry point (`index.html`) and live web app. `0.6.1` — HTML gun-blink rate aligned with Rust/1994 (1/7 s). `0.6.0` — the screen-door grid is on by default at every window size; low
 resolutions use the mono 2+1/1+1 pitch instead of being auto-resized. Use
 `--no-grid` to start without it. `0.5.10` — `--shields 1..5` test override, for proving hits with fewer shields.
 `0.5.9` — alien bolts now hit the full 32×31 hero extents; the old 9px
