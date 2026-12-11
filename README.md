@@ -238,8 +238,26 @@ Method, captures and the full measurement table: `docs/FIDELITY.md`.
 
 ## C, Rust and JavaScript: same goals, different tools
 
-All three implement the same rules, screens, assets and integer pixel grid. The
-interesting comparison is where each language puts the work.
+These are three implementations of the same 320×200 rules, screens and assets,
+not three line-by-line translations. Read the comparison architecturally:
+
+* **Look for the platform boundary.** C owns fixed arrays and draws through
+  raylib; Rust owns its state through `Game` and draws through macroquad;
+  JavaScript owns objects and draws to a 320×200 Canvas2D.
+* **Watch rendering setup before comparing pixels.** C and Rust use a 320×200
+  render target plus integer physical scaling; JavaScript uses a canvas plus a
+  device-pixel overlay tile. Texture filtering, letterbox origin and grid phase
+  matter more than the language.
+* **Persistence and input are deliberately different.** Desktop Rust and C use
+  a file; HTML uses `localStorage`; Android uses its app cache and a touch
+  keyboard. A shared algorithm does not imply a shared I/O path.
+* **C loads `assets/` at runtime; Rust and HTML embed it.** A C screenshot test
+  must run from the repository root (or pass `--assets`).
+* **Numeric types are not interchangeable.** C/Rust use `f32` and a fixed
+  xorshift RNG; JavaScript uses doubles and a separate RNG, so random star and
+  alien positions are not frame-identical even when the rules are.
+
+### Architecture at a glance
 
 | Concern | C / raylib | Rust / macroquad | JavaScript / canvas |
 | --- | --- | --- | --- |
@@ -253,6 +271,68 @@ interesting comparison is where each language puts the work.
 | Audio | raylib `Music`/`Sound` streams | macroquad `Sound` | `<audio>` elements, gesture unlock |
 | High scores | `AAHSCORE.DAT` beside exe | `AAHSCORE.DAT` beside exe | `localStorage` |
 
+Android reuses the **Rust** column: same `game.rs`, plus a NativeActivity,
+touch input and `$TMPDIR/AAHSCORE.DAT`. There is no separate Android rules
+implementation.
+
+### Key functions, side by side
+
+Representative idioms only; the complete matched excerpts are in
+[`docs/CODE-COMPARISON.md`](docs/CODE-COMPARISON.md).
+
+| Operation | C / raylib | Rust / macroquad | JavaScript / canvas |
+| --- | --- | --- | --- |
+| Sprite collision | `fabsf(a.x-b.x) < 16.0f && fabsf(a.y-b.y) < 15.0f` | `(a.x-b.x).abs() < 16.0 && (a.y-b.y).abs() < 15.0` | `Math.abs(a.x-b.x) < 16 && Math.abs(a.y-b.y) < 15` |
+| Text shadow | `DrawTexturePro(..., x+2, y+2, BLACK)` | `draw_texture_ex(..., x+2, y+2, BLACK, ...)` | `g.fillRect(col+2, row+2, 1, 1)` |
+| Gold row fill | `DrawTexturePro(font, row, GOLD_ROWS[row])` | `draw_texture_ex(font, row, gold[row])` | `g.fillStyle = GOLD_ROWS[row]` |
+| Screen-door cell | `int px = (int)gl_FragCoord.x - origin.x` | same integer GLSL cell math | `ctx.drawImage(tile, ...)` under the canvas |
+| Score storage | `fopen` / `fprintf` into `AAHSCORE.DAT` | `std::fs::write` into `AAHSCORE.DAT` | `localStorage.setItem(HS_KEY, ...)` |
+| Frame loop | `while (!WindowShouldClose())` | `loop { next_frame().await }` | `requestAnimationFrame(frame)` |
+
+### Detailed differences
+
+**Rendering and pixel geometry.** All three draw a 320×200 logical frame and
+scale it up. C and Rust share the same plan: a 320×200 render target, nearest
+filtering, an integer scale, and a GLSL screen-door pass driven by integer
+`gl_FragCoord` math. C gets that through raylib's `RenderTexture2D`; Rust uses
+macroquad's render target and physical-framebuffer camera. HTML has no render
+target: it draws directly into a 320×200 canvas and composites a prebuilt tile
+above it, using a device-pixel backing store when available. At the same
+4× pitch the Rust and C static screenshots are within 1/255 per channel on
+every non-version pixel; the version label differs because the two libraries
+use different built-in fonts. HTML can differ more because its final brightness
+gain is a canvas pass and its grid is a compositor layer.
+
+**Data, math and randomness.** C uses fixed-capacity arrays and avoids
+per-frame allocation. Rust uses `Vec`, `String` and ownership to make the same
+state safe to mutate. JavaScript uses arrays of plain objects and a garbage
+collector. C and Rust use the same fixed xorshift RNG and collision rectangles;
+JavaScript has its own RNG and object layout, so two captures at the same frame
+count can show different stars or alien drift. Treat screenshots as rule
+verification, not frame-hash verification.
+
+**Input and platform lifecycle.** Desktop C and Rust poll the keyboard and
+mouse on a frame clock. HTML receives browser key/pointer events and needs a
+gesture to unlock audio. Android sends touch events through the Rust game;
+mouse taps are routed through the same virtual-screen point for emulator
+testing, with a short same-position debounce so one tap cannot perform two
+actions. High-score entry adds an in-game 10×4 A-Z/0-9 keyboard. Gamepad
+support is still absent on every platform.
+
+**Assets, audio and persistence.** Rust embeds art and audio with
+`include_bytes!`; HTML embeds them as data URIs; C loads the shared `assets/`
+directory at runtime. Audio is macroquad streams, raylib streams, or `<audio>`
+elements respectively. Scores share the original ten-line format on C/Rust,
+`localStorage` on the web, and the app cache on Android; paths differ because
+the Android executable lives on a read-only system path.
+
+**Build and portability.** C is one file plus raylib; Rust is a Cargo package;
+HTML is one generated file with no server. Android sits on the Rust build but
+adds the historical `cargo-quad-apk` toolchain, NDK shims, JDK 8, build-tools
+30 and an APK library-name repack. Those are packaging details, not game
+architecture. The C port is a comparison target and source build; the Windows
+release asset remains the Rust build.
+
 Shared constants (identical in all three): 320×200 native, 170 px playfield,
 32 px tiles, 10×8 wrapping map, spawns every 1.1–2.3 s, up to 4 aliens, hero
 150 px/s, alien fall 100 px/s, hero bolt 300 px/s, alien bolt 200 px/s,
@@ -261,13 +341,14 @@ starfield 70 px/s, 1.7 s alien fire lockout, 5 shields, 10 points per alien.
 Deliberate differences from 1994, stated once and applied in all three:
 
 * Collision uses rectangular hitboxes (full sprite 32×31, half-extents 16×15)
-  instead of the original per-pixel bitmap masks. The
-  cost is lower on phones and bolts touching the wings register.
+  instead of the original per-pixel bitmap masks. The cost is lower on phones
+  and bolts touching the wings register.
 * Shields use the 1994 five-segment rule. The 2026 port rebalanced to 80 units
   with 5 damage per hit; that was not adopted.
-* High scores persist: Rust writes `AAHSCORE.DAT` in the original
-  `%-20s %d` format; HTML uses `localStorage` with the same ten entries.
-* Input is keyboard + mouse. Touch and gamepad are the next platform work.
+* High scores persist: C and desktop Rust write `AAHSCORE.DAT` in the original
+  `%-20s %d` format; HTML uses `localStorage`; Android uses its app cache.
+* Desktop input is keyboard + mouse; Android adds touch and an on-screen
+  high-score keyboard. Gamepad support remains future work.
 
 ## Verification
 
