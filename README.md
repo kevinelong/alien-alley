@@ -1,12 +1,13 @@
-# Alien Alley — 1994 DOS shooter, rebuilt twice
+# Alien Alley — 1994 DOS shooter, rebuilt three ways
 
 *Alien Alley* is a vertically scrolling space shooter released in 1994 with the
 book **PC Game Programming Explorer** by Dave Roberts. This repository carries
-two modern implementations built on the original art:
+three modern implementations built on the original art:
 
 | Target | Entry point | What it is |
 | --- | --- | --- |
 | Desktop | `rust/` | Rust + [macroquad](https://macroquad.rs). One executable, all assets embedded, integer-scaled 320×200. |
+| Native C | `c/` | C + [raylib](https://www.raylib.com/). Runtime `assets/`, same rules, 320×200 and screen-door shader. |
 | Web | `alien-alley.html` | One self-contained HTML file. Same rules, same assets, all embedded as data URIs; open it with no server. |
 
 **Play in a browser:** https://kevinelong.github.io/alien-alley/ - the same
@@ -20,11 +21,11 @@ The web app links back here via **Source on GitHub** and **README / build notes*
 
 ![Gameplay](rust/shots/play.png)
 
-Both are playable slices of the 1994 rules, not a reimagining: five shield
+All three are playable slices of the 1994 rules, not a reimagining: five shield
 segments, twin hero bolts, up to four aliens, 10 points per kill, a wrapping
 10×8 window of the original 10×32 star map, and the three MIDI tracks rendered
 to Ogg. The HUD, title page, ships, planets and explosions are the original
-PCX art, converted once and shared by both targets.
+PCX art, converted once and shared by all three targets.
 
 ## Credits
 
@@ -169,10 +170,49 @@ Measured conversions (this build):
 * Music: intro 64.4 s, main 143.3 s, end 35.0 s; measured peaks −4.0, −3.1 and
   −7.0 dB after normalisation (no clipping).
 
+## C port
+
+The C target exists for comparison, not as a replacement for the Rust build.
+macroquad/miniquad is a Rust crate, so a literal C graphics-core match is not
+possible; **raylib** is the closest native-C equivalent and is used for the
+window, textures, audio and OpenGL context. Both versions still render a
+320×200 texture through the same custom integer-cell shader.
+
+![C, Rust and JavaScript title comparison](docs/images/c-rust-js-compare.png)
+
+Build (Windows, tested with w64devkit 2.12 and raylib 6.2):
+
+```text
+gcc c/alien_alley.c -std=c11 -O2 -Ic:/path/to/raylib/include \
+  -Lc:/path/to/raylib/lib -lraylib -lopengl32 -lgdi32 -lwinmm \
+  -o c/alien_alley.exe
+```
+
+Run from the repository root so the shared assets resolve:
+
+```text
+c/alien_alley.exe --assets assets
+```
+
+`c/README.md` maps functions, documents the build and lists the deliberate C
+differences. The port implements the intro, title, play, high-score table,
+name entry, persistent scores, audio, collision and the screen-door grid.
+
+### Pixel comparison
+
+Rust and C were captured at 1280×800, same state, grid on, same frame count.
+On the static screens, excluding the 16 px version label, **every differing
+channel is within 1/255**; exact-pixel rates are 99.18% intro, 96.47% title,
+96.39% scores and 96.08% entry. An early gameplay frame is 98.34% exact, but
+stars scroll and random positions differ with each runtime's `dt`. The version
+label is the only larger static difference because Rust uses macroquad's
+built-in font and C uses raylib's. Art, HUD, bitmap text, shadows, chrome, red
+dither and grid geometry are otherwise pixel-aligned.
+
 ## Fidelity check against the 1994 build
 
 The original `ALIEN3.EXE` was run in DOSBox 0.74-3 at 640×400 with scaling off,
-captured under Xvfb, and compared with both new targets at 320×200. The
+captured under Xvfb, and compared with the new targets at 320×200. The
 comparison found four real discrepancies, all fixed:
 
 | Item | 1994 measured | First build | Now |
@@ -194,24 +234,29 @@ lands at x 238–284, y 183–197 in both the DOS frame and the Rust frame.
 
 Method, captures and the full measurement table: `docs/FIDELITY.md`.
 
-## The two implementations
+## C, Rust and JavaScript: same goals, different tools
 
-Both are structured around the same four pieces, so they can be read in
-parallel:
+All three implement the same rules, screens, assets and integer pixel grid. The
+interesting comparison is where each language puts the work.
 
-| Concern | Rust | HTML |
-| --- | --- | --- |
-| Assets | `src/assets.rs`, `include_bytes!` at compile time | `ASSETS` object of data URIs |
-| Rules | `src/game.rs` (`Game::update_play`) | section 5 of the page script |
-| Presentation | `src/main.rs`: integer scale, `Camera2D`, screen-space text | canvas 320×200, CSS integer scale, canvas text |
-| Audio | macroquad `Sound`, state-driven track switch | `<audio>` elements, gesture unlock |
+| Concern | C / raylib | Rust / macroquad | JavaScript / canvas |
+| --- | --- | --- | --- |
+| Build | w64devkit + raylib 6.2 | Cargo + macroquad | browser, no build |
+| Assets | loaded from `assets/` at runtime | `include_bytes!` at compile time | base64 data URIs in one HTML file |
+| Rules | `update_play`, `game_update` | `Game::update_play` | section 5 of the page script |
+| Draw target | `RenderTexture2D` 320×200 | 320×200 render target | `<canvas width=320 height=200>` |
+| Scaling | raylib window + integer letterbox | physical-pixel `Camera2D` + integer origin | CSS/device-pixel integer scale |
+| Screen-door | custom GLSL, integer `gl_FragCoord` cells | custom GLSL, integer `gl_FragCoord` cells | device-pixel overlay tile |
+| Text | shared 8×8 bitmap atlas | shared 8×8 bitmap atlas | shared 8×8 bitmap atlas |
+| Audio | raylib `Music`/`Sound` streams | macroquad `Sound` | `<audio>` elements, gesture unlock |
+| High scores | `AAHSCORE.DAT` beside exe | `AAHSCORE.DAT` beside exe | `localStorage` |
 
-Shared constants (identical in both files): 320×200 native, 170 px playfield,
+Shared constants (identical in all three): 320×200 native, 170 px playfield,
 32 px tiles, 10×8 wrapping map, spawns every 1.1–2.3 s, up to 4 aliens, hero
 150 px/s, alien fall 100 px/s, hero bolt 300 px/s, alien bolt 200 px/s,
 starfield 70 px/s, 1.7 s alien fire lockout, 5 shields, 10 points per alien.
 
-Deliberate differences from 1994, stated once and applied in both targets:
+Deliberate differences from 1994, stated once and applied in all three:
 
 * Collision uses rectangular hitboxes (full sprite 32×31, half-extents 16×15)
   instead of the original per-pixel bitmap masks. The
@@ -231,6 +276,9 @@ What was actually run, with results:
   Ogg tracks with the levels above.
 * `cargo build` and `cargo build --release` → clean; release binary **5.7 MB**
   with all art and audio inside.
+* C: GCC 16.2 + raylib 6.2 build clean; title/intro/scores/entry screenshots
+  within a 1/255 channel delta of Rust on every static screen (version label
+  excepted); see `c/README.md`.
 * `alien-alley.exe --frames N --shot PATH` → title, gameplay and game-over
   screenshots at 960×600 in `rust/shots/`. The debug and release binaries both
   start with audio enabled (Ogg decoding verified by the absence of load
@@ -251,6 +299,9 @@ python tools/convert_assets.py   # PCX -> PNG + manifest
 bash tools/render_music.sh       # MIDI -> Ogg (needs fluidsynth + ffmpeg)
 python tools/build_html.py       # -> alien-alley.html
 cd rust && cargo build --release # -> target/release/alien-alley.exe
+# C (see c/README.md; w64devkit + raylib)
+gcc c/alien_alley.c -std=c11 -O2 -I<raylib>/include -L<raylib>/lib \
+  -lraylib -lopengl32 -lgdi32 -lwinmm -o c/alien_alley.exe
 ```
 
 The HTML page documents the pipeline, the engine and the trade-offs in plain
@@ -272,7 +323,7 @@ The simulation has no window or platform calls, so it should move unchanged.
 
 ## Screen-door grid
 
-The game optionally adds an LCD pixel grid to both targets, using integer
+The game optionally adds an LCD pixel grid to all three targets, using integer
 pitch geometry: at scale `s` each virtual pixel is a `k = s-1` square aperture
 plus a 1 px black gutter on its right and bottom, so the pitch is `s × s`, the
 content is `k × k`, the output stays 16:10, and every edge lands on a device
@@ -376,5 +427,5 @@ name entry, and the 1994 return-to-title flow; all gridded. 0.3.0 added the
 HTML device-pixel grid mode; 0.2.0 added the screen-door grid; the 0.1.2
 fidelity fixes remain in the same tree. One
 constant is authoritative per target (`Cargo.toml` for Rust, the template for
-HTML), and both display it: bottom-right of the Rust window and bottom-right of
+HTML), and each target displays it (bottom-right of the native windows and of
 the game canvas.
