@@ -6,9 +6,9 @@ three modern implementations built on the original art:
 
 | Target | Entry point | What it is |
 | --- | --- | --- |
-| Desktop | `rust/` | Rust + [macroquad](https://macroquad.rs). One executable, all assets embedded, integer-scaled 320×200. Also carries the experimental four-class enemy set and shield/rapid/bomb powerups (Rust-only). |
-| Native C | `c/` | C + [raylib](https://www.raylib.com/). Runtime `assets/`, same rules, 320×200 and screen-door shader. |
-| Web | `alien-alley.html` | One self-contained HTML file. Same rules, same assets, all embedded as data URIs; open it with no server. |
+| Desktop | `rust/` | Rust + [macroquad](https://macroquad.rs). One executable, all assets embedded, integer-scaled 320×200. Four enemy classes, waves/boss, combo and shield/rapid/bomb powerups. |
+| Native C | `c/` | C + [raylib](https://www.raylib.com/). Runtime `assets/`, 1994 baseline rules, 320×200 and screen-door shader. |
+| Web | `alien-alley.html` | One self-contained HTML file with the same expanded gameplay and assets as the Rust desktop build; no server or external files. |
 | Android | `rust/` + `rust/build-android.ps1` | arm64 + x86_64 debug APK, touch controls; tested in an API 33 emulator. |
 
 **Play in a browser:** https://kevinelong.github.io/alien-alley/ - the same
@@ -28,10 +28,10 @@ segments, twin hero bolts, up to four aliens, 10 points per kill, a wrapping
 to Ogg. The HUD, title page, ships, planets and explosions are the original
 PCX art, converted once and shared by all three targets.
 
-The **Rust desktop target additionally carries an experimental gameplay layer**:
-four enemy classes, shield/rapid-fire/super-bomb drops, wave banners, a kill
-combo and an every-fifth-wave boss with a top health bar. That layer is not in
-the C, HTML or Android targets yet. Rules, feedback, the Bomber damage
+The **Rust desktop and web app carry the expanded gameplay layer**: four enemy
+classes, shield/rapid-fire/super-bomb drops, wave banners, a kill combo and an
+every-fifth-wave boss with a top health bar. The C and current Android APK still
+run the 1994 baseline; the Android source shares the Rust rules when rebuilt. Rules, feedback, the Bomber damage
 state and the recorded demo are documented in
 [`docs/ENEMY-POWERUPS.md`](docs/ENEMY-POWERUPS.md).
 
@@ -244,7 +244,7 @@ Outputs:
 Same seed and stipple produce byte-identical outputs. `--stipple` controls how
 strongly adjacent VGA ramp steps break up into the original's static/dithered
 texture (default 0.36; 0.48 is the noisy upper bound). The enemy and powerup
-sets are now wired into the Rust desktop build; see
+sets are wired into the Rust desktop build and the single-file web app; see
 [`docs/ENEMY-POWERUPS.md`](docs/ENEMY-POWERUPS.md).
 
 ## Fidelity check against the 1994 build

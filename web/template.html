@@ -180,9 +180,10 @@
     <h2>What this page is</h2>
     <p>
       This is a complete example of a 1990s VGA game carried to the web without a game engine.
-      The same 320×200 art, the same shield and score rules and the same MIDI music are here in
-      one file. The Rust version in <code>rust/</code> is the desktop counterpart and uses the
-      same constants and asset set, so the two can be read side by side.
+      The same 320×200 art and MIDI music are here in one file, together with the
+      expanded four-class enemy set, waves, fifth-wave boss, combo scoring and
+      shield/rapid/super-bomb powerups. The Rust version in <code>rust/</code> is the
+      desktop counterpart and uses the same gameplay rules and asset set.
     </p>
     <p class="small">
       Everything below is documentation for the code in this file. The JavaScript is sectioned and
@@ -299,17 +300,19 @@
     <h3>Starfield</h3>
     <p>
       <code>InitMap()</code> in the original fills a 10×32 tile map: 2% earth, 28% “stars2”, 70%
-      “stars1”. This port keeps the same weights and a wrapping 10×8 window of that map (8×32 = 256
-      pixels, enough for the 170-pixel playfield plus one tile of overdraw). A scroll offset grows at
-      70 px/s and wraps every 32 pixels; the tile rows are drawn one tile above and below the visible
-      area so the seam never shows.
+      “stars1”. This port keeps the star weights and a wrapping 10×8 window (8×32 = 256 pixels) for
+      <code>stars1</code>/<code>stars2</code>. Earth is no longer a map cell: planets are independent
+      entities with continuous y positions and off-screen-only respawns, which removes the old
+      tile-row hop. The star map still scrolls at 70 px/s and wraps every 32 pixels.
     </p>
 
     <h3>Entities</h3>
     <ul>
       <li><strong>Hero</strong> — one ship, twin gun muzzles. Firing is edge-triggered (one volley per key press), exactly like the original <code>LastFireInput</code> check.</li>
-      <li><strong>Aliens</strong> — at most four, spawned every 1.1–2.3 s at a random x, falling at 100 px/s and changing horizontal drift every 0.6–2 s. They wrap to the top after passing the playfield.</li>
-      <li><strong>Bolts</strong> — the hero fires two upward; each alien may fire two downward on a 1.7 s lockout, with a higher chance when the alien is horizontally near the hero (the original's proximity rule).</li>
+      <li><strong>Aliens</strong> — four classes: Grunt (10 pts), Scout (15), Raider (20), and two-hit Bomber (30). A wave releases eight aliens; every fifth wave is a 2× Bomber commander with a health bar.</li>
+      <li><strong>Powerups</strong> — Shield Cell (+1 shield), Rapid Fire (8 s auto-fire), and Super Bomb (clears aliens and bolts). Kills can drop one; pickup shows a toast, burst ring and chime.</li>
+      <li><strong>Combo</strong> — consecutive kills raise a ×1–×5 multiplier, shown top-left; damage or ramming resets it, and it expires after 3.5 s.</li>
+      <li><strong>Bolts</strong> — the hero fires two upward; aliens fire two downward using class-specific lockouts/chances.</li>
       <li><strong>Explosions</strong> — five frames played at 45 ms each, then removed.</li>
     </ul>
 
@@ -319,7 +322,8 @@
       port uses rectangular hitboxes: the full ship sprite is 32×31, with half-extents 16×15.
       That is cheaper than the original pixel masks while still covering the wings.
       Enemy fire removes one of five shield segments; at zero the hero explodes. Ramming an alien
-      ends the run immediately, regardless of shields. Ten points per alien, as in the original.
+      ends the run immediately, regardless of shields. The Grunt keeps the original 10-point value;
+      Scout/Raider/Bomber are 15/20/30, multiplied by the active combo.
     </p>
     <p class="small">
       Side note: the 2026 QB64 port re-balanced shields to 80 units with 5 damage per hit. This file
@@ -329,9 +333,9 @@
 
     <h3>Rendering order</h3>
     <p>
-      Starfield → hero bolts and trails → alien bolts and trails → aliens → hero → explosions → HUD
-      → overlays. That ordering matters: the HUD must cover anything that drifts low, and explosions
-      must sit above ships.
+      Starfield → planets → hero bolts/trails → alien bolts/trails → aliens/boss → powerups → hero
+      → explosions → pickup feedback/wave/combo/boss overlays → HUD. The HUD covers anything that
+      drifts low; the boss bar and combo badge stay above the playfield.
     </p>
   </section>
 
@@ -564,6 +568,7 @@ Object.values(music).forEach((a) => {
 const sfx = {
   laser: ASSETS.sounds.laser,
   explode: ASSETS.sounds.explode,
+  pickup: ASSETS.sounds.pickup,
 };
 let audioUnlocked = false;
 let currentTrack = null;
@@ -590,7 +595,7 @@ function playMusic(name) {
 function playSfx(name) {
   if (!audioUnlocked) return;
   const base = new Audio(sfx[name]);
-  base.volume = name === 'explode' ? 0.7 : 0.45;
+  base.volume = name === 'explode' ? 0.7 : name === 'pickup' ? 0.6 : 0.45;
   base.play().catch(() => {});
 }
 
@@ -623,6 +628,23 @@ const GUN_BLINK = 1 / 7;            // GUN_BLINK_RATE 10 at 70 Hz, as Rust
 const ALIEN_FIRE_LOCKOUT = 1.7;
 const DEATH_DELAY = 1.0;
 const BOOM_FRAME = 0.045;
+const WAVE_QUOTA = 8;
+const BOSS_EVERY = 5;
+const POWERUP_FALL = 45;
+const RAPID_TIME = 8;
+const RAPID_CD = 0.085;
+
+const ALIEN_TYPES = {
+  grunt:  { points: 10, hp: 1, fall: 100, drift: 100, lock: 1.7, near: 0.30, far: 0.15, drop: 0.10 },
+  scout:  { points: 15, hp: 1, fall: 132, drift: 155, lock: 2.2, near: 0.18, far: 0.10, drop: 0.16 },
+  raider: { points: 20, hp: 1, fall: 114, drift: 122, lock: 1.3, near: 0.38, far: 0.22, drop: 0.22 },
+  bomber: { points: 30, hp: 2, fall: 76,  drift: 62,  lock: 1.9, near: 0.30, far: 0.18, drop: 0.35 },
+};
+const POWER_TYPES = [
+  { id: 'shield', label: 'SHIELD +1', color: '#5af2ff' },
+  { id: 'rapid',  label: 'RAPID FIRE', color: '#ffc72e' },
+  { id: 'bomb',   label: 'SUPER BOMB', color: '#ff5233' },
+];
 
 const HS_KEY = 'alien-alley-highscores-v1';
 const HS_LEN = 10;
@@ -668,6 +690,18 @@ const game = {
   aliens: [],
   alienBolts: [],
   booms: [],
+  powerups: [],
+  pickupFx: [],
+  pickupToast: null,
+  planets: [],
+  rapidT: 0,
+  fireCd: 0,
+  wave: 1,
+  waveSpawned: 0,
+  waveBannerT: 0,
+  combo: 0,
+  comboT: 0,
+  boss: null,
   spawnT: 1.2,
   blinkT: 0,
   blink: false,
@@ -679,7 +713,7 @@ function seedMap() {
   game.map = new Uint8Array(COLS * MAP_ROWS);
   for (let i = 0; i < game.map.length; i++) {
     const r = game.rng();
-    game.map[i] = r < 0.02 ? 2 : r < 0.30 ? 1 : 0;
+    game.map[i] = r < 0.30 ? 1 : 0;
   }
 }
 
@@ -724,6 +758,21 @@ function startGame() {
   game.aliens = [];
   game.alienBolts = [];
   game.booms = [];
+  game.powerups = [];
+  game.pickupFx = [];
+  game.pickupToast = null;
+  game.planets = [
+    { x: 265, y: 52, vy: SCROLL_SPEED * 0.52, scale: 1.0 },
+    { x: 64, y: -24, vy: SCROLL_SPEED * 0.34, scale: 0.72 },
+  ];
+  game.rapidT = 0;
+  game.fireCd = 0;
+  game.wave = 1;
+  game.waveSpawned = 0;
+  game.waveBannerT = 1.6;
+  game.combo = 0;
+  game.comboT = 0;
+  game.boss = null;
   game.scroll = 0;
   game.spawnT = 1.2;
   game.dying = 0;
@@ -849,16 +898,85 @@ function update(dt) {
   pressed = new Set();
 }
 
+function awardKill(points) {
+  game.combo += 1;
+  game.comboT = 3.5;
+  game.score += points * Math.min(5, game.combo);
+}
+
+function spawnBoss() {
+  const tier = Math.max(1, Math.floor(game.wave / BOSS_EVERY));
+  const hp = 20 + (tier - 1) * 10;
+  game.boss = { x: W / 2, y: 60, vx: 55, hp, maxHp: hp, fireT: 1, hitT: 0 };
+  game.waveSpawned = WAVE_QUOTA;
+}
+
+function advanceWave() {
+  game.wave += 1;
+  game.waveSpawned = 0;
+  game.waveBannerT = 1.8;
+  game.spawnT = 0.8;
+  if (game.wave % BOSS_EVERY === 0) spawnBoss();
+}
+
+function updatePlanets(dt) {
+  for (const p of game.planets) {
+    p.y += p.vy * dt;
+    const limit = PLAY_H + 32 * p.scale;
+    if (p.y > limit) {
+      p.y = -32 * p.scale;
+      p.x = 16 + game.rng() * (W - 32);
+    }
+  }
+}
+
+function maybeDrop(kind, x, y) {
+  const st = ALIEN_TYPES[kind];
+  if (game.rng() >= st.drop) return;
+  const roll = game.rng();
+  const pu = roll < 0.45 ? 0 : roll < 0.80 ? 1 : 2;
+  game.powerups.push({ kind: pu, x, y, t: 0 });
+}
+
+function applyPower(kind) {
+  if (kind === 0) {
+    game.shields = Math.min(5, game.shields + 1);
+    return false;
+  }
+  if (kind === 1) {
+    game.rapidT = RAPID_TIME;
+    return false;
+  }
+  let gained = 0;
+  for (const a of game.aliens) {
+    gained += ALIEN_TYPES[a.kind].points;
+    explode(a.x, a.y);
+  }
+  game.score += gained;
+  game.aliens = [];
+  game.alienBolts = [];
+  return gained > 0;
+}
+
 function updatePlay(dt) {
   if (game.dying > 0) {
     game.dying -= dt;
     game.scroll = (game.scroll + SCROLL_SPEED * dt) % (TILE * MAP_ROWS);
+    updatePlanets(dt);
     stepBooms(dt);
     if (game.dying <= 0) {
       if (qualifies()) beginEntry();
       else showTitle();
     }
     return;
+  }
+
+  game.rapidT = Math.max(0, game.rapidT - dt);
+  game.fireCd = Math.max(0, game.fireCd - dt);
+  game.waveBannerT = Math.max(0, game.waveBannerT - dt);
+  if (game.comboT > 0) {
+    game.comboT -= dt;
+    if (game.comboT <= 0) game.combo = 0;
   }
 
   // --- hero movement -------------------------------------------------------
@@ -871,59 +989,89 @@ function updatePlay(dt) {
   game.hero.y = clamp(game.hero.y + dy * HERO_SPEED * dt, 17, 154);
 
   // --- firing --------------------------------------------------------------
-  if (pressed.has('fire')) {
+  const fire = game.rapidT > 0
+    ? (held.has('fire') && game.fireCd <= 0)
+    : pressed.has('fire');
+  if (fire) {
     game.heroBolts.push({ x: game.hero.x - 12, y: game.hero.y - 4 });
     game.heroBolts.push({ x: game.hero.x + 11, y: game.hero.y - 4 });
+    if (game.rapidT > 0) game.fireCd = RAPID_CD;
     playSfx('laser');
   }
 
-  // --- starfield -----------------------------------------------------------
+  // --- background ----------------------------------------------------------
   game.scroll = (game.scroll + SCROLL_SPEED * dt) % (TILE * MAP_ROWS);
+  updatePlanets(dt);
 
   // --- bolts ---------------------------------------------------------------
   for (const b of game.heroBolts) b.y -= HERO_BOLT_SPEED * dt;
   game.heroBolts = game.heroBolts.filter((b) => b.y > -16);
 
-  // --- alien spawns --------------------------------------------------------
+  // --- waves ---------------------------------------------------------------
   game.spawnT -= dt;
-  if (game.spawnT <= 0) {
+  if (!game.boss && game.waveSpawned < WAVE_QUOTA && game.spawnT <= 0) {
     if (game.aliens.length < 4) {
+      const roll = game.rng();
+      const kind = roll < 0.10 ? 'bomber' : roll < 0.30 ? 'raider'
+        : roll < 0.55 ? 'scout' : 'grunt';
+      const st = ALIEN_TYPES[kind];
       game.aliens.push({
+        kind,
+        hp: st.hp,
+        hitT: 0,
         x: 16 + game.rng() * (W - 32),
         y: -16,
-        vx: (game.rng() * 2 - 1) * ALIEN_DRIFT,
+        vx: (game.rng() * 2 - 1) * st.drift,
         driftT: 0.6 + game.rng() * 0.4,
         fireT: 0.8 + game.rng() * 1.0,
       });
+      game.waveSpawned += 1;
     }
     game.spawnT = 1.1 + game.rng() * 1.2;
   }
 
-  // --- alien movement ------------------------------------------------------
+  // --- aliens --------------------------------------------------------------
   for (const a of game.aliens) {
+    const st = ALIEN_TYPES[a.kind];
+    a.hitT = Math.max(0, a.hitT - dt);
     a.driftT -= dt;
     if (a.driftT <= 0) {
-      a.vx = (game.rng() * 2 - 1) * ALIEN_DRIFT;
+      a.vx = (game.rng() * 2 - 1) * st.drift;
       a.driftT = 0.6 + game.rng() * 1.4;
     }
     a.x = clamp(a.x + a.vx * dt, 16, W - 16);
-    a.y += ALIEN_FALL * dt;
+    a.y += st.fall * dt;
     if (a.y > PLAY_H + 16) a.y = -16;
     a.fireT -= dt;
   }
 
-  // --- alien fire ----------------------------------------------------------
   let fired = false;
   for (const a of game.aliens) {
+    const st = ALIEN_TYPES[a.kind];
     if (a.fireT <= 0 && a.y > -8 && a.y < PLAY_H) {
       const near = Math.abs(a.x - game.hero.x) < 20;
-      const chance = near ? 0.3 : 0.15;
-      a.fireT = ALIEN_FIRE_LOCKOUT;
+      const chance = near ? st.near : st.far;
+      a.fireT = st.lock;
       if (game.rng() < chance) {
         game.alienBolts.push({ x: a.x - 11, y: a.y + 3 });
         game.alienBolts.push({ x: a.x + 10, y: a.y + 3 });
         fired = true;
       }
+    }
+  }
+
+  // --- boss ----------------------------------------------------------------
+  if (game.boss) {
+    const b = game.boss;
+    b.hitT = Math.max(0, b.hitT - dt);
+    b.x += b.vx * dt;
+    if (b.x < 48) { b.x = 48; b.vx = Math.abs(b.vx); }
+    if (b.x > W - 48) { b.x = W - 48; b.vx = -Math.abs(b.vx); }
+    b.fireT -= dt;
+    if (b.fireT <= 0) {
+      b.fireT = 1.35;
+      for (const off of [-16, 0, 16]) game.alienBolts.push({ x: b.x + off, y: b.y + 26 });
+      fired = true;
     }
   }
   if (fired) playSfx('laser');
@@ -932,36 +1080,56 @@ function updatePlay(dt) {
   game.alienBolts = game.alienBolts.filter((b) => b.y < PLAY_H + 16);
 
   // --- collisions ----------------------------------------------------------
-  // Hero bolts vs aliens. Removals are collected first so the arrays are not
-  // mutated while being iterated.
-  const deadAliens = new Set();
+  const used = new Array(game.heroBolts.length).fill(false);
+  const dead = new Set();
   for (let i = 0; i < game.aliens.length; i++) {
     const a = game.aliens[i];
-    for (const b of game.heroBolts) {
+    if (a.hp <= 0) { dead.add(i); continue; }
+    for (let bi = 0; bi < game.heroBolts.length; bi++) {
+      if (used[bi]) continue;
+      const b = game.heroBolts[bi];
       if (Math.abs(a.x - b.x) < 16 && Math.abs(a.y - b.y) < 15) {
-        deadAliens.add(i);
+        used[bi] = true;
+        a.hp -= 1;
+        if (a.hp <= 0) dead.add(i); else a.hitT = 0.12;
         break;
       }
     }
   }
-  if (deadAliens.size) {
-    game.heroBolts = game.heroBolts.filter((b) => {
-      return ![...deadAliens].some((i) => {
-        const a = game.aliens[i];
-        return a && Math.abs(a.x - b.x) < 16 && Math.abs(a.y - b.y) < 15;
-      });
-    });
+  let bossDead = false;
+  if (game.boss) {
+    for (let bi = 0; bi < game.heroBolts.length; bi++) {
+      if (used[bi]) continue;
+      const b = game.heroBolts[bi];
+      if (Math.abs(game.boss.x - b.x) < 32 && Math.abs(game.boss.y - b.y) < 30) {
+        used[bi] = true;
+        game.boss.hp -= 1;
+        game.boss.hitT = 0.12;
+        if (game.boss.hp <= 0) bossDead = true;
+        break;
+      }
+    }
+  }
+  game.heroBolts = game.heroBolts.filter((_, i) => !used[i]);
+
+  if (dead.size) {
     const kept = [];
     game.aliens.forEach((a, i) => {
-      if (deadAliens.has(i)) {
+      if (dead.has(i)) {
         explode(a.x, a.y);
-        game.score += 10;
+        awardKill(ALIEN_TYPES[a.kind].points);
+        maybeDrop(a.kind, a.x, a.y);
         playSfx('explode');
-      } else {
-        kept.push(a);
-      }
+      } else kept.push(a);
     });
     game.aliens = kept;
+  }
+  if (bossDead) {
+    const b = game.boss;
+    explode(b.x, b.y);
+    awardKill(500);
+    game.boss = null;
+    playSfx('explode');
   }
 
   // Alien bolts vs hero.
@@ -972,6 +1140,8 @@ function updatePlay(dt) {
     return !close;
   });
   if (hit) {
+    game.combo = 0;
+    game.comboT = 0;
     game.shields -= 1;
     if (game.shields <= 0) {
       game.shields = 0;
@@ -990,9 +1160,44 @@ function updatePlay(dt) {
       explode(game.hero.x, game.hero.y);
       game.shields = 0;
       game.dying = DEATH_DELAY;
+      game.combo = 0;
+      game.comboT = 0;
       playSfx('explode');
       break;
     }
+  }
+  if (game.boss && Math.abs(game.boss.x - game.hero.x) < 32 && Math.abs(game.boss.y - game.hero.y) < 30) {
+    explode(game.boss.x, game.boss.y);
+    explode(game.hero.x, game.hero.y);
+    game.boss = null;
+    game.shields = 0;
+    game.dying = DEATH_DELAY;
+    game.combo = 0;
+    game.comboT = 0;
+    playSfx('explode');
+  }
+
+  // Powerups fall and are collected by contact.
+  for (const p of game.powerups) {
+    p.y += POWERUP_FALL * dt;
+    p.t += dt;
+  }
+  for (let i = 0; i < game.powerups.length; i++) {
+    const p = game.powerups[i];
+    if (Math.abs(p.x - game.hero.x) < 16 && Math.abs(p.y - game.hero.y) < 15) {
+      game.powerups.splice(i, 1);
+      game.pickupFx.push({ kind: p.kind, x: p.x, y: p.y, t: 0 });
+      game.pickupToast = { kind: p.kind, t: 0 };
+      const burst = applyPower(p.kind);
+      playSfx('pickup');
+      if (burst) playSfx('explode');
+      break;
+    }
+  }
+  game.powerups = game.powerups.filter((p) => p.y < PLAY_H + 8);
+
+  if (!game.boss && game.waveSpawned >= WAVE_QUOTA && game.aliens.length === 0) {
+    advanceWave();
   }
 
   stepBooms(dt);
@@ -1001,6 +1206,12 @@ function updatePlay(dt) {
 function stepBooms(dt) {
   for (const b of game.booms) b.t += dt;
   game.booms = game.booms.filter((b) => Math.floor(b.t / BOOM_FRAME) < 5);
+  for (const f of game.pickupFx) f.t += dt;
+  game.pickupFx = game.pickupFx.filter((f) => f.t < 0.45);
+  if (game.pickupToast) {
+    game.pickupToast.t += dt;
+    if (game.pickupToast.t > 1.5) game.pickupToast = null;
+  }
 }
 
 /* ============================================================================
@@ -1022,16 +1233,22 @@ function drawStarfield() {
     for (let col = 0; col < COLS; col++) {
       const mi = ((base + row) % MAP_ROWS + MAP_ROWS) % MAP_ROWS;
       const cell = game.map[mi * COLS + col];
-      const img = cell === 1 ? IMG.stars2 : cell === 2 ? IMG.earth : IMG.stars1;
+      const img = cell === 1 ? IMG.stars2 : IMG.stars1;
       const y = row * TILE + off;
       if (y > -TILE && y < PLAY_H) ctx.drawImage(img, col * TILE, y);
     }
   }
 }
 
+function drawPlanets() {
+  for (const p of game.planets) {
+    const size = 32 * p.scale;
+    ctx.drawImage(IMG.earth, p.x - size / 2, p.y - size / 2, size, size);
+  }
+}
+
 function drawPlayfield() {
   const heroImg = game.blink ? IMG.hero1 : IMG.hero0;
-  const alienImg = game.blink ? IMG.alien1 : IMG.alien0;
 
   for (const b of game.heroBolts) {
     drawCentered(IMG.trailUp, b.x, b.y + 4);
@@ -1041,11 +1258,123 @@ function drawPlayfield() {
     drawCentered(IMG.trailDn, b.x, b.y - 4);
     drawCentered(IMG.missile, b.x, b.y);
   }
-  for (const a of game.aliens) drawCentered(alienImg, a.x, a.y);
+  for (const a of game.aliens) {
+    const img = IMG.enemy[a.kind][game.blink ? 1 : 0];
+    if (a.hitT > 0) {
+      ctx.save();
+      ctx.filter = 'brightness(1.8) saturate(2)';
+      drawCentered(img, a.x, a.y);
+      ctx.restore();
+    } else {
+      drawCentered(img, a.x, a.y);
+    }
+    if (a.hp < ALIEN_TYPES[a.kind].hp) {
+      const x = a.x - 4, y = a.y - 19;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(x - 1, y - 1, 10, 4);
+      for (let i = 0; i < ALIEN_TYPES[a.kind].hp; i++) {
+        ctx.fillStyle = i < a.hp ? '#ff8c1e' : '#3d2a14';
+        ctx.fillRect(x + i * 4, y, 3, 2);
+      }
+      ctx.fillStyle = '#ff6614';
+      ctx.fillRect(a.x + 5, a.y + 7, 2, 2);
+    }
+  }
+  if (game.boss) {
+    const b = game.boss;
+    const img = IMG.enemy.bomber[game.blink ? 1 : 0];
+    ctx.save();
+    if (b.hitT > 0) ctx.filter = 'brightness(1.8) saturate(2)';
+    ctx.drawImage(img, b.x - 32, b.y - 31, 64, 62);
+    ctx.restore();
+  }
+  for (const p of game.powerups) {
+    const frame = Math.floor(p.t * 12) % 4;
+    drawCentered(IMG.powerup[p.kind][frame], p.x, p.y);
+  }
   if (game.dying <= 0) drawCentered(heroImg, game.hero.x, game.hero.y);
   for (const b of game.booms) {
     const frame = Math.min(4, Math.floor(b.t / BOOM_FRAME));
     drawCentered(IMG.boom[frame], b.x, b.y);
+  }
+  drawPickupFeedback();
+  drawOverlays();
+}
+
+function drawPickupFeedback() {
+  for (const f of game.pickupFx) {
+    const p = clamp(f.t / 0.45, 0, 1);
+    const color = POWER_TYPES[f.kind].color;
+    const radius = 4 + p * 26;
+    ctx.fillStyle = color;
+    for (let k = 0; k < 28; k++) {
+      const a = (Math.PI * 2 * k) / 28;
+      ctx.fillRect(Math.round(f.x + Math.cos(a) * radius), Math.round(f.y + Math.sin(a) * radius), 1, 1);
+      if (k % 7 === 0) {
+        ctx.fillStyle = '#fffbe6';
+        ctx.fillRect(Math.round(f.x + Math.cos(a) * (radius + 3)), Math.round(f.y + Math.sin(a) * (radius + 3)), 2, 2);
+        ctx.fillStyle = color;
+      }
+    }
+  }
+  if (game.pickupToast) {
+    const kind = game.pickupToast.kind;
+    const label = POWER_TYPES[kind].label;
+    const color = POWER_TYPES[kind].color;
+    const w = label.length * 8 + 30;
+    const x = Math.floor((W - w) / 2);
+    const y = game.boss ? 10 : 6;
+    ctx.fillStyle = 'rgba(2,2,10,.82)';
+    ctx.fillRect(x, y, w, 15);
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, 1);
+    ctx.fillRect(x, y + 14, w, 1);
+    ctx.fillRect(x, y, 1, 15);
+    ctx.fillRect(x + w - 1, y, 1, 15);
+    const frame = Math.floor(game.pickupToast.t * 12) % 4;
+    ctx.drawImage(IMG.powerup[kind][frame], x + 4, y + 2, 11, 11);
+    text8(label, x + 20, y + 4, color);
+  }
+}
+
+function drawOverlays() {
+  if (game.boss) {
+    const b = game.boss;
+    const x = 60, y = 2, w = 200;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x - 1, y - 1, w + 2, 7);
+    ctx.fillStyle = '#401010';
+    ctx.fillRect(x, y, w, 5);
+    ctx.fillStyle = '#ff521e';
+    ctx.fillRect(x, y, w * clamp(b.hp / b.maxHp, 0, 1), 5);
+  }
+  if (game.combo >= 2) {
+    const label = 'x' + Math.min(5, game.combo);
+    const w = label.length * 8 + 8;
+    ctx.fillStyle = 'rgba(2,2,10,.82)';
+    ctx.fillRect(4, 3, w, 13);
+    ctx.fillStyle = '#ffc72e';
+    ctx.fillRect(4, 3, w, 1);
+    ctx.fillRect(4, 15, w, 1);
+    ctx.fillRect(4, 3, 1, 13);
+    ctx.fillRect(3 + w, 3, 1, 13);
+    text8(label, 8, 6, '#ffc72e');
+    ctx.fillStyle = '#ff8c1a';
+    ctx.fillRect(4, 15, w * clamp(game.comboT / 3.5, 0, 1), 1);
+  }
+  if (game.waveBannerT > 0) {
+    const label = game.boss ? 'BOSS WAVE' : 'WAVE ' + game.wave;
+    const w = label.length * 8 + 22;
+    const x = Math.floor((W - w) / 2);
+    const y = game.boss ? 100 : 64;
+    ctx.fillStyle = 'rgba(2,2,10,.78)';
+    ctx.fillRect(x, y, w, 15);
+    ctx.fillStyle = '#ffc72e';
+    ctx.fillRect(x, y, w, 1);
+    ctx.fillRect(x, y + 14, w, 1);
+    ctx.fillRect(x, y, 1, 15);
+    ctx.fillRect(x + w - 1, y, 1, 15);
+    text8(label, x + 11, y + 4, '#ffc72e');
   }
 }
 
@@ -1070,6 +1399,12 @@ function drawHud() {
     const div = 10 ** (digits - 1 - i);
     const d = Math.floor(score / div) % 10;
     ctx.drawImage(IMG.digits[d], startX + i * 8, 182);
+  }
+  if (game.rapidT > 0) {
+    const frame = Math.floor(performance.now() / 100) % 4;
+    ctx.drawImage(IMG.powerup[1][frame], W - 24, 4, 20, 20);
+    ctx.fillStyle = '#ffbf1a';
+    ctx.fillRect(W - 24, 26, 20 * clamp(game.rapidT / RAPID_TIME, 0, 1), 2);
   }
 }
 
@@ -1306,6 +1641,7 @@ function draw() {
     drawHighScores(game.state === 'entry');
   } else {
     drawStarfield();
+    drawPlanets();
     drawPlayfield();
     drawHud();
   }
@@ -1466,6 +1802,17 @@ function loadImages() {
   }))).then(() => {
     IMG.boom = [IMG.explosion0, IMG.explosion1, IMG.explosion2, IMG.explosion3, IMG.explosion4];
     IMG.digits = [IMG.d0, IMG.d1, IMG.d2, IMG.d3, IMG.d4, IMG.d5, IMG.d6, IMG.d7, IMG.d8, IMG.d9];
+    IMG.enemy = {
+      grunt: [IMG.enemy_grunt_0, IMG.enemy_grunt_1],
+      scout: [IMG.enemy_scout_0, IMG.enemy_scout_1],
+      raider: [IMG.enemy_raider_0, IMG.enemy_raider_1],
+      bomber: [IMG.enemy_bomber_0, IMG.enemy_bomber_1],
+    };
+    IMG.powerup = [
+      [IMG.pu_shield_0, IMG.pu_shield_1, IMG.pu_shield_2, IMG.pu_shield_3],
+      [IMG.pu_rapid_0, IMG.pu_rapid_1, IMG.pu_rapid_2, IMG.pu_rapid_3],
+      [IMG.pu_bomb_0, IMG.pu_bomb_1, IMG.pu_bomb_2, IMG.pu_bomb_3],
+    ];
     imagesReady = true;
   });
 }

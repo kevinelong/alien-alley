@@ -23,10 +23,11 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "web/template.html"
 OUT = ROOT / "alien-alley.html"
-VERSION = "0.7.0"
+VERSION = "0.10.1"
 
 GFX = ROOT / "assets/gfx/qb64"
 AUDIO = ROOT / "assets/audio"
+GENERATED = ROOT / "assets/generated"
 
 IMAGES = {
     "title": ("title.png", "Title page. Opaque, 320x200."),
@@ -60,7 +61,18 @@ MUSIC = {
 SOUNDS = {
     "laser": ("laser.wav", "Shot sound, 11 kHz 16-bit mono."),
     "explode": ("explode.wav", "Explosion sound, 11 kHz 16-bit mono."),
+    "pickup": ("pickup.wav", "Two-tone powerup chime, 22 kHz 16-bit mono."),
 }
+
+EXTRA_IMAGES = []
+for k in ("grunt", "scout", "raider", "bomber"):
+    for f in (0, 1):
+        EXTRA_IMAGES.append((f"enemy_{k}_{f}", GENERATED / "enemies" / f"{k}-{f}.png",
+                             f"{k.title()} frame {f}."))
+for k in ("shield", "rapid", "bomb"):
+    for f in range(4):
+        EXTRA_IMAGES.append((f"pu_{k}_{f}", GENERATED / "powerups" / f"{k}-{f}.png",
+                             f"{k.title()} capsule frame {f}."))
 
 
 def data_uri(path: Path, mime: str) -> str:
@@ -83,6 +95,12 @@ def main() -> int:
         w, h = Image.open(p).size
         total += p.stat().st_size
         rows.append((name, f"{w}x{h}", p.stat().st_size, role))
+
+    for key, p, role in EXTRA_IMAGES:
+        assets["images"][key] = data_uri(p, "image/png")
+        w, h = Image.open(p).size
+        total += p.stat().st_size
+        rows.append((p.name, f"{w}x{h}", p.stat().st_size, role))
 
     for key, (name, role) in MUSIC.items():
         p = AUDIO / "music" / name
