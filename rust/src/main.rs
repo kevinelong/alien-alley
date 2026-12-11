@@ -240,6 +240,22 @@ fn check_grid_frame(img: &Image, ox: f32, oy: f32, scale: i32, gap: i32) -> (u64
     best
 }
 
+fn next_window_preset(current_width: f32) -> (f32, f32) {
+    const PRESETS: [(f32, f32); 3] = [(960.0, 600.0), (1280.0, 800.0), (1600.0, 1000.0)];
+    let nearest = PRESETS
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            (a.0 - current_width)
+                .abs()
+                .partial_cmp(&(b.0 - current_width).abs())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .map(|(i, _)| i)
+        .unwrap_or(0);
+    PRESETS[(nearest + 1) % PRESETS.len()]
+}
+
 fn window_conf() -> Conf {
     // `--window 1280x800` sets an exact integer scale (4x at 1280x800).
     let args: Vec<String> = env::args().collect();
@@ -329,6 +345,7 @@ async fn main() {
     }
     let mut record_i: u32 = 0;
     let mut record_next: f64 = 0.0;
+    let mut fullscreen = false;
     let bench_start = get_time();
     let mut frame: u64 = 0;
     loop {
@@ -337,6 +354,20 @@ async fn main() {
         if is_key_pressed(KeyCode::Escape) {
             game.persist();
             std::process::exit(0);
+        }
+        if is_key_pressed(KeyCode::F2) {
+            if fullscreen {
+                set_fullscreen(false);
+                fullscreen = false;
+            }
+            let (w, h) = next_window_preset(screen_width());
+            request_new_screen_size(w, h);
+            eprintln!("window: {}x{}", w, h);
+        }
+        if is_key_pressed(KeyCode::F11) {
+            fullscreen = !fullscreen;
+            set_fullscreen(fullscreen);
+            eprintln!("fullscreen: {}", fullscreen);
         }
         // Grid shortcuts must not fire while a high-score name is being typed.
         let typing = game.state == State::Entry;
@@ -471,5 +502,17 @@ async fn main() {
         }
         next_frame().await;
         frame += 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::next_window_preset;
+
+    #[test]
+    fn window_preset_cycle() {
+        assert_eq!(next_window_preset(960.0), (1280.0, 800.0));
+        assert_eq!(next_window_preset(1280.0), (1600.0, 1000.0));
+        assert_eq!(next_window_preset(1600.0), (960.0, 600.0));
     }
 }

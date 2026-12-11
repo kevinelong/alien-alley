@@ -86,6 +86,8 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 | `Space`, `Ctrl`, `Alt`, left click | Fire (edge-triggered, one volley per press) |
 | `Space`, `Enter`, `K` (title) | Start |
 | `R` | Restart a game |
+| `F2` | Cycle window presets: 960×600 → 1280×800 → 1600×1000 |
+| `F11` | Toggle fullscreen |
 | `Esc` | Return to the title (Rust exits; HTML returns to title) |
 
 ## Repository layout
@@ -93,7 +95,7 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.7.0
+rust/                     Cargo package, version 0.10.0
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
@@ -519,7 +521,7 @@ credits attached when redistributing.
 
 ## Version
 
-`0.9.0` — Rust desktop wave/boss/combo overlays: eight-alien waves, a boss every fifth wave with a top health bar, combo multiplier and wave banners. Not yet republished as a Windows release. `0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
+`0.10.0` — F2 window-preset cycle (960×600 / 1280×800 / 1600×1000) and F11 fullscreen. `0.9.0` — Rust desktop wave/boss/combo overlays: eight-alien waves, a boss every fifth wave with a top health bar, combo multiplier and wave banners. Not yet republished as a Windows release. `0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
 Raider, Bomber), shield/rapid-fire/super-bomb powerups, pickup toast/burst/chime,
 the Bomber hit flash/health pips/scar, wave/combo overlays and the every-fifth-wave
 boss. The C, HTML and Android targets remain the 0.7.0 baseline. Overlay layout
