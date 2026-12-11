@@ -61,6 +61,7 @@ struct Opts {
     shields: i32,
     touch_keys: bool,
     demo: bool,
+    demo_overlays: bool,
     record: Option<String>,
     record_fps: f32,
 }
@@ -81,6 +82,7 @@ fn parse_opts() -> Opts {
         shields: 5,
         touch_keys: false,
         demo: false,
+        demo_overlays: false,
         record: None,
         record_fps: 12.0,
         grid_check: false,
@@ -117,6 +119,10 @@ fn parse_opts() -> Opts {
             }
             "--demo" => {
                 o.demo = true;
+                i += 1;
+            }
+            "--demo-overlays" => {
+                o.demo_overlays = true;
                 i += 1;
             }
             "--record" if i + 1 < args.len() => {
@@ -302,6 +308,9 @@ async fn main() {
     }
     if opts.demo {
         game.demo_playfield();
+    }
+    if opts.demo_overlays {
+        game.demo_overlays();
     }
     let (fb_w, fb_h) = macroquad::miniquad::window::screen_size();
     let dpi = macroquad::miniquad::window::dpi_scale();

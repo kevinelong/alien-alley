@@ -86,6 +86,25 @@ prototype:
   that is test-only behaviour.
 - C, HTML and Android parity is not included.
 
+## Wave, combo and boss overlays
+
+- Alien waves release **8 aliens**; the next wave starts after the field clears.
+- Every **fifth wave** is a boss wave: a 2× Bomber commander with a 20+ HP bar.
+- The boss bar is a 200×5 px top strip; the combo badge sits top-left; the
+  pickup toast moves below the boss bar; the WAVE/BOSS WAVE banner sits below
+  the boss sprite.
+- Combo increments on each kill, resets on shield damage/ram, expires after
+  3.5 s; the multiplier caps at ×5 and multiplies the kill score.
+
+Overlay layout captured at both requested resolutions:
+
+- `docs/images/overlays-1280x800.png`
+- `docs/images/overlays-960x600.png`
+
+The overlays remain inside the 320×200 target, so they go through the same
+screen-door shader as the game. No HUD shrink or native-resolution change was
+needed.
+
 ## Assets
 
 - `assets/generated/enemies/{grunt,scout,raider,bomber}-{0,1}.png`

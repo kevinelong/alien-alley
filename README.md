@@ -29,8 +29,9 @@ to Ogg. The HUD, title page, ships, planets and explosions are the original
 PCX art, converted once and shared by all three targets.
 
 The **Rust desktop target additionally carries an experimental gameplay layer**:
-four enemy classes and shield, rapid-fire and super-bomb drops. That layer is
-not in the C, HTML or Android targets yet. Rules, feedback, the Bomber damage
+four enemy classes, shield/rapid-fire/super-bomb drops, wave banners, a kill
+combo and an every-fifth-wave boss with a top health bar. That layer is not in
+the C, HTML or Android targets yet. Rules, feedback, the Bomber damage
 state and the recorded demo are documented in
 [`docs/ENEMY-POWERUPS.md`](docs/ENEMY-POWERUPS.md).
 
@@ -518,10 +519,11 @@ credits attached when redistributing.
 
 ## Version
 
-`0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
+`0.9.0` — Rust desktop wave/boss/combo overlays: eight-alien waves, a boss every fifth wave with a top health bar, combo multiplier and wave banners. Not yet republished as a Windows release. `0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
 Raider, Bomber), shield/rapid-fire/super-bomb powerups, pickup toast/burst/chime,
-and the Bomber hit flash/health pips/scar. The C, HTML and Android targets remain
-the 0.7.0 baseline. `0.7.0` — GitHub Pages entry point (`index.html`) and live web app. `0.6.1` — HTML gun-blink rate aligned with Rust/1994 (1/7 s). `0.6.0` — the screen-door grid is on by default at every window size; low
+the Bomber hit flash/health pips/scar, wave/combo overlays and the every-fifth-wave
+boss. The C, HTML and Android targets remain the 0.7.0 baseline. Overlay layout
+was verified at 1280×800 and 960×600 (`docs/images/overlays-*.png`). `0.7.0` — GitHub Pages entry point (`index.html`) and live web app. `0.6.1` — HTML gun-blink rate aligned with Rust/1994 (1/7 s). `0.6.0` — the screen-door grid is on by default at every window size; low
 resolutions use the mono 2+1/1+1 pitch instead of being auto-resized. Use
 `--no-grid` to start without it. `0.5.10` — `--shields 1..5` test override, for proving hits with fewer shields.
 `0.5.9` — alien bolts now hit the full 32×31 hero extents; the old 9px

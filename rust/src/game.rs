@@ -48,6 +48,8 @@ const EXPLOSION_FRAME_TIME: f32 = 0.045;
 const POWERUP_FALL: f32 = 45.0;
 const RAPID_TIME: f32 = 8.0;
 const RAPID_COOLDOWN: f32 = 0.085;
+const WAVE_QUOTA: u32 = 8;
+const BOSS_EVERY: u32 = 5;
 const INTRO_PAGE_TIME: f32 = 3.0;
 const HS_LEN: usize = 10;
 const HS_NAME_MAX: usize = 20;
@@ -288,6 +290,17 @@ struct Boom {
     t: f32,
 }
 
+#[derive(Clone, Copy)]
+struct Boss {
+    x: f32,
+    y: f32,
+    vx: f32,
+    hp: i32,
+    max_hp: i32,
+    fire_t: f32,
+    hit_t: f32,
+}
+
 pub(crate) struct Game {
     pub(crate) state: State,
     map: [u8; COLS * MAP_ROWS],
@@ -314,6 +327,12 @@ pub(crate) struct Game {
     demo_mode: bool,
     demo_t: f32,
     demo_wave: bool,
+    wave: u32,
+    wave_spawned: u32,
+    wave_banner_t: f32,
+    combo: u32,
+    combo_t: f32,
+    boss: Option<Boss>,
     blink_t: f32,
     blink: bool,
     dying: f32,
@@ -371,6 +390,12 @@ impl Game {
             demo_mode: false,
             demo_t: 0.0,
             demo_wave: false,
+            wave: 1,
+            wave_spawned: 0,
+            wave_banner_t: 0.0,
+            combo: 0,
+            combo_t: 0.0,
+            boss: None,
             blink_t: 0.0,
             blink: false,
             dying: 0.0,
@@ -478,6 +503,12 @@ impl Game {
         self.demo_mode = false;
         self.demo_t = 0.0;
         self.demo_wave = false;
+        self.wave = 1;
+        self.wave_spawned = 0;
+        self.wave_banner_t = 1.6;
+        self.combo = 0;
+        self.combo_t = 0.0;
+        self.boss = None;
         self.dying = 0.0;
         self.seed_map();
         self.state = State::Play;
@@ -487,6 +518,64 @@ impl Game {
         if self.booms.len() < 8 {
             self.booms.push(Boom { x, y, t: 0.0 });
         }
+    }
+
+    fn award_kill(&mut self, points: u32) {
+        self.combo = self.combo.saturating_add(1);
+        self.combo_t = 3.5;
+        let mult = self.combo.clamp(1, 5);
+        self.score = self.score.saturating_add(points.saturating_mul(mult));
+    }
+
+    fn spawn_boss(&mut self) {
+        let tier = (self.wave / BOSS_EVERY).max(1) as i32;
+        let hp = 20 + (tier - 1) * 10;
+        self.boss = Some(Boss {
+            x: W * 0.5,
+            y: 60.0,
+            vx: 55.0,
+            hp,
+            max_hp: hp,
+            fire_t: 1.0,
+            hit_t: 0.0,
+        });
+        self.wave_spawned = WAVE_QUOTA;
+    }
+
+    fn advance_wave(&mut self) {
+        self.wave += 1;
+        self.wave_spawned = 0;
+        self.wave_banner_t = 1.8;
+        self.spawn_t = 0.8;
+        if self.wave % BOSS_EVERY == 0 {
+            self.spawn_boss();
+        }
+    }
+
+    pub(crate) fn demo_overlays(&mut self) {
+        self.start();
+        self.wave = 5;
+        self.wave_banner_t = 1.8;
+        self.hero_x = 55.0;
+        self.hero_y = 150.0;
+        self.combo = 4;
+        self.combo_t = 3.0;
+        self.spawn_t = 9999.0;
+        self.aliens.clear();
+        self.powerups.clear();
+        self.boss = Some(Boss {
+            x: W * 0.5,
+            y: 60.0,
+            vx: 55.0,
+            hp: 12,
+            max_hp: 20,
+            fire_t: 99.0,
+            hit_t: 0.0,
+        });
+        self.pickup_toast = Some(PickupToast {
+            kind: PowerUpKind::Rapid,
+            t: 0.0,
+        });
     }
 
     fn maybe_drop(&mut self, kind: AlienKind, x: f32, y: f32) {
@@ -787,6 +876,13 @@ impl Game {
 
         self.rapid_t = (self.rapid_t - dt).max(0.0);
         self.fire_cd = (self.fire_cd - dt).max(0.0);
+        self.wave_banner_t = (self.wave_banner_t - dt).max(0.0);
+        if self.combo_t > 0.0 {
+            self.combo_t -= dt;
+            if self.combo_t <= 0.0 {
+                self.combo = 0;
+            }
+        }
 
         if self.demo_mode {
             self.demo_t += dt;
@@ -811,6 +907,33 @@ impl Game {
                     demo_alien(AlienKind::Grunt, 160.0, 88.0),
                 ];
             }
+        }
+
+        let mut boss_shot = None;
+        if let Some(boss) = &mut self.boss {
+            boss.hit_t = (boss.hit_t - dt).max(0.0);
+            boss.x += boss.vx * dt;
+            if boss.x < 48.0 {
+                boss.x = 48.0;
+                boss.vx = boss.vx.abs();
+            } else if boss.x > W - 48.0 {
+                boss.x = W - 48.0;
+                boss.vx = -boss.vx.abs();
+            }
+            boss.fire_t -= dt;
+            if boss.fire_t <= 0.0 && !self.demo_mode {
+                boss.fire_t = 1.35;
+                boss_shot = Some((boss.x, boss.y));
+            }
+        }
+        if let Some((bx, by)) = boss_shot {
+            for dx in [-16.0, 0.0, 16.0] {
+                self.alien_bolts.push(AlienBolt {
+                    x: bx + dx,
+                    y: by + 26.0,
+                });
+            }
+            // Audio pass is not needed for the boss volley.
         }
 
         // Hero input.
@@ -871,9 +994,15 @@ impl Game {
         }
         self.hero_bolts.retain(|b| b.y > -16.0);
 
-        // Alien spawns, matching the original 40..80 frame cadence.
+        // Alien spawns, matching the original 40..80 frame cadence. A wave
+        // releases WAVE_QUOTA aliens; the next begins only after the field is
+        // clear. Every fifth wave is a boss encounter.
         self.spawn_t -= dt;
-        if self.spawn_t <= 0.0 {
+        if !self.demo_mode
+            && self.boss.is_none()
+            && self.wave_spawned < WAVE_QUOTA
+            && self.spawn_t <= 0.0
+        {
             if self.aliens.len() < 4 {
                 let roll = self.rand();
                 let kind = if roll < 0.10 {
@@ -899,6 +1028,7 @@ impl Game {
                     drift_t,
                     fire_t,
                 });
+                self.wave_spawned += 1;
             }
             self.spawn_t = self.rand_range(1.1, 2.3);
         }
@@ -991,6 +1121,23 @@ impl Game {
                 }
             }
         }
+        let mut boss_dead = false;
+        if let Some(boss) = &mut self.boss {
+            for (bi, bolt) in self.hero_bolts.iter().enumerate() {
+                if bolt_used[bi] {
+                    continue;
+                }
+                if (boss.x - bolt.x).abs() < 32.0 && (boss.y - bolt.y).abs() < 30.0 {
+                    bolt_used[bi] = true;
+                    boss.hp -= 1;
+                    boss.hit_t = 0.12;
+                    if boss.hp <= 0 {
+                        boss_dead = true;
+                    }
+                    break;
+                }
+            }
+        }
         self.hero_bolts = self
             .hero_bolts
             .iter()
@@ -1002,9 +1149,16 @@ impl Game {
         for &ai in dead_aliens.iter().rev() {
             let a = self.aliens.swap_remove(ai);
             self.explode(a.x, a.y);
-            self.score = self.score.saturating_add(a.kind.points());
+            self.award_kill(a.kind.points());
             self.maybe_drop(a.kind, a.x, a.y);
             audio.explode();
+        }
+        if boss_dead {
+            if let Some(boss) = self.boss.take() {
+                self.explode(boss.x, boss.y);
+                self.award_kill(500);
+                audio.explode();
+            }
         }
 
         // alien bolts vs hero
@@ -1019,6 +1173,8 @@ impl Game {
             !d
         });
         if hit {
+            self.combo = 0;
+            self.combo_t = 0.0;
             self.shields -= 1;
             if self.shields <= 0 {
                 self.shields = 0;
@@ -1042,6 +1198,22 @@ impl Game {
             self.explode(self.hero_x, self.hero_y);
             self.shields = 0;
             self.dying = DEATH_DELAY;
+            self.combo = 0;
+            self.combo_t = 0.0;
+            audio.explode();
+        }
+        let boss_ram = self.boss.map_or(false, |b| {
+            (b.x - self.hero_x).abs() < 32.0 && (b.y - self.hero_y).abs() < 30.0
+        });
+        if boss_ram {
+            if let Some(b) = self.boss.take() {
+                self.explode(b.x, b.y);
+            }
+            self.explode(self.hero_x, self.hero_y);
+            self.shields = 0;
+            self.dying = DEATH_DELAY;
+            self.combo = 0;
+            self.combo_t = 0.0;
             audio.explode();
         }
 
@@ -1076,6 +1248,14 @@ impl Game {
             }
         }
         self.powerups.retain(|p| p.y < PLAY_H + 8.0);
+
+        if !self.demo_mode
+            && self.boss.is_none()
+            && self.wave_spawned >= WAVE_QUOTA
+            && self.aliens.is_empty()
+        {
+            self.advance_wave();
+        }
 
         self.step_booms(dt);
     }
@@ -1424,6 +1604,24 @@ impl Game {
                 draw_rectangle(a.x + 5.0, a.y + 7.0, 2.0, 2.0, Color::new(1.0, 0.4, 0.08, 1.0));
             }
         }
+        if let Some(boss) = &self.boss {
+            let tex = &gfx.alien[AlienKind::Bomber as usize][self.blink as usize];
+            let tint = if boss.hit_t > 0.0 {
+                Color::new(1.0, 0.3, 0.18, 1.0)
+            } else {
+                WHITE
+            };
+            draw_texture_ex(
+                tex,
+                boss.x - 32.0,
+                boss.y - 31.0,
+                tint,
+                DrawTextureParams {
+                    dest_size: Some(vec2(64.0, 62.0)),
+                    ..Default::default()
+                },
+            );
+        }
         for p in &self.powerups {
             let frame = ((p.t * 12.0) as usize) % 4;
             draw_texture_centered(&gfx.powerup[p.kind as usize][frame], p.x, p.y, WHITE);
@@ -1436,6 +1634,45 @@ impl Game {
             draw_texture_centered(&gfx.boom[frame], b.x, b.y, WHITE);
         }
         self.draw_pickup_feedback(gfx);
+        self.draw_overlays(gfx);
+    }
+
+    fn draw_overlays(&self, gfx: &Gfx) {
+        if let Some(boss) = &self.boss {
+            let w = 200.0;
+            let x = (W - w) * 0.5;
+            let y = 2.0;
+            draw_rectangle(x - 1.0, y - 1.0, w + 2.0, 7.0, BLACK);
+            draw_rectangle(x, y, w, 5.0, Color::new(0.25, 0.04, 0.04, 1.0));
+            let frac = (boss.hp as f32 / boss.max_hp.max(1) as f32).clamp(0.0, 1.0);
+            draw_rectangle(x, y, w * frac, 5.0, Color::new(1.0, 0.32, 0.12, 1.0));
+        }
+
+        if self.combo >= 2 {
+            let label = format!("x{}", self.combo.clamp(2, 5));
+            let w = label.chars().count() as f32 * 8.0 + 8.0;
+            let x = 4.0;
+            let y = 3.0;
+            draw_rectangle(x, y, w, 13.0, Color::new(0.02, 0.02, 0.04, 0.82));
+            draw_rectangle_lines(x, y, w, 13.0, 1.0, Color::new(1.0, 0.78, 0.18, 1.0));
+            self.text8(gfx, &label, x + 4.0, y + 3.0, WHITE);
+            let frac = (self.combo_t / 3.5).clamp(0.0, 1.0);
+            draw_rectangle(x, y + 12.0, w * frac, 1.0, Color::new(1.0, 0.55, 0.1, 1.0));
+        }
+
+        if self.wave_banner_t > 0.0 {
+            let text = if self.boss.is_some() {
+                "BOSS WAVE".to_string()
+            } else {
+                format!("WAVE {}", self.wave)
+            };
+            let w = text.chars().count() as f32 * 8.0 + 22.0;
+            let x = ((W - w) * 0.5).floor();
+            let y = if self.boss.is_some() { 100.0 } else { 64.0 };
+            draw_rectangle(x, y, w, 15.0, Color::new(0.02, 0.02, 0.04, 0.78));
+            draw_rectangle_lines(x, y, w, 15.0, 1.0, Color::new(1.0, 0.78, 0.18, 1.0));
+            self.text8(gfx, &text, x + 11.0, y + 4.0, WHITE);
+        }
     }
 
     fn pickup_color(kind: PowerUpKind) -> Color {
@@ -1479,7 +1716,7 @@ impl Game {
             let color = Self::pickup_color(toast.kind);
             let w = label.chars().count() as f32 * 8.0 + 30.0;
             let x = ((W - w) * 0.5).floor();
-            let y = 6.0;
+            let y = if self.boss.is_some() { 10.0 } else { 6.0 };
             draw_rectangle(
                 x,
                 y,
@@ -1657,6 +1894,27 @@ mod tests {
         assert!(burst);
         assert!(g.aliens.is_empty());
         assert_eq!(g.score, 15);
+    }
+
+    #[test]
+    fn waves_spawn_boss_and_combo_multiplies() {
+        let mut g = Game::new(1);
+        g.start();
+        g.wave = 4;
+        g.advance_wave();
+        assert_eq!(g.wave, 5);
+        assert!(g.boss.is_some());
+        assert!(g.wave_banner_t > 0.0);
+        assert_eq!(g.wave_spawned, WAVE_QUOTA);
+
+        g.combo = 0;
+        g.score = 0;
+        g.award_kill(10);
+        assert_eq!(g.combo, 1);
+        assert_eq!(g.score, 10);
+        g.award_kill(10);
+        assert_eq!(g.combo, 2);
+        assert_eq!(g.score, 30);
     }
 
     #[test]
