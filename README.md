@@ -488,6 +488,13 @@ pixels, including linear-gain clipping, tone-mapped gain, mono/RGB and the soft
 virtual-unit mask. Full math, lattice measurements and reproduction commands:
 `docs/SCREEN-DOOR.md`.
 
+## Background planets
+
+The Rust build keeps Earth outside the random star map as independent
+`Planet` entities with continuous positions and off-screen-only respawns. This
+removes the tile-row/map-wrap hop. See [`docs/PLANETS.md`](docs/PLANETS.md);
+`--demo-planet` is the repeatable pass.
+
 ## Child screens
 
 The 1994 flow is restored, not just the shooter:
@@ -521,7 +528,7 @@ credits attached when redistributing.
 
 ## Version
 
-`0.10.0` — F2 window-preset cycle (960×600 / 1280×800 / 1600×1000) and F11 fullscreen. `0.9.0` — Rust desktop wave/boss/combo overlays: eight-alien waves, a boss every fifth wave with a top health bar, combo multiplier and wave banners. Not yet republished as a Windows release. `0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
+`0.10.1` — background planets are independent scrolling entities with off-screen-only respawns, removing the star-map tile hop. `0.10.0` — F2 window-preset cycle (960×600 / 1280×800 / 1600×1000) and F11 fullscreen. `0.9.0` — Rust desktop wave/boss/combo overlays: eight-alien waves, a boss every fifth wave with a top health bar, combo multiplier and wave banners. Not yet republished as a Windows release. `0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
 Raider, Bomber), shield/rapid-fire/super-bomb powerups, pickup toast/burst/chime,
 the Bomber hit flash/health pips/scar, wave/combo overlays and the every-fifth-wave
 boss. The C, HTML and Android targets remain the 0.7.0 baseline. Overlay layout

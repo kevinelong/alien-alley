@@ -291,6 +291,14 @@ struct Boom {
 }
 
 #[derive(Clone, Copy)]
+struct Planet {
+    x: f32,
+    y: f32,
+    vy: f32,
+    scale: f32,
+}
+
+#[derive(Clone, Copy)]
 struct Boss {
     x: f32,
     y: f32,
@@ -325,6 +333,7 @@ pub(crate) struct Game {
     rapid_t: f32,
     fire_cd: f32,
     demo_mode: bool,
+    planet_demo: bool,
     demo_t: f32,
     demo_wave: bool,
     wave: u32,
@@ -333,6 +342,7 @@ pub(crate) struct Game {
     combo: u32,
     combo_t: f32,
     boss: Option<Boss>,
+    planets: Vec<Planet>,
     blink_t: f32,
     blink: bool,
     dying: f32,
@@ -388,6 +398,7 @@ impl Game {
             rapid_t: 0.0,
             fire_cd: 0.0,
             demo_mode: false,
+            planet_demo: false,
             demo_t: 0.0,
             demo_wave: false,
             wave: 1,
@@ -396,6 +407,7 @@ impl Game {
             combo: 0,
             combo_t: 0.0,
             boss: None,
+            planets: Vec::with_capacity(2),
             blink_t: 0.0,
             blink: false,
             dying: 0.0,
@@ -425,13 +437,7 @@ impl Game {
         for cell in self.map.iter_mut() {
             rng = mix64(rng);
             let r = (rng >> 40) as f32 / (1u64 << 24) as f32;
-            *cell = if r < 0.02 {
-                2
-            } else if r < 0.30 {
-                1
-            } else {
-                0
-            };
+            *cell = if r < 0.30 { 1 } else { 0 };
         }
         self.rng = rng;
     }
@@ -501,6 +507,7 @@ impl Game {
         self.rapid_t = 0.0;
         self.fire_cd = 0.0;
         self.demo_mode = false;
+        self.planet_demo = false;
         self.demo_t = 0.0;
         self.demo_wave = false;
         self.wave = 1;
@@ -509,6 +516,10 @@ impl Game {
         self.combo = 0;
         self.combo_t = 0.0;
         self.boss = None;
+        self.planets = vec![
+            Planet { x: 265.0, y: 52.0, vy: SCROLL_SPEED * 0.52, scale: 1.0 },
+            Planet { x: 64.0, y: -24.0, vy: SCROLL_SPEED * 0.34, scale: 0.72 },
+        ];
         self.dying = 0.0;
         self.seed_map();
         self.state = State::Play;
@@ -576,6 +587,25 @@ impl Game {
             kind: PowerUpKind::Rapid,
             t: 0.0,
         });
+    }
+
+    pub(crate) fn demo_planet(&mut self) {
+        self.start();
+        self.demo_mode = true;
+        self.planet_demo = true;
+        self.spawn_t = 9999.0;
+        self.aliens.clear();
+        self.powerups.clear();
+        self.boss = None;
+        self.wave_banner_t = 0.0;
+        self.combo = 0;
+        self.pickup_toast = None;
+        self.hero_x = W * 0.5;
+        self.hero_y = 150.0;
+        self.planets = vec![
+            Planet { x: 265.0, y: 10.0, vy: SCROLL_SPEED * 0.52, scale: 1.0 },
+            Planet { x: 64.0, y: -28.0, vy: SCROLL_SPEED * 0.34, scale: 0.72 },
+        ];
     }
 
     fn maybe_drop(&mut self, kind: AlienKind, x: f32, y: f32) {
@@ -884,7 +914,7 @@ impl Game {
             }
         }
 
-        if self.demo_mode {
+        if self.demo_mode && !self.planet_demo {
             self.demo_t += dt;
             let target = if self.demo_t < 0.8 {
                 55.0
@@ -1262,6 +1292,17 @@ impl Game {
 
     fn step_background(&mut self, dt: f32) {
         self.scroll = (self.scroll + SCROLL_SPEED * dt) % (TILE * MAP_ROWS as f32);
+        let mut rng = self.rng;
+        for p in &mut self.planets {
+            p.y += p.vy * dt;
+            let limit = PLAY_H + 32.0 * p.scale;
+            if p.y > limit {
+                rng = mix64(rng);
+                p.y = -32.0 * p.scale;
+                p.x = 16.0 + ((rng >> 40) as f32 / (1u64 << 24) as f32) * (W - 32.0);
+            }
+        }
+        self.rng = rng;
     }
 
     fn step_booms(&mut self, dt: f32) {
@@ -1292,6 +1333,7 @@ impl Game {
             }
             State::Play => {
                 self.draw_starfield(gfx);
+                self.draw_planets(gfx);
                 self.draw_play(gfx);
                 self.draw_hud(gfx);
             }
@@ -1556,16 +1598,28 @@ impl Game {
             for col in 0..COLS {
                 let mi = (base + row).rem_euclid(MAP_ROWS as i64) as usize;
                 let cell = self.map[mi * COLS + col];
-                let t = match cell {
-                    1 => &gfx.stars[1],
-                    2 => &gfx.earth,
-                    _ => &gfx.stars[0],
-                };
+                let t = if cell == 1 { &gfx.stars[1] } else { &gfx.stars[0] };
                 let y = row as f32 * TILE + off;
                 if y > -TILE && y < PLAY_H {
                     draw_texture(t, col as f32 * TILE, y, WHITE);
                 }
             }
+        }
+    }
+
+    fn draw_planets(&self, gfx: &Gfx) {
+        for p in &self.planets {
+            let size = 32.0 * p.scale;
+            draw_texture_ex(
+                &gfx.earth,
+                p.x - size * 0.5,
+                p.y - size * 0.5,
+                WHITE,
+                DrawTextureParams {
+                    dest_size: Some(vec2(size, size)),
+                    ..Default::default()
+                },
+            );
         }
     }
 
@@ -1894,6 +1948,18 @@ mod tests {
         assert!(burst);
         assert!(g.aliens.is_empty());
         assert_eq!(g.score, 15);
+    }
+
+    #[test]
+    fn planets_respawn_only_offscreen() {
+        let mut g = Game::new(1);
+        g.start();
+        assert!(g.map.iter().all(|&c| c <= 1));
+        let limit = PLAY_H + 32.0 * g.planets[0].scale + 1.0;
+        g.planets[0].y = limit;
+        g.step_background(0.01);
+        assert!(g.planets[0].y < 0.0);
+        assert!((16.0..=W - 16.0).contains(&g.planets[0].x));
     }
 
     #[test]
