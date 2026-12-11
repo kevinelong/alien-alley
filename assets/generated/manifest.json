@@ -5,7 +5,7 @@
   "source": "assets/gfx/qb64/alien0.png",
   "transparent_index": 0,
   "palette": "assets/palette.json",
-  "stipple": 0.18,
+  "stipple": 0.36,
   "enemies": [
     {
       "slug": "grunt",

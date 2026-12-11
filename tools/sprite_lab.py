@@ -155,6 +155,7 @@ def colorize_base(src, r, seed=0, stipple=0.18):
         body = [0]
     lo, hi = body[0], body[-1]
     out = np.zeros_like(arr)
+    alpha = arr[:, :, 3] > 0
     for y, x in zip(ys, xs):
         R, G, B, A = map(int, arr[y, x])
         lum = 0.2126 * R + 0.7152 * G + 0.0722 * B
@@ -162,7 +163,15 @@ def colorize_base(src, r, seed=0, stipple=0.18):
             t = (lum - lo) / max(1.0, hi - lo)
             # A little random static between adjacent VGA ramp steps. This is
             # the stippled blend the originals use; no anti-aliased grey.
-            d = (hash01(x, y, seed) - 0.5) * stipple
+            edge = False
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    yy, xx = y + dy, x + dx
+                    if yy < 0 or xx < 0 or yy >= alpha.shape[0] or xx >= alpha.shape[1] or not alpha[yy, xx]:
+                        edge = True
+            # Keep the silhouette readable; texture the interior.
+            local = stipple * (0.30 if edge else 1.0)
+            d = (hash01(x, y, seed) - 0.5) * local
             t = min(1.0, max(0.0, t + d))
             idx = min(len(r) - 1, max(0, int(round(t * (len(r) - 1)))))
             col = r[idx]
@@ -491,7 +500,7 @@ POWERUPS = [
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seed", type=int, default=1994)
-    ap.add_argument("--stipple", type=float, default=0.18)
+    ap.add_argument("--stipple", type=float, default=0.36)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--sheet", type=Path, default=DEFAULT_SHEET)
     args = ap.parse_args()
