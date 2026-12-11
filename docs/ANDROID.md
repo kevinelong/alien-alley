@@ -14,7 +14,7 @@ rust/target/android-artifacts/debug/apk/alien-alley.apk
 Verified with `aapt dump badging` and `apksigner verify`:
 
 ```text
-package com.kevinelong.alienalley, versionName 0.7.0
+package com.kevinelong.alienalley, versionName 0.10.1
 compileSdk 33, targetSdk 33, minSdk 26
 native ABIs: arm64-v8a, x86_64
 landscape, fullscreen, OpenGL ES 3.0
@@ -24,12 +24,15 @@ size: ~24 MB debug (multi-ABI)
 
 Installed and run on an API 33 x86_64 emulator (WHPX, SwiftShader):
 
-![Android title](images/android-title.png)
-![Android gameplay](images/android-play.png)
+![Android 0.10.1 title](images/android-0.10.1-title.png)
+![Android 0.10.1 gameplay](images/android-0.10.1-play.png)
 
-Touch drag moved the ship and tap fired a bolt. The entry screen now has an
-in-game touch keyboard, and its score table survives an app restart/reinstall.
-The APK is debug-signed and has no custom icon.
+Touch drag moves the ship and tap fires. The Android build carries the same
+expanded gameplay as the Rust desktop and web app: four enemy classes,
+shield/rapid-fire/super-bomb drops, eight-alien waves, a fifth-wave boss,
+combo/wave overlays and independent planets. The entry screen has an in-game
+touch keyboard, and its score table survives an app restart/reinstall. The APK
+is debug-signed and has no custom icon.
 
 ![Android high-score keyboard](images/android-keyboard.png)
 ![Android high scores after restart](images/android-scores.png)
@@ -37,8 +40,8 @@ The APK is debug-signed and has no custom icon.
 ## What exists in the source
 
 - `rust/Cargo.toml` Android metadata: `com.kevinelong.alienalley`, label
-  **Alien Alley**, min 26, compile/target 33, arm64 only, landscape, fullscreen,
-  OpenGL ES 3.0.
+  **Alien Alley**, min 26, compile/target 33, arm64-v8a + x86_64, landscape,
+  fullscreen, OpenGL ES 3.0.
 - Touch input in `rust/src/game.rs`:
   - intro: tap advances;
   - title: tap starts; tap the lower-right prompt for high scores;
@@ -74,8 +77,9 @@ cargo install cargo-quad-apk --locked
 
 The 2022-era `cargo-quad-apk` needs a toolchain older than the installed SDK:
 
-1. **Cargo.lock v3.** The packager embeds an old Cargo parser. `rust/Cargo.lock`
-   is kept at format 3; modern Cargo reads it but v4 panics the packager.
+1. **Cargo.lock v3.** The packager embeds an old Cargo parser. Modern Cargo
+   writes lockfile v4; `build-android.ps1` converts a temporary copy to v3
+   before the build and restores the v4 file in `finally`.
 2. **NDK 28 wrappers.** NDK 28 removed per-target `ar`, `ranlib`, `ld` and
    `readelf`; the script copies the LLVM tools to the expected
    `aarch64-linux-android-*` and `x86_64-linux-android-*` names and adds

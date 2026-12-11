@@ -1,7 +1,7 @@
 # Enemy classes and powerups (Rust desktop)
 
-Merged to `main`. This gameplay layer is in the **Rust desktop and web app**; the C
-port and the current Android APK still run the 1994 baseline rules.
+Merged to `main`. This gameplay layer is in the **Rust desktop, web app and
+Android APK**; the C port still runs the 1994 baseline rules.
 
 ## Enemy classes
 
@@ -84,7 +84,7 @@ prototype:
 - Balance, drop rates and long-run randomness are first-pass.
 - The demo's second-wave replacement discards surviving first-wave enemies;
   that is test-only behaviour.
-- C, HTML and Android parity is not included.
+- C parity is not included.
 
 ## Wave, combo and boss overlays
 
@@ -121,4 +121,4 @@ needed.
 - Enemy classes do not have unique attack patterns yet; only speed, fire
   frequency/chance and HP differ.
 - Powerup visuals are not yet in the HUD except the rapid-fire timer.
-- C baseline and the current Android APK do not include this layer yet.
+- The C baseline does not include this layer.

@@ -82,6 +82,17 @@ $env:ANDROID_SDK_ROOT = $AndroidHome
 $env:NDK_HOME = $ndk.FullName
 $env:JAVA_HOME = $JavaHome
 $env:PATH = "$JavaHome\bin;$AndroidHome\platform-tools;$env:PATH"
+
+# cargo-quad-apk embeds a Cargo library that predates lockfile v4. Modern
+# Cargo writes v4; use a v3 copy for this build and restore the original.
+$lockPath = Join-Path $PSScriptRoot 'Cargo.lock'
+$lockOriginal = [System.IO.File]::ReadAllText($lockPath)
+$lockChanged = $false
+if ($lockOriginal -match 'version = 4') {
+  [System.IO.File]::WriteAllText($lockPath, ($lockOriginal -replace 'version = 4', 'version = 3'))
+  $lockChanged = $true
+}
+
 Push-Location $PSScriptRoot
 try {
   cargo quad-apk build @args
@@ -110,5 +121,6 @@ try {
   Write-Host "APK: target/android-artifacts/debug/apk/alien-alley.apk"
 } finally {
   Pop-Location
+  if ($lockChanged) { [System.IO.File]::WriteAllText($lockPath, $lockOriginal) }
   foreach ($h in $hidden) { Move-Item $h.Hidden $h.Original }
 }

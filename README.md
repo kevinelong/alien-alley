@@ -9,7 +9,7 @@ three modern implementations built on the original art:
 | Desktop | `rust/` | Rust + [macroquad](https://macroquad.rs). One executable, all assets embedded, integer-scaled 320×200. Four enemy classes, waves/boss, combo and shield/rapid/bomb powerups. |
 | Native C | `c/` | C + [raylib](https://www.raylib.com/). Runtime `assets/`, 1994 baseline rules, 320×200 and screen-door shader. |
 | Web | `alien-alley.html` | One self-contained HTML file with the same expanded gameplay and assets as the Rust desktop build; no server or external files. |
-| Android | `rust/` + `rust/build-android.ps1` | arm64 + x86_64 debug APK, touch controls; tested in an API 33 emulator. |
+| Android | `rust/` + `rust/build-android.ps1` | v0.10.1 arm64 + x86_64 debug APK, touch controls and the expanded gameplay; tested in an API 33 emulator. |
 
 **Play in a browser:** https://kevinelong.github.io/alien-alley/ - the same
 self-contained file is committed as [`index.html`](index.html) for GitHub Pages.
@@ -431,7 +431,7 @@ modules carry the same explanations at the top of each file.
 
 ## Android
 
-A debug APK builds, installs and runs in an API 33 emulator:
+The v0.10.1 debug APK builds, installs and runs in an API 33 emulator:
 
 ```text
 rust/target/android-artifacts/debug/apk/alien-alley.apk
@@ -441,11 +441,12 @@ rust/target/android-artifacts/debug/apk/alien-alley.apk
 - Touch: drag to move, tap to fire; tap intro/title/scores to advance.
 - High-score name entry uses an in-game A-Z/0-9 touch keyboard; scores persist
   in the Android app cache.
+- Includes the enemy classes, powerups, waves/boss/combo overlays and smooth planets.
 - Assets remain embedded.
 - Build: `rust/build-android.ps1`; toolchain workarounds and install steps are
   in [`docs/ANDROID.md`](docs/ANDROID.md).
 
-![Alien Alley on the Android emulator](docs/images/android-play.png)
+![Alien Alley 0.10.1 on the Android emulator](docs/images/android-0.10.1-title.png)
 
 ## Screen-door grid
 

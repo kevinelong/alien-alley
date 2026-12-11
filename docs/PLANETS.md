@@ -1,4 +1,4 @@
-# Background planet motion (Rust desktop and web app)
+# Background planet motion (Rust desktop, web app and Android)
 
 ## The old hop
 
