@@ -15,6 +15,7 @@ three modern implementations built on the original art:
 self-contained file is committed as [`index.html`](index.html) for GitHub Pages.
 
 **Download Windows:** https://github.com/kevinelong/alien-alley-releases/releases/latest
+**Download Android debug APK:** [same release page](https://github.com/kevinelong/alien-alley-releases/releases/latest)
 
 The web app links back here via **Source on GitHub** and **README / build notes**.
 
@@ -431,7 +432,7 @@ modules carry the same explanations at the top of each file.
 
 ## Android
 
-The v0.10.1 debug APK builds, installs and runs in an API 33 emulator:
+The v0.10.1 debug APK is attached to the [latest release](https://github.com/kevinelong/alien-alley-releases/releases/latest) and runs in an API 33 emulator:
 
 ```text
 rust/target/android-artifacts/debug/apk/alien-alley.apk
