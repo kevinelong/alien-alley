@@ -1,4 +1,4 @@
-# Background planet motion (Rust desktop)
+# Background planet motion (Rust desktop and web app)
 
 ## The old hop
 
@@ -9,7 +9,7 @@ boundaries, producing the visible hop/snap at certain scroll positions.
 
 ## The entity model
 
-Earth now lives outside the star map:
+Both the Rust build and the single-file web app now keep planets outside the star map:
 
 - `Planet { x, y, vy, scale }` in `Game`.
 - Planets move with `y += vy * dt`; no visible-coordinate modulo.
@@ -35,4 +35,4 @@ cd rust
 
 `cargo test` includes `planets_respawn_only_offscreen`, which asserts the star
 map contains no Earth cells and that a planet crossing the bottom resets above
-the screen with a valid x.
+the screen with a valid x. The HTML port uses the same entity/update rules.

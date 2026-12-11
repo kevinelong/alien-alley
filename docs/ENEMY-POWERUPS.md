@@ -1,7 +1,7 @@
 # Enemy classes and powerups (Rust desktop)
 
-Merged to `main`. This gameplay layer is **Rust desktop only**; the C, HTML and
-Android targets still run the 1994 baseline rules.
+Merged to `main`. This gameplay layer is in the **Rust desktop and web app**; the C
+port and the current Android APK still run the 1994 baseline rules.
 
 ## Enemy classes
 
@@ -100,6 +100,8 @@ Overlay layout captured at both requested resolutions:
 
 - `docs/images/overlays-1280x800.png`
 - `docs/images/overlays-960x600.png`
+- `docs/images/html-overlays-1280x800.png`
+- `docs/images/html-overlays-960x600.png`
 
 The overlays remain inside the 320×200 target, so they go through the same
 screen-door shader as the game. No HUD shrink or native-resolution change was
@@ -119,4 +121,4 @@ needed.
 - Enemy classes do not have unique attack patterns yet; only speed, fire
   frequency/chance and HP differ.
 - Powerup visuals are not yet in the HUD except the rapid-fire timer.
-- C, HTML and Android parity is not included in these targets.
+- C baseline and the current Android APK do not include this layer yet.
