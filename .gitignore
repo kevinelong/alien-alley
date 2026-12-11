@@ -31,3 +31,7 @@ upstream/
 .chrome-test/
 web/_check.js
 *.tmp
+.tools/
+c/alien_alley.exe
+c/AAHSCORE.DAT
+c/*.png
