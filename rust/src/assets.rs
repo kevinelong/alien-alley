@@ -207,6 +207,7 @@ pub(crate) enum Track {
 pub(crate) struct Audio {
     laser: Option<Sound>,
     explode: Option<Sound>,
+    pickup: Option<Sound>,
     intro: Option<Sound>,
     main: Option<Sound>,
     end: Option<Sound>,
@@ -219,6 +220,7 @@ impl Audio {
             return Self {
                 laser: None,
                 explode: None,
+                pickup: None,
                 intro: None,
                 main: None,
                 end: None,
@@ -227,6 +229,7 @@ impl Audio {
         }
         let laser = snd!("/../assets/audio/sfx/laser.wav");
         let explode = snd!("/../assets/audio/sfx/explode.wav");
+        let pickup = snd!("/../assets/audio/sfx/pickup.wav");
         let intro = snd!("/../assets/audio/music/alienintro.ogg");
         let main = snd!("/../assets/audio/music/alienmain.ogg");
         let end = snd!("/../assets/audio/music/alienend.ogg");
@@ -236,6 +239,7 @@ impl Audio {
         Self {
             laser,
             explode,
+            pickup,
             intro,
             main,
             end,
@@ -293,6 +297,18 @@ impl Audio {
                 PlaySoundParams {
                     looped: false,
                     volume: 0.7,
+                },
+            );
+        }
+    }
+
+    pub(crate) fn pickup(&self) {
+        if let Some(s) = &self.pickup {
+            play_sound(
+                s,
+                PlaySoundParams {
+                    looped: false,
+                    volume: 0.6,
                 },
             );
         }

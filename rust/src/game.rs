@@ -252,9 +252,24 @@ struct PowerUp {
 }
 
 #[derive(Clone, Copy)]
+struct PickupFx {
+    kind: PowerUpKind,
+    x: f32,
+    y: f32,
+    t: f32,
+}
+
+#[derive(Clone, Copy)]
+struct PickupToast {
+    kind: PowerUpKind,
+    t: f32,
+}
+
+#[derive(Clone, Copy)]
 struct Alien {
     kind: AlienKind,
     hp: i32,
+    hit_t: f32,
     x: f32,
     y: f32,
     vx: f32,
@@ -290,6 +305,8 @@ pub(crate) struct Game {
     aliens: Vec<Alien>,
     alien_bolts: Vec<AlienBolt>,
     powerups: Vec<PowerUp>,
+    pickup_fx: Vec<PickupFx>,
+    pickup_toast: Option<PickupToast>,
     booms: Vec<Boom>,
     spawn_t: f32,
     rapid_t: f32,
@@ -317,6 +334,7 @@ fn demo_alien(kind: AlienKind, x: f32, y: f32) -> Alien {
     Alien {
         kind,
         hp: kind.hp(),
+        hit_t: 0.0,
         x,
         y,
         vx: 0.0,
@@ -344,6 +362,8 @@ impl Game {
             aliens: Vec::with_capacity(5),
             alien_bolts: Vec::with_capacity(24),
             powerups: Vec::with_capacity(4),
+            pickup_fx: Vec::with_capacity(4),
+            pickup_toast: None,
             booms: Vec::with_capacity(8),
             spawn_t: 1.2,
             rapid_t: 0.0,
@@ -448,6 +468,8 @@ impl Game {
         self.aliens.clear();
         self.alien_bolts.clear();
         self.powerups.clear();
+        self.pickup_fx.clear();
+        self.pickup_toast = None;
         self.booms.clear();
         self.scroll = 0.0;
         self.spawn_t = 1.2;
@@ -514,7 +536,7 @@ impl Game {
     /// Debug/demo layout used by `--demo` for a deterministic screenshot.
     pub(crate) fn demo_playfield(&mut self) {
         self.start();
-        self.hero_x = W * 0.5;
+        self.hero_x = 55.0;
         self.hero_y = 140.0;
         self.shields = 3;
         self.spawn_t = 9999.0;
@@ -524,7 +546,11 @@ impl Game {
         self.aliens = vec![
             demo_alien(AlienKind::Scout, 55.0, 45.0),
             demo_alien(AlienKind::Raider, 160.0, 45.0),
-            demo_alien(AlienKind::Bomber, 265.0, 45.0),
+            {
+                let mut b = demo_alien(AlienKind::Bomber, 265.0, 45.0);
+                b.hp = 1;
+                b
+            },
             demo_alien(AlienKind::Grunt, 160.0, 88.0),
         ];
         self.powerups = vec![
@@ -764,9 +790,9 @@ impl Game {
 
         if self.demo_mode {
             self.demo_t += dt;
-            let target = if self.demo_t < 1.2 {
+            let target = if self.demo_t < 0.8 {
                 55.0
-            } else if self.demo_t < 2.0 {
+            } else if self.demo_t < 1.8 {
                 105.0
             } else if self.demo_t < 3.0 {
                 160.0
@@ -810,8 +836,7 @@ impl Game {
             || is_key_pressed(KeyCode::LeftControl)
             || is_key_pressed(KeyCode::LeftAlt)
             || is_mouse_button_pressed(MouseButton::Left)
-            || self.touch_fire
-            || demo_fire;
+            || self.touch_fire;
         let held = is_key_down(KeyCode::Space)
             || is_key_down(KeyCode::LeftControl)
             || is_key_down(KeyCode::LeftAlt)
@@ -867,6 +892,7 @@ impl Game {
                 self.aliens.push(Alien {
                     kind,
                     hp: kind.hp(),
+                    hit_t: 0.0,
                     x,
                     y: -16.0,
                     vx,
@@ -880,6 +906,7 @@ impl Game {
         // Aliens. Index loops: rand_range needs &mut self, so the RNG calls
         // must not sit inside a live borrow of self.aliens.
         for i in 0..self.aliens.len() {
+            self.aliens[i].hit_t = (self.aliens[i].hit_t - dt).max(0.0);
             if self.demo_mode {
                 continue;
             }
@@ -957,6 +984,8 @@ impl Game {
                     self.aliens[ai].hp -= 1;
                     if self.aliens[ai].hp <= 0 {
                         dead_aliens.push(ai);
+                    } else {
+                        self.aliens[ai].hit_t = 0.12;
                     }
                     break;
                 }
@@ -1033,8 +1062,15 @@ impl Game {
         }
         if let Some(i) = picked {
             let p = self.powerups.swap_remove(i);
+            self.pickup_fx.push(PickupFx {
+                kind: p.kind,
+                x: p.x,
+                y: p.y,
+                t: 0.0,
+            });
+            self.pickup_toast = Some(PickupToast { kind: p.kind, t: 0.0 });
             let burst = self.apply_powerup(p.kind);
-            audio.laser();
+            audio.pickup();
             if burst {
                 audio.explode();
             }
@@ -1054,6 +1090,16 @@ impl Game {
         }
         self.booms
             .retain(|b| ((b.t / EXPLOSION_FRAME_TIME) as usize) < 5);
+        for f in &mut self.pickup_fx {
+            f.t += dt;
+        }
+        self.pickup_fx.retain(|f| f.t < 0.45);
+        if let Some(t) = &mut self.pickup_toast {
+            t.t += dt;
+        }
+        if self.pickup_toast.map_or(false, |t| t.t > 1.5) {
+            self.pickup_toast = None;
+        }
     }
 
     pub(crate) fn draw(&self, gfx: &Gfx) {
@@ -1356,7 +1402,27 @@ impl Game {
         }
         for a in &self.aliens {
             let tex = &gfx.alien[a.kind as usize][self.blink as usize];
-            draw_texture_centered(tex, a.x, a.y, WHITE);
+            let tint = if a.hit_t > 0.0 {
+                Color::new(1.0, 0.3, 0.18, 1.0)
+            } else {
+                WHITE
+            };
+            draw_texture_centered(tex, a.x, a.y, tint);
+            if a.hp < a.kind.hp() {
+                let x = a.x - 4.0;
+                let y = a.y - 19.0;
+                draw_rectangle(x - 1.0, y - 1.0, 10.0, 4.0, BLACK);
+                for i in 0..a.kind.hp() {
+                    let color = if i < a.hp {
+                        Color::new(1.0, 0.55, 0.12, 1.0)
+                    } else {
+                        Color::new(0.24, 0.16, 0.08, 1.0)
+                    };
+                    draw_rectangle(x + i as f32 * 4.0, y, 3.0, 2.0, color);
+                }
+                // Persistent damage scar: a hot ember on the wounded side.
+                draw_rectangle(a.x + 5.0, a.y + 7.0, 2.0, 2.0, Color::new(1.0, 0.4, 0.08, 1.0));
+            }
         }
         for p in &self.powerups {
             let frame = ((p.t * 12.0) as usize) % 4;
@@ -1368,6 +1434,72 @@ impl Game {
         for b in &self.booms {
             let frame = ((b.t / EXPLOSION_FRAME_TIME) as usize).min(4);
             draw_texture_centered(&gfx.boom[frame], b.x, b.y, WHITE);
+        }
+        self.draw_pickup_feedback(gfx);
+    }
+
+    fn pickup_color(kind: PowerUpKind) -> Color {
+        match kind {
+            PowerUpKind::Shield => Color::new(0.35, 0.95, 1.0, 1.0),
+            PowerUpKind::Rapid => Color::new(1.0, 0.78, 0.18, 1.0),
+            PowerUpKind::Bomb => Color::new(1.0, 0.32, 0.20, 1.0),
+        }
+    }
+
+    fn pickup_label(kind: PowerUpKind) -> &'static str {
+        match kind {
+            PowerUpKind::Shield => "SHIELD +1",
+            PowerUpKind::Rapid => "RAPID FIRE",
+            PowerUpKind::Bomb => "SUPER BOMB",
+        }
+    }
+
+    fn draw_pickup_feedback(&self, gfx: &Gfx) {
+        for f in &self.pickup_fx {
+            let p = (f.t / 0.45).clamp(0.0, 1.0);
+            let color = Self::pickup_color(f.kind);
+            let alpha = 1.0 - p;
+            let radius = 4.0 + p * 26.0;
+            draw_circle_lines(
+                f.x,
+                f.y,
+                radius,
+                1.0,
+                Color::new(color.r, color.g, color.b, alpha),
+            );
+            for k in 0..4 {
+                let a = std::f32::consts::FRAC_PI_2 * k as f32 + p;
+                let sx = f.x + a.cos() * (radius + 3.0);
+                let sy = f.y + a.sin() * (radius + 3.0);
+                draw_rectangle(sx, sy, 2.0, 2.0, Color::new(1.0, 1.0, 0.9, alpha));
+            }
+        }
+        if let Some(toast) = &self.pickup_toast {
+            let label = Self::pickup_label(toast.kind);
+            let color = Self::pickup_color(toast.kind);
+            let w = label.chars().count() as f32 * 8.0 + 30.0;
+            let x = ((W - w) * 0.5).floor();
+            let y = 6.0;
+            draw_rectangle(
+                x,
+                y,
+                w,
+                15.0,
+                Color::new(0.02, 0.02, 0.04, 0.82),
+            );
+            draw_rectangle_lines(x, y, w, 15.0, 1.0, color);
+            let frame = ((toast.t * 12.0) as usize) % 4;
+            draw_texture_ex(
+                &gfx.powerup[toast.kind as usize][frame],
+                x + 4.0,
+                y + 2.0,
+                WHITE,
+                DrawTextureParams {
+                    dest_size: Some(vec2(11.0, 11.0)),
+                    ..Default::default()
+                },
+            );
+            self.text8(gfx, label, x + 20.0, y + 4.0, color);
         }
     }
 
@@ -1514,6 +1646,7 @@ mod tests {
         g.aliens.push(Alien {
             kind: AlienKind::Scout,
             hp: 1,
+            hit_t: 0.0,
             x: 10.0,
             y: 10.0,
             vx: 0.0,
