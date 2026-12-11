@@ -10,9 +10,11 @@ two modern implementations built on the original art:
 | Web | `alien-alley.html` | One self-contained HTML file. Same rules, same assets, all embedded as data URIs; open it with no server. |
 
 **Play in a browser:** https://kevinelong.github.io/alien-alley/ - the same
-self-contained file is committed as `index.html` for GitHub Pages.
+self-contained file is committed as [`index.html`](index.html) for GitHub Pages.
 
 **Download Windows:** https://github.com/kevinelong/alien-alley-releases/releases/latest
+
+The web app links back here via **Source on GitHub** and **README / build notes**.
 
 ![Title screen](rust/shots/title.png)
 
