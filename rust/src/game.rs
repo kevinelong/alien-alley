@@ -39,15 +39,15 @@ const COLS: usize = 10;
 const MAP_ROWS: usize = 8; // wraps; 8*32 = 256 > 170 + 32
 
 const HERO_SPEED: f32 = 150.0;
-const ALIEN_FALL: f32 = 100.0;
-const ALIEN_DRIFT: f32 = 100.0;
 const HERO_BOLT_SPEED: f32 = 300.0;
 const ALIEN_BOLT_SPEED: f32 = 200.0;
 const SCROLL_SPEED: f32 = 70.0; // 2 lines/frame at the original ~35 Hz
 const GUN_BLINK: f32 = 1.0 / 7.0;
-const ALIEN_FIRE_LOCKOUT: f32 = 1.7;
 const DEATH_DELAY: f32 = 1.0;
 const EXPLOSION_FRAME_TIME: f32 = 0.045;
+const POWERUP_FALL: f32 = 45.0;
+const RAPID_TIME: f32 = 8.0;
+const RAPID_COOLDOWN: f32 = 0.085;
 const INTRO_PAGE_TIME: f32 = 3.0;
 const HS_LEN: usize = 10;
 const HS_NAME_MAX: usize = 20;
@@ -158,13 +158,103 @@ fn save_scores_to(path: &std::path::Path, scores: &[HighScore]) {
     let _ = std::fs::write(path, text);
 }
 
+#[derive(Clone, Copy)]
 struct HeroBolt {
     x: f32,
     y: f32,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum AlienKind {
+    Grunt = 0,
+    Scout = 1,
+    Raider = 2,
+    Bomber = 3,
+}
+
+impl AlienKind {
+    fn points(self) -> u32 {
+        match self {
+            Self::Grunt => 10,
+            Self::Scout => 15,
+            Self::Raider => 20,
+            Self::Bomber => 30,
+        }
+    }
+
+    fn fall(self) -> f32 {
+        match self {
+            Self::Grunt => 100.0,
+            Self::Scout => 132.0,
+            Self::Raider => 114.0,
+            Self::Bomber => 76.0,
+        }
+    }
+
+    fn drift(self) -> f32 {
+        match self {
+            Self::Grunt => 100.0,
+            Self::Scout => 155.0,
+            Self::Raider => 122.0,
+            Self::Bomber => 62.0,
+        }
+    }
+
+    fn fire_lock(self) -> f32 {
+        match self {
+            Self::Grunt => 1.7,
+            Self::Scout => 2.2,
+            Self::Raider => 1.3,
+            Self::Bomber => 1.9,
+        }
+    }
+
+    fn fire_chance(self, near: bool) -> f32 {
+        match (self, near) {
+            (Self::Grunt, true) => 0.30,
+            (Self::Grunt, false) => 0.15,
+            (Self::Scout, true) => 0.18,
+            (Self::Scout, false) => 0.10,
+            (Self::Raider, true) => 0.38,
+            (Self::Raider, false) => 0.22,
+            (Self::Bomber, true) => 0.30,
+            (Self::Bomber, false) => 0.18,
+        }
+    }
+
+    fn hp(self) -> i32 {
+        if self == Self::Bomber { 2 } else { 1 }
+    }
+
+    fn drop_chance(self) -> f32 {
+        match self {
+            Self::Grunt => 0.10,
+            Self::Scout => 0.16,
+            Self::Raider => 0.22,
+            Self::Bomber => 0.35,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum PowerUpKind {
+    Shield = 0,
+    Rapid = 1,
+    Bomb = 2,
+}
+
+#[derive(Clone, Copy)]
+struct PowerUp {
+    kind: PowerUpKind,
+    x: f32,
+    y: f32,
+    t: f32,
+}
+
 #[derive(Clone, Copy)]
 struct Alien {
+    kind: AlienKind,
+    hp: i32,
     x: f32,
     y: f32,
     vx: f32,
@@ -199,8 +289,11 @@ pub(crate) struct Game {
     hero_bolts: Vec<HeroBolt>,
     aliens: Vec<Alien>,
     alien_bolts: Vec<AlienBolt>,
+    powerups: Vec<PowerUp>,
     booms: Vec<Boom>,
     spawn_t: f32,
+    rapid_t: f32,
+    fire_cd: f32,
     blink_t: f32,
     blink: bool,
     dying: f32,
@@ -235,8 +328,11 @@ impl Game {
             hero_bolts: Vec::with_capacity(12),
             aliens: Vec::with_capacity(5),
             alien_bolts: Vec::with_capacity(24),
+            powerups: Vec::with_capacity(4),
             booms: Vec::with_capacity(8),
             spawn_t: 1.2,
+            rapid_t: 0.0,
+            fire_cd: 0.0,
             blink_t: 0.0,
             blink: false,
             dying: 0.0,
@@ -333,9 +429,12 @@ impl Game {
         self.hero_bolts.clear();
         self.aliens.clear();
         self.alien_bolts.clear();
+        self.powerups.clear();
         self.booms.clear();
         self.scroll = 0.0;
         self.spawn_t = 1.2;
+        self.rapid_t = 0.0;
+        self.fire_cd = 0.0;
         self.dying = 0.0;
         self.seed_map();
         self.state = State::Play;
@@ -345,6 +444,116 @@ impl Game {
         if self.booms.len() < 8 {
             self.booms.push(Boom { x, y, t: 0.0 });
         }
+    }
+
+    fn maybe_drop(&mut self, kind: AlienKind, x: f32, y: f32) {
+        if self.rand() >= kind.drop_chance() {
+            return;
+        }
+        let roll = self.rand();
+        let pkind = if roll < 0.45 {
+            PowerUpKind::Shield
+        } else if roll < 0.80 {
+            PowerUpKind::Rapid
+        } else {
+            PowerUpKind::Bomb
+        };
+        self.powerups.push(PowerUp {
+            kind: pkind,
+            x,
+            y,
+            t: 0.0,
+        });
+    }
+
+    fn apply_powerup(&mut self, kind: PowerUpKind) -> bool {
+        match kind {
+            PowerUpKind::Shield => {
+                self.shields = (self.shields + 1).min(5);
+                false
+            }
+            PowerUpKind::Rapid => {
+                self.rapid_t = RAPID_TIME;
+                false
+            }
+            PowerUpKind::Bomb => {
+                let aliens = std::mem::take(&mut self.aliens);
+                let mut gained = 0;
+                for a in aliens {
+                    self.explode(a.x, a.y);
+                    gained += a.kind.points();
+                }
+                self.score = self.score.saturating_add(gained);
+                self.alien_bolts.clear();
+                gained > 0
+            }
+        }
+    }
+
+    /// Debug/demo layout used by `--demo` for a deterministic screenshot.
+    pub(crate) fn demo_playfield(&mut self) {
+        self.start();
+        self.hero_x = W * 0.5;
+        self.hero_y = 148.0;
+        self.spawn_t = 9999.0;
+        self.aliens = vec![
+            Alien {
+                kind: AlienKind::Scout,
+                hp: 1,
+                x: 55.0,
+                y: 52.0,
+                vx: 0.0,
+                drift_t: 99.0,
+                fire_t: 99.0,
+            },
+            Alien {
+                kind: AlienKind::Raider,
+                hp: 1,
+                x: 160.0,
+                y: 48.0,
+                vx: 0.0,
+                drift_t: 99.0,
+                fire_t: 99.0,
+            },
+            Alien {
+                kind: AlienKind::Bomber,
+                hp: 2,
+                x: 265.0,
+                y: 52.0,
+                vx: 0.0,
+                drift_t: 99.0,
+                fire_t: 99.0,
+            },
+            Alien {
+                kind: AlienKind::Grunt,
+                hp: 1,
+                x: 160.0,
+                y: 102.0,
+                vx: 0.0,
+                drift_t: 99.0,
+                fire_t: 99.0,
+            },
+        ];
+        self.powerups = vec![
+            PowerUp {
+                kind: PowerUpKind::Shield,
+                x: 55.0,
+                y: 112.0,
+                t: 0.0,
+            },
+            PowerUp {
+                kind: PowerUpKind::Rapid,
+                x: 105.0,
+                y: 126.0,
+                t: 0.0,
+            },
+            PowerUp {
+                kind: PowerUpKind::Bomb,
+                x: 265.0,
+                y: 112.0,
+                t: 0.0,
+            },
+        ];
     }
 
     /// Map a physical/logical touch position into the 320x200 virtual screen.
@@ -557,6 +766,9 @@ impl Game {
             return;
         }
 
+        self.rapid_t = (self.rapid_t - dt).max(0.0);
+        self.fire_cd = (self.fire_cd - dt).max(0.0);
+
         // Hero input.
         let mut dx = 0.0;
         let mut dy = 0.0;
@@ -575,11 +787,21 @@ impl Game {
         self.hero_x = (self.hero_x + dx * HERO_SPEED * dt).clamp(17.0, W - 17.0);
         self.hero_y = (self.hero_y + dy * HERO_SPEED * dt).clamp(17.0, 154.0);
 
-        let fire = is_key_pressed(KeyCode::Space)
+        let pressed = is_key_pressed(KeyCode::Space)
             || is_key_pressed(KeyCode::LeftControl)
             || is_key_pressed(KeyCode::LeftAlt)
             || is_mouse_button_pressed(MouseButton::Left)
             || self.touch_fire;
+        let held = is_key_down(KeyCode::Space)
+            || is_key_down(KeyCode::LeftControl)
+            || is_key_down(KeyCode::LeftAlt)
+            || is_mouse_button_down(MouseButton::Left)
+            || self.touch_last.is_some();
+        let fire = if self.rapid_t > 0.0 {
+            held && self.fire_cd <= 0.0
+        } else {
+            pressed
+        };
         if fire {
             self.hero_bolts.push(HeroBolt {
                 x: self.hero_x - 12.0,
@@ -589,6 +811,9 @@ impl Game {
                 x: self.hero_x + 11.0,
                 y: self.hero_y - 4.0,
             });
+            if self.rapid_t > 0.0 {
+                self.fire_cd = RAPID_COOLDOWN;
+            }
             audio.laser();
         }
 
@@ -604,11 +829,23 @@ impl Game {
         self.spawn_t -= dt;
         if self.spawn_t <= 0.0 {
             if self.aliens.len() < 4 {
+                let roll = self.rand();
+                let kind = if roll < 0.10 {
+                    AlienKind::Bomber
+                } else if roll < 0.30 {
+                    AlienKind::Raider
+                } else if roll < 0.55 {
+                    AlienKind::Scout
+                } else {
+                    AlienKind::Grunt
+                };
                 let x = self.rand_range(16.0, W - 16.0);
-                let vx = self.rand_range(-1.0, 1.0) * ALIEN_DRIFT;
+                let vx = self.rand_range(-1.0, 1.0) * kind.drift();
                 let fire_t = self.rand_range(0.8, 1.8);
                 let drift_t = self.rand_range(0.6, 1.0);
                 self.aliens.push(Alien {
+                    kind,
+                    hp: kind.hp(),
                     x,
                     y: -16.0,
                     vx,
@@ -622,8 +859,9 @@ impl Game {
         // Aliens. Index loops: rand_range needs &mut self, so the RNG calls
         // must not sit inside a live borrow of self.aliens.
         for i in 0..self.aliens.len() {
+            let drift_speed = self.aliens[i].kind.drift();
             if self.aliens[i].drift_t <= dt {
-                let vx = self.rand_range(-1.0, 1.0) * ALIEN_DRIFT;
+                let vx = self.rand_range(-1.0, 1.0) * drift_speed;
                 let t = self.rand_range(0.6, 2.0);
                 let a = &mut self.aliens[i];
                 a.vx = vx;
@@ -631,9 +869,10 @@ impl Game {
             } else {
                 self.aliens[i].drift_t -= dt;
             }
+            let fall = self.aliens[i].kind.fall();
             let a = &mut self.aliens[i];
             a.x = (a.x + a.vx * dt).clamp(16.0, W - 16.0);
-            a.y += ALIEN_FALL * dt;
+            a.y += fall * dt;
             if a.y > PLAY_H + 16.0 {
                 a.y = -16.0;
             }
@@ -646,9 +885,9 @@ impl Game {
             let a = self.aliens[i];
             if a.fire_t <= 0.0 && a.y > -8.0 && a.y < PLAY_H {
                 let near = (a.x - hero_x).abs() < 20.0;
-                let chance = if near { 0.3 } else { 0.15 };
+                let chance = a.kind.fire_chance(near);
                 let roll = self.rand();
-                self.aliens[i].fire_t = ALIEN_FIRE_LOCKOUT;
+                self.aliens[i].fire_t = a.kind.fire_lock();
                 if roll < chance {
                     new_bolts.push(AlienBolt {
                         x: a.x - 11.0,
@@ -676,26 +915,43 @@ impl Game {
         // Collisions. The original used bitmap masks; here sprite radii, which
         // is the same hit feel at 32x31 sprites and cheaper on mobile.
         // hero bolts vs aliens
+        let mut bolt_used = vec![false; self.hero_bolts.len()];
         let mut dead_aliens = Vec::new();
-        for (ai, a) in self.aliens.iter().enumerate() {
-            for b in &self.hero_bolts {
-                // Hero bolt vs the 32x31 alien bitmap extents.
+        for ai in 0..self.aliens.len() {
+            if self.aliens[ai].hp <= 0 {
+                dead_aliens.push(ai);
+                continue;
+            }
+            for bi in 0..self.hero_bolts.len() {
+                if bolt_used[bi] {
+                    continue;
+                }
+                let a = self.aliens[ai];
+                let b = self.hero_bolts[bi];
                 if (a.x - b.x).abs() < 16.0 && (a.y - b.y).abs() < 15.0 {
-                    dead_aliens.push(ai);
+                    bolt_used[bi] = true;
+                    self.aliens[ai].hp -= 1;
+                    if self.aliens[ai].hp <= 0 {
+                        dead_aliens.push(ai);
+                    }
                     break;
                 }
             }
         }
+        self.hero_bolts = self
+            .hero_bolts
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| if bolt_used[i] { None } else { Some(*b) })
+            .collect();
         dead_aliens.sort_unstable();
         dead_aliens.dedup();
         for &ai in dead_aliens.iter().rev() {
             let a = self.aliens.swap_remove(ai);
             self.explode(a.x, a.y);
-            self.score = self.score.saturating_add(10);
+            self.score = self.score.saturating_add(a.kind.points());
+            self.maybe_drop(a.kind, a.x, a.y);
             audio.explode();
-            // Remove any hero bolt that struck this alien.
-            self.hero_bolts
-                .retain(|b| !((a.x - b.x).abs() < 16.0 && (a.y - b.y).abs() < 15.0));
         }
 
         // alien bolts vs hero
@@ -735,6 +991,28 @@ impl Game {
             self.dying = DEATH_DELAY;
             audio.explode();
         }
+
+        // Powerups fall and are collected by contact.
+        for p in &mut self.powerups {
+            p.y += POWERUP_FALL * dt;
+            p.t += dt;
+        }
+        let mut picked = None;
+        for (i, p) in self.powerups.iter().enumerate() {
+            if (p.x - self.hero_x).abs() < 16.0 && (p.y - self.hero_y).abs() < 15.0 {
+                picked = Some(i);
+                break;
+            }
+        }
+        if let Some(i) = picked {
+            let p = self.powerups.swap_remove(i);
+            let burst = self.apply_powerup(p.kind);
+            audio.laser();
+            if burst {
+                audio.explode();
+            }
+        }
+        self.powerups.retain(|p| p.y < PLAY_H + 8.0);
 
         self.step_booms(dt);
     }
@@ -1049,9 +1327,13 @@ impl Game {
             draw_texture_centered(&gfx.trail_dn, b.x, b.y - 4.0, WHITE);
             draw_texture_centered(&gfx.missile, b.x, b.y, WHITE);
         }
-        let alien_tex = &gfx.alien[self.blink as usize];
         for a in &self.aliens {
-            draw_texture_centered(alien_tex, a.x, a.y, WHITE);
+            let tex = &gfx.alien[a.kind as usize][self.blink as usize];
+            draw_texture_centered(tex, a.x, a.y, WHITE);
+        }
+        for p in &self.powerups {
+            let frame = ((p.t * 12.0) as usize) % 4;
+            draw_texture_centered(&gfx.powerup[p.kind as usize][frame], p.x, p.y, WHITE);
         }
         if self.dying <= 0.0 {
             draw_texture_centered(hero_tex, self.hero_x, self.hero_y, WHITE);
@@ -1088,6 +1370,23 @@ impl Game {
             let div = 10u32.pow((digits - 1 - i) as u32);
             let d = (score / div) % 10;
             draw_texture(&gfx.digit[d as usize], start_x + i as f32 * 8.0, 182.0, WHITE);
+        }
+
+        // Rapid-fire charge indicator in the top-right playfield.
+        if self.rapid_t > 0.0 {
+            let frame = ((get_time() * 10.0) as usize) % 4;
+            draw_texture_ex(
+                &gfx.powerup[PowerUpKind::Rapid as usize][frame],
+                W - 24.0,
+                4.0,
+                WHITE,
+                DrawTextureParams {
+                    dest_size: Some(vec2(20.0, 20.0)),
+                    ..Default::default()
+                },
+            );
+            let frac = (self.rapid_t / RAPID_TIME).clamp(0.0, 1.0);
+            draw_rectangle(W - 24.0, 26.0, 20.0 * frac, 2.0, Color::new(1.0, 0.75, 0.1, 1.0));
         }
     }
 }
@@ -1170,6 +1469,35 @@ fn draw_texture_centered(t: &Texture2D, x: f32, y: f32, color: Color) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn powerups_apply_effects() {
+        let mut g = Game::new(1);
+        g.start();
+        g.shields = 2;
+        g.apply_powerup(PowerUpKind::Shield);
+        assert_eq!(g.shields, 3);
+
+        g.rapid_t = 0.0;
+        g.apply_powerup(PowerUpKind::Rapid);
+        assert!(g.rapid_t > 0.0);
+
+        g.aliens.clear();
+        g.score = 0;
+        g.aliens.push(Alien {
+            kind: AlienKind::Scout,
+            hp: 1,
+            x: 10.0,
+            y: 10.0,
+            vx: 0.0,
+            drift_t: 1.0,
+            fire_t: 1.0,
+        });
+        let burst = g.apply_powerup(PowerUpKind::Bomb);
+        assert!(burst);
+        assert!(g.aliens.is_empty());
+        assert_eq!(g.score, 15);
+    }
 
     #[test]
     fn high_score_file_round_trip() {

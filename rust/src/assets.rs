@@ -45,7 +45,10 @@ pub(crate) struct Gfx {
     pub(crate) title: Texture2D,
     pub(crate) hud: [Texture2D; 2],
     pub(crate) hero: [Texture2D; 2],
-    pub(crate) alien: [Texture2D; 2],
+    /// Four enemy classes, each with normal/blink frames.
+    pub(crate) alien: [[Texture2D; 2]; 4],
+    /// Shield, rapid-fire and super-bomb capsules, four animation frames each.
+    pub(crate) powerup: [[Texture2D; 4]; 3],
     pub(crate) boom: [Texture2D; 5],
     pub(crate) missile: Texture2D,
     pub(crate) trail_up: Texture2D,
@@ -115,8 +118,42 @@ impl Gfx {
                 tex!("/../assets/gfx/qb64/hero1.png"),
             ],
             alien: [
-                tex!("/../assets/gfx/qb64/alien0.png"),
-                tex!("/../assets/gfx/qb64/alien1.png"),
+                [
+                    tex!("/../assets/generated/enemies/grunt-0.png"),
+                    tex!("/../assets/generated/enemies/grunt-1.png"),
+                ],
+                [
+                    tex!("/../assets/generated/enemies/scout-0.png"),
+                    tex!("/../assets/generated/enemies/scout-1.png"),
+                ],
+                [
+                    tex!("/../assets/generated/enemies/raider-0.png"),
+                    tex!("/../assets/generated/enemies/raider-1.png"),
+                ],
+                [
+                    tex!("/../assets/generated/enemies/bomber-0.png"),
+                    tex!("/../assets/generated/enemies/bomber-1.png"),
+                ],
+            ],
+            powerup: [
+                [
+                    tex!("/../assets/generated/powerups/shield-0.png"),
+                    tex!("/../assets/generated/powerups/shield-1.png"),
+                    tex!("/../assets/generated/powerups/shield-2.png"),
+                    tex!("/../assets/generated/powerups/shield-3.png"),
+                ],
+                [
+                    tex!("/../assets/generated/powerups/rapid-0.png"),
+                    tex!("/../assets/generated/powerups/rapid-1.png"),
+                    tex!("/../assets/generated/powerups/rapid-2.png"),
+                    tex!("/../assets/generated/powerups/rapid-3.png"),
+                ],
+                [
+                    tex!("/../assets/generated/powerups/bomb-0.png"),
+                    tex!("/../assets/generated/powerups/bomb-1.png"),
+                    tex!("/../assets/generated/powerups/bomb-2.png"),
+                    tex!("/../assets/generated/powerups/bomb-3.png"),
+                ],
             ],
             boom: [
                 tex!("/../assets/gfx/qb64/explosion0.png"),
