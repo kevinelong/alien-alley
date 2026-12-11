@@ -1,7 +1,7 @@
-# Enemy classes and powerups (local Rust test branch)
+# Enemy classes and powerups (Rust desktop)
 
-Branch: `feature/enemy-powerups`. This is a local gameplay integration; it is
-not merged to `main` and the HTML/C/Android targets do not have these rules yet.
+Merged to `main`. This gameplay layer is **Rust desktop only**; the C, HTML and
+Android targets still run the 1994 baseline rules.
 
 ## Enemy classes
 
@@ -100,4 +100,4 @@ prototype:
 - Enemy classes do not have unique attack patterns yet; only speed, fire
   frequency/chance and HP differ.
 - Powerup visuals are not yet in the HUD except the rapid-fire timer.
-- C, HTML and Android parity is not included in this branch.
+- C, HTML and Android parity is not included in these targets.

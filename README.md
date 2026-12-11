@@ -6,7 +6,7 @@ three modern implementations built on the original art:
 
 | Target | Entry point | What it is |
 | --- | --- | --- |
-| Desktop | `rust/` | Rust + [macroquad](https://macroquad.rs). One executable, all assets embedded, integer-scaled 320×200. |
+| Desktop | `rust/` | Rust + [macroquad](https://macroquad.rs). One executable, all assets embedded, integer-scaled 320×200. Also carries the experimental four-class enemy set and shield/rapid/bomb powerups (Rust-only). |
 | Native C | `c/` | C + [raylib](https://www.raylib.com/). Runtime `assets/`, same rules, 320×200 and screen-door shader. |
 | Web | `alien-alley.html` | One self-contained HTML file. Same rules, same assets, all embedded as data URIs; open it with no server. |
 | Android | `rust/` + `rust/build-android.ps1` | arm64 + x86_64 debug APK, touch controls; tested in an API 33 emulator. |
@@ -27,6 +27,12 @@ segments, twin hero bolts, up to four aliens, 10 points per kill, a wrapping
 10×8 window of the original 10×32 star map, and the three MIDI tracks rendered
 to Ogg. The HUD, title page, ships, planets and explosions are the original
 PCX art, converted once and shared by all three targets.
+
+The **Rust desktop target additionally carries an experimental gameplay layer**:
+four enemy classes and shield, rapid-fire and super-bomb drops. That layer is
+not in the C, HTML or Android targets yet. Rules, feedback, the Bomber damage
+state and the recorded demo are documented in
+[`docs/ENEMY-POWERUPS.md`](docs/ENEMY-POWERUPS.md).
 
 ## Credits
 
@@ -234,8 +240,9 @@ Outputs:
 
 Same seed and stipple produce byte-identical outputs. `--stipple` controls how
 strongly adjacent VGA ramp steps break up into the original's static/dithered
-texture (default 0.36; 0.48 is the noisy upper bound). These are art candidates; enemy stats and powerup gameplay are not
-wired in yet.
+texture (default 0.36; 0.48 is the noisy upper bound). The enemy and powerup
+sets are now wired into the Rust desktop build; see
+[`docs/ENEMY-POWERUPS.md`](docs/ENEMY-POWERUPS.md).
 
 ## Fidelity check against the 1994 build
 
