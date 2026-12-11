@@ -530,10 +530,10 @@ credits attached when redistributing.
 
 ## Version
 
-`0.10.1` — background planets are independent scrolling entities with off-screen-only respawns, removing the star-map tile hop; the Android APK and Windows v0.10.1 release carry the full expanded gameplay. `0.10.0` — F2 window-preset cycle (960×600 / 1280×800 / 1600×1000) and F11 fullscreen. `0.9.0` — Rust desktop wave/boss/combo overlays: eight-alien waves, a boss every fifth wave with a top health bar, combo multiplier and wave banners. Not yet republished as a Windows release. `0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
+`0.10.1` — background planets are independent scrolling entities with off-screen-only respawns, removing the star-map tile hop; the Android APK and Windows v0.10.1 release carry the full expanded gameplay. `0.10.0` — F2 window-preset cycle (960×600 / 1280×800 / 1600×1000) and F11 fullscreen. `0.9.0` — Rust desktop wave/boss/combo overlays: eight-alien waves, a boss every fifth wave with a top health bar, combo multiplier and wave banners; later included in Windows v0.10.1. `0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
 Raider, Bomber), shield/rapid-fire/super-bomb powerups, pickup toast/burst/chime,
 the Bomber hit flash/health pips/scar, wave/combo overlays and the every-fifth-wave
-boss. The C, HTML and Android targets remain the 0.7.0 baseline. Overlay layout
+boss. At that point C, HTML and Android were still 0.7.0; HTML and Android gained the layer in 0.10.1, while C remains the baseline. Overlay layout
 was verified at 1280×800 and 960×600 (`docs/images/overlays-*.png`). `0.7.0` — GitHub Pages entry point (`index.html`) and live web app. `0.6.1` — HTML gun-blink rate aligned with Rust/1994 (1/7 s). `0.6.0` — the screen-door grid is on by default at every window size; low
 resolutions use the mono 2+1/1+1 pitch instead of being auto-resized. Use
 `--no-grid` to start without it. `0.5.10` — `--shields 1..5` test override, for proving hits with fewer shields.
