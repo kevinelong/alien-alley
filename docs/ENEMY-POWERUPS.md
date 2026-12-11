@@ -40,6 +40,42 @@ cargo build
 `--demo` places all four enemy classes and all three powerups in a fixed layout;
 normal play uses the same spawn and drop systems without the fixed layout.
 
+## Video
+
+- `docs/videos/enemy-powerups.mp4` (7 s, silent)
+- `docs/videos/enemy-powerups.gif` (inline version)
+- `docs/images/enemy-powerups-timeline.png` (0-6 s contact sheet)
+
+The scripted demo freezes enemies and pickup positions, then walks the hero
+through three pickups so the actual collision/apply/HUD path can be inspected:
+
+1. **~0.8 s** - shield pickup; the shield bar grows.
+2. **~1.5 s** - rapid-fire pickup; the top-right capsule/timer appears.
+3. **2.0-3.0 s** - sustained rapid fire and kills.
+4. **~3.0 s** - a second wave is placed for the bomb test.
+5. **~3.7 s** - super-bomb pickup clears the field; score ends at 105.
+6. **4.0-7.0 s** - clean playfield, rapid HUD still counting down.
+
+### What the first recording exposed
+
+The first capture returned to the title by ~2 s. The demo aliens were still
+falling while the autopilot moved the hero, so the Grunt rammed the stationary
+hero and killed it. Freezing demo aliens fixed the test harness. This was a
+demo/test bug, not a normal gameplay rule change.
+
+### Is it complete?
+
+No. The loop is proven, but the feature is a first integration:
+
+- Shield and bomb have no toast, flash, pickup sound or HUD status; only rapid
+  fire has an indicator.
+- Pickup feedback is currently the generic laser sound.
+- Enemy classes differ in stats, not AI/attack patterns.
+- Balance and drop rates are first-pass.
+- The demo's second-wave replacement discards any surviving first-wave enemies;
+  that is test-only behaviour.
+- C, HTML and Android parity is not included.
+
 ## Assets
 
 - `assets/generated/enemies/{grunt,scout,raider,bomber}-{0,1}.png`

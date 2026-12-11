@@ -61,6 +61,8 @@ struct Opts {
     shields: i32,
     touch_keys: bool,
     demo: bool,
+    record: Option<String>,
+    record_fps: f32,
 }
 
 fn parse_opts() -> Opts {
@@ -79,6 +81,8 @@ fn parse_opts() -> Opts {
         shields: 5,
         touch_keys: false,
         demo: false,
+        record: None,
+        record_fps: 12.0,
         grid_check: false,
     };
     let args: Vec<String> = env::args().skip(1).collect();
@@ -114,6 +118,14 @@ fn parse_opts() -> Opts {
             "--demo" => {
                 o.demo = true;
                 i += 1;
+            }
+            "--record" if i + 1 < args.len() => {
+                o.record = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--record-fps" if i + 1 < args.len() => {
+                o.record_fps = args[i + 1].parse::<f32>().unwrap_or(12.0).max(1.0);
+                i += 2;
             }
             "--no-audio" => {
                 o.audio = false;
@@ -303,6 +315,11 @@ async fn main() {
     // Never present the grid below an RGB-capable pitch: at 3x the content is
     // only 2x2 with a 1px gutter, which reads as a coarse dot matrix. Grow the
     // window once at startup so the 3x content keeps 1px gutters (4x pitch).
+    if let Some(dir) = &opts.record {
+        std::fs::create_dir_all(dir).expect("record directory");
+    }
+    let mut record_i: u32 = 0;
+    let mut record_next: f64 = 0.0;
     let bench_start = get_time();
     let mut frame: u64 = 0;
     loop {
@@ -391,6 +408,16 @@ async fn main() {
             16.0,
             Color::new(0.75, 0.75, 0.8, 0.85),
         );
+
+        if let Some(dir) = &opts.record {
+            let now = get_time();
+            if now >= record_next {
+                let path = format!("{dir}/frame-{record_i:04}.png");
+                get_screen_data().export_png(&path);
+                record_i += 1;
+                record_next += 1.0 / opts.record_fps as f64;
+            }
+        }
 
         if frame >= opts.frames {
             if let Some(path) = &opts.shot {

@@ -294,6 +294,9 @@ pub(crate) struct Game {
     spawn_t: f32,
     rapid_t: f32,
     fire_cd: f32,
+    demo_mode: bool,
+    demo_t: f32,
+    demo_wave: bool,
     blink_t: f32,
     blink: bool,
     dying: f32,
@@ -308,6 +311,18 @@ fn mix64(mut z: u64) -> u64 {
     z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     z ^ (z >> 31)
+}
+
+fn demo_alien(kind: AlienKind, x: f32, y: f32) -> Alien {
+    Alien {
+        kind,
+        hp: kind.hp(),
+        x,
+        y,
+        vx: 0.0,
+        drift_t: 99.0,
+        fire_t: 99.0,
+    }
 }
 
 impl Game {
@@ -333,6 +348,9 @@ impl Game {
             spawn_t: 1.2,
             rapid_t: 0.0,
             fire_cd: 0.0,
+            demo_mode: false,
+            demo_t: 0.0,
+            demo_wave: false,
             blink_t: 0.0,
             blink: false,
             dying: 0.0,
@@ -435,6 +453,9 @@ impl Game {
         self.spawn_t = 1.2;
         self.rapid_t = 0.0;
         self.fire_cd = 0.0;
+        self.demo_mode = false;
+        self.demo_t = 0.0;
+        self.demo_wave = false;
         self.dying = 0.0;
         self.seed_map();
         self.state = State::Play;
@@ -494,63 +515,35 @@ impl Game {
     pub(crate) fn demo_playfield(&mut self) {
         self.start();
         self.hero_x = W * 0.5;
-        self.hero_y = 148.0;
+        self.hero_y = 140.0;
+        self.shields = 3;
         self.spawn_t = 9999.0;
+        self.demo_mode = true;
+        self.demo_t = 0.0;
+        self.demo_wave = false;
         self.aliens = vec![
-            Alien {
-                kind: AlienKind::Scout,
-                hp: 1,
-                x: 55.0,
-                y: 52.0,
-                vx: 0.0,
-                drift_t: 99.0,
-                fire_t: 99.0,
-            },
-            Alien {
-                kind: AlienKind::Raider,
-                hp: 1,
-                x: 160.0,
-                y: 48.0,
-                vx: 0.0,
-                drift_t: 99.0,
-                fire_t: 99.0,
-            },
-            Alien {
-                kind: AlienKind::Bomber,
-                hp: 2,
-                x: 265.0,
-                y: 52.0,
-                vx: 0.0,
-                drift_t: 99.0,
-                fire_t: 99.0,
-            },
-            Alien {
-                kind: AlienKind::Grunt,
-                hp: 1,
-                x: 160.0,
-                y: 102.0,
-                vx: 0.0,
-                drift_t: 99.0,
-                fire_t: 99.0,
-            },
+            demo_alien(AlienKind::Scout, 55.0, 45.0),
+            demo_alien(AlienKind::Raider, 160.0, 45.0),
+            demo_alien(AlienKind::Bomber, 265.0, 45.0),
+            demo_alien(AlienKind::Grunt, 160.0, 88.0),
         ];
         self.powerups = vec![
             PowerUp {
                 kind: PowerUpKind::Shield,
                 x: 55.0,
-                y: 112.0,
+                y: 130.0,
                 t: 0.0,
             },
             PowerUp {
                 kind: PowerUpKind::Rapid,
                 x: 105.0,
-                y: 126.0,
+                y: 130.0,
                 t: 0.0,
             },
             PowerUp {
                 kind: PowerUpKind::Bomb,
                 x: 265.0,
-                y: 112.0,
+                y: 130.0,
                 t: 0.0,
             },
         ];
@@ -769,6 +762,31 @@ impl Game {
         self.rapid_t = (self.rapid_t - dt).max(0.0);
         self.fire_cd = (self.fire_cd - dt).max(0.0);
 
+        if self.demo_mode {
+            self.demo_t += dt;
+            let target = if self.demo_t < 1.2 {
+                55.0
+            } else if self.demo_t < 2.0 {
+                105.0
+            } else if self.demo_t < 3.0 {
+                160.0
+            } else {
+                265.0
+            };
+            let step = HERO_SPEED * dt;
+            self.hero_x += (target - self.hero_x).clamp(-step, step);
+            self.hero_y = 140.0;
+            if !self.demo_wave && self.demo_t > 3.0 {
+                self.demo_wave = true;
+                self.aliens = vec![
+                    demo_alien(AlienKind::Scout, 55.0, 45.0),
+                    demo_alien(AlienKind::Raider, 160.0, 45.0),
+                    demo_alien(AlienKind::Bomber, 265.0, 45.0),
+                    demo_alien(AlienKind::Grunt, 160.0, 88.0),
+                ];
+            }
+        }
+
         // Hero input.
         let mut dx = 0.0;
         let mut dy = 0.0;
@@ -787,16 +805,19 @@ impl Game {
         self.hero_x = (self.hero_x + dx * HERO_SPEED * dt).clamp(17.0, W - 17.0);
         self.hero_y = (self.hero_y + dy * HERO_SPEED * dt).clamp(17.0, 154.0);
 
+        let demo_fire = self.demo_mode && self.demo_t >= 2.0 && self.demo_t < 3.0;
         let pressed = is_key_pressed(KeyCode::Space)
             || is_key_pressed(KeyCode::LeftControl)
             || is_key_pressed(KeyCode::LeftAlt)
             || is_mouse_button_pressed(MouseButton::Left)
-            || self.touch_fire;
+            || self.touch_fire
+            || demo_fire;
         let held = is_key_down(KeyCode::Space)
             || is_key_down(KeyCode::LeftControl)
             || is_key_down(KeyCode::LeftAlt)
             || is_mouse_button_down(MouseButton::Left)
-            || self.touch_last.is_some();
+            || self.touch_last.is_some()
+            || demo_fire;
         let fire = if self.rapid_t > 0.0 {
             held && self.fire_cd <= 0.0
         } else {
@@ -859,6 +880,9 @@ impl Game {
         // Aliens. Index loops: rand_range needs &mut self, so the RNG calls
         // must not sit inside a live borrow of self.aliens.
         for i in 0..self.aliens.len() {
+            if self.demo_mode {
+                continue;
+            }
             let drift_speed = self.aliens[i].kind.drift();
             if self.aliens[i].drift_t <= dt {
                 let vx = self.rand_range(-1.0, 1.0) * drift_speed;
@@ -992,9 +1016,12 @@ impl Game {
             audio.explode();
         }
 
-        // Powerups fall and are collected by contact.
+        // Powerups fall and are collected by contact. The demo holds them in
+        // place so the scripted hero path can show all three pickups.
         for p in &mut self.powerups {
-            p.y += POWERUP_FALL * dt;
+            if !self.demo_mode {
+                p.y += POWERUP_FALL * dt;
+            }
             p.t += dt;
         }
         let mut picked = None;
