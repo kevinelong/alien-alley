@@ -187,6 +187,8 @@ pub(crate) struct Game {
     blink: bool,
     dying: f32,
     rng: u64,
+    touch_last: Option<Vec2>,
+    touch_fire: bool,
 }
 
 fn mix64(mut z: u64) -> u64 {
@@ -219,6 +221,8 @@ impl Game {
             blink: false,
             dying: 0.0,
             rng: seed | 1,
+            touch_last: None,
+            touch_fire: false,
         };
         g.seed_map();
         g
@@ -320,7 +324,80 @@ impl Game {
         }
     }
 
+    /// Map a physical/logical touch position into the 320x200 virtual screen.
+    fn touch_virtual(p: Vec2) -> Option<Vec2> {
+        let sw = screen_width();
+        let sh = screen_height();
+        let s = (sw / W).min(sh / H).floor().max(1.0);
+        let vw = W * s;
+        let vh = H * s;
+        let ox = ((sw - vw) * 0.5).floor();
+        let oy = ((sh - vh) * 0.5).floor();
+        if p.x < ox || p.y < oy || p.x >= ox + vw || p.y >= oy + vh {
+            return None;
+        }
+        Some(vec2((p.x - ox) / s, (p.y - oy) / s))
+    }
+
+    /// Touch-first screens: tap advances the intro, starts at the title,
+    /// returns from scores, and treats the lower-right title prompt as the
+    /// high-score button. Name entry still needs a hardware/soft keyboard.
+    fn touch_tap(&mut self, p: Vec2) {
+        match self.state {
+            State::Intro => {
+                self.intro_t = 0.0;
+                self.intro_page += 1;
+                if self.intro_page > 1 {
+                    self.state = State::Title;
+                }
+            }
+            State::Title => {
+                if p.y > 170.0 && p.x > W * 0.5 {
+                    self.state = State::Scores;
+                } else {
+                    self.start();
+                }
+            }
+            State::Scores => self.state = State::Title,
+            State::Play | State::Entry => {}
+        }
+    }
+
+    fn update_touch(&mut self) {
+        let touches = touches();
+        self.touch_fire = false;
+        if touches.is_empty() {
+            self.touch_last = None;
+            return;
+        }
+        for t in touches {
+            let Some(p) = Self::touch_virtual(t.position) else { continue; };
+            match t.phase {
+                TouchPhase::Started => {
+                    self.touch_last = Some(p);
+                    self.touch_tap(p);
+                    if self.state == State::Play {
+                        self.touch_fire = true;
+                    }
+                }
+                TouchPhase::Moved | TouchPhase::Stationary => {
+                    if let Some(prev) = self.touch_last {
+                        if self.state == State::Play && self.dying <= 0.0 {
+                            self.hero_x = (self.hero_x + p.x - prev.x).clamp(17.0, W - 17.0);
+                            self.hero_y = (self.hero_y + p.y - prev.y).clamp(17.0, 154.0);
+                        }
+                    }
+                    self.touch_last = Some(p);
+                }
+                TouchPhase::Ended | TouchPhase::Cancelled => {
+                    self.touch_last = None;
+                }
+            }
+        }
+    }
+
     pub(crate) fn update(&mut self, dt: f32, audio: &mut Audio) {
+        self.update_touch();
         self.blink_t += dt;
         if self.blink_t >= GUN_BLINK {
             self.blink_t = 0.0;
@@ -373,6 +450,7 @@ impl Game {
             }
             State::Play => self.update_play(dt, audio),
         }
+        self.touch_fire = false;
     }
 
     fn update_play(&mut self, dt: f32, audio: &mut Audio) {
@@ -411,7 +489,8 @@ impl Game {
         let fire = is_key_pressed(KeyCode::Space)
             || is_key_pressed(KeyCode::LeftControl)
             || is_key_pressed(KeyCode::LeftAlt)
-            || is_mouse_button_pressed(MouseButton::Left);
+            || is_mouse_button_pressed(MouseButton::Left)
+            || self.touch_fire;
         if fire {
             self.hero_bolts.push(HeroBolt {
                 x: self.hero_x - 12.0,
