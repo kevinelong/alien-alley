@@ -195,7 +195,8 @@ c/alien_alley.exe --assets assets
 ```
 
 `c/README.md` maps functions, documents the build and lists the deliberate C
-differences. The port implements the intro, title, play, high-score table,
+differences. Matched code excerpts for C, Rust and JavaScript:
+[`docs/CODE-COMPARISON.md`](docs/CODE-COMPARISON.md). The port implements the intro, title, play, high-score table,
 name entry, persistent scores, audio, collision and the screen-door grid.
 
 ### Pixel comparison
