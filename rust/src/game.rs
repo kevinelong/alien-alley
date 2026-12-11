@@ -55,6 +55,17 @@ const HS_COLOR: Color = Color::new(1.0, 0.906, 0.294, 1.0);   // palette 2
 const INTRO_COLOR: Color = Color::new(1.0, 0.827, 0.153, 1.0); // palette 4
 const ENTRY_COLOR: Color = Color::new(1.0, 0.780, 0.0, 1.0);   // palette 9
 
+const ENTRY_KEYS: [[&str; 10]; 4] = [
+    ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"],
+    ["K", "L", "M", "N", "O", "P", "Q", "R", "S", "T"],
+    ["U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3"],
+    ["4", "5", "6", "7", "8", "9", "SPC", "DEL", "OK", ""],
+];
+
+fn entry_key_rect(row: usize, col: usize) -> (f32, f32, f32, f32) {
+    (21.0 + col as f32 * 28.0, 62.0 + row as f32 * 22.0, 26.0, 18.0)
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum State {
     Intro,
@@ -71,6 +82,13 @@ pub(crate) struct HighScore {
 }
 
 fn scores_path() -> std::path::PathBuf {
+    #[cfg(target_os = "android")]
+    {
+        // Android's current_exe() is the runtime binary under /system; TMPDIR
+        // is the app's writable cache directory.
+        return std::env::temp_dir().join("AAHSCORE.DAT");
+    }
+    #[cfg(not(target_os = "android"))]
     std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(|d| d.join("AAHSCORE.DAT")))
@@ -189,6 +207,8 @@ pub(crate) struct Game {
     rng: u64,
     touch_last: Option<Vec2>,
     touch_fire: bool,
+    touch_keyboard: bool,
+    last_tap_event: Option<(f64, Vec2)>,
 }
 
 fn mix64(mut z: u64) -> u64 {
@@ -223,6 +243,8 @@ impl Game {
             rng: seed | 1,
             touch_last: None,
             touch_fire: false,
+            touch_keyboard: false,
+            last_tap_event: None,
         };
         g.seed_map();
         g
@@ -294,6 +316,7 @@ impl Game {
         self.highscores.truncate(HS_LEN);
         self.entry_slot = pos;
         self.entry_text.clear();
+        self.touch_keyboard = cfg!(target_os = "android");
         self.state = State::Entry;
     }
 
@@ -341,8 +364,16 @@ impl Game {
 
     /// Touch-first screens: tap advances the intro, starts at the title,
     /// returns from scores, and treats the lower-right title prompt as the
-    /// high-score button. Name entry still needs a hardware/soft keyboard.
+    /// high-score button. Name entry uses the in-game touch keyboard on Android.
     fn touch_tap(&mut self, p: Vec2) {
+        // A touch can synthesize a mouse click on Android; debounce the pair.
+        let now = macroquad::time::get_time();
+        if let Some((t, prev)) = self.last_tap_event {
+            if now - t < 0.15 && (p - prev).length() < 6.0 {
+                return;
+            }
+        }
+        self.last_tap_event = Some((now, p));
         match self.state {
             State::Intro => {
                 self.intro_t = 0.0;
@@ -359,8 +390,60 @@ impl Game {
                 }
             }
             State::Scores => self.state = State::Title,
-            State::Play | State::Entry => {}
+            State::Entry => {
+                if !self.touch_keyboard {
+                    self.touch_keyboard = true;
+                } else {
+                    self.entry_touch(p);
+                }
+            }
+            State::Play => {}
         }
+    }
+
+    fn entry_touch(&mut self, p: Vec2) {
+        for row in 0..4 {
+            for col in 0..10 {
+                let label = ENTRY_KEYS[row][col];
+                if label.is_empty() {
+                    continue;
+                }
+                let (x, y, w, h) = entry_key_rect(row, col);
+                if p.x < x || p.y < y || p.x >= x + w || p.y >= y + h {
+                    continue;
+                }
+                match label {
+                    "SPC" => {
+                        if self.entry_text.len() < HS_NAME_MAX {
+                            self.entry_text.push(' ');
+                        }
+                    }
+                    "DEL" => {
+                        self.entry_text.pop();
+                    }
+                    "OK" => self.commit_entry(),
+                    other => {
+                        if self.entry_text.len() < HS_NAME_MAX {
+                            if let Some(ch) = other.chars().next() {
+                                self.entry_text.push(ch);
+                            }
+                        }
+                    }
+                }
+                return;
+            }
+        }
+    }
+
+    fn commit_entry(&mut self) {
+        self.highscores[self.entry_slot].name = self.entry_text.clone();
+        save_scores(&self.highscores);
+        self.touch_keyboard = false;
+        self.state = State::Title;
+    }
+
+    pub(crate) fn enable_touch_keyboard(&mut self) {
+        self.touch_keyboard = true;
     }
 
     fn update_touch(&mut self) {
@@ -398,6 +481,14 @@ impl Game {
 
     pub(crate) fn update(&mut self, dt: f32, audio: &mut Audio) {
         self.update_touch();
+        // Android emulators (and some devices) deliver taps as mouse events.
+        // Route them through the same screen tap path as touch.
+        if is_mouse_button_pressed(MouseButton::Left) {
+            let (mx, my) = mouse_position();
+            if let Some(p) = Self::touch_virtual(vec2(mx, my)) {
+                self.touch_tap(p);
+            }
+        }
         self.blink_t += dt;
         if self.blink_t >= GUN_BLINK {
             self.blink_t = 0.0;
@@ -432,9 +523,7 @@ impl Game {
             }
             State::Entry => {
                 if is_key_pressed(KeyCode::Enter) {
-                    self.highscores[self.entry_slot].name = self.entry_text.clone();
-                    save_scores(&self.highscores);
-                    self.state = State::Title;
+                    self.commit_entry();
                 } else {
                     while let Some(ch) = get_char_pressed() {
                         if (ch.is_ascii_graphic() || ch == ' ')
@@ -676,7 +765,13 @@ impl Game {
                 self.draw_hud(gfx);
             }
             State::Scores => self.draw_high_scores(gfx, false),
-            State::Entry => self.draw_high_scores(gfx, true),
+            State::Entry => {
+                if self.touch_keyboard {
+                    self.draw_touch_entry(gfx);
+                } else {
+                    self.draw_high_scores(gfx, true);
+                }
+            }
         }
     }
 
@@ -864,6 +959,35 @@ impl Game {
                 48.0,
             );
         }
+    }
+
+    fn draw_touch_entry(&self, gfx: &Gfx) {
+        self.panel(gfx, 8.0, 8.0, 304.0, 184.0);
+        self.text8_center(gfx, "NEW HIGH SCORE", 16.0, HS_COLOR);
+        let score = format!("SCORE {}", self.score);
+        self.text8_center(gfx, &score, 28.0, HS_COLOR);
+
+        draw_rectangle(40.0, 38.0, 240.0, 14.0, Color::new(0.0, 0.0, 0.0, 1.0));
+        draw_rectangle_lines(40.0, 38.0, 240.0, 14.0, 1.0, Color::new(0.86, 0.86, 0.86, 1.0));
+        let cursor = if (get_time() * 2.0) as i64 % 2 == 0 { "_" } else { " " };
+        let name = format!("{}{}", self.entry_text, cursor);
+        let cells = name.chars().count() as f32;
+        self.text8(gfx, &name, ((W - cells * 8.0) * 0.5).floor(), 41.0, HS_COLOR);
+
+        for row in 0..4 {
+            for col in 0..10 {
+                let label = ENTRY_KEYS[row][col];
+                if label.is_empty() {
+                    continue;
+                }
+                let (x, y, w, h) = entry_key_rect(row, col);
+                draw_rectangle(x, y, w, h, Color::new(0.10, 0.10, 0.13, 1.0));
+                draw_rectangle_lines(x, y, w, h, 1.0, Color::new(0.86, 0.86, 0.86, 1.0));
+                let cells = label.chars().count() as f32;
+                self.text8(gfx, label, x + ((w - cells * 8.0) * 0.5).floor(), y + 5.0, HS_COLOR);
+            }
+        }
+        self.text8_center(gfx, "Tap letters, then OK", 164.0, HS_COLOR);
     }
 
     fn draw_high_scores(&self, gfx: &Gfx, entry: bool) {

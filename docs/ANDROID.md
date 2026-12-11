@@ -27,8 +27,12 @@ Installed and run on an API 33 x86_64 emulator (WHPX, SwiftShader):
 ![Android title](images/android-title.png)
 ![Android gameplay](images/android-play.png)
 
-Touch drag moved the ship and tap fired a bolt. The APK is debug-signed and has
-no custom icon. High-score initials still need a soft/on-screen keyboard.
+Touch drag moved the ship and tap fired a bolt. The entry screen now has an
+in-game touch keyboard, and its score table survives an app restart/reinstall.
+The APK is debug-signed and has no custom icon.
+
+![Android high-score keyboard](images/android-keyboard.png)
+![Android high scores after restart](images/android-scores.png)
 
 ## What exists in the source
 
@@ -40,10 +44,13 @@ no custom icon. High-score initials still need a soft/on-screen keyboard.
   - title: tap starts; tap the lower-right prompt for high scores;
   - play: drag to move, tap to fire;
   - scores: tap returns to the title.
-  - Name entry still needs a keyboard: the entry screen reads
-    `get_char_pressed()`, but Android does not show a soft keyboard
-    automatically. A qualifying touch run cannot currently enter initials.
+  - entry: a 10x4 in-game touch keyboard (A-Z, 0-9, space, delete, OK) opens
+    automatically on Android. Physical keyboards still work. Taps are
+    debounced so an Android touch that also synthesizes a mouse click does not
+    commit and immediately start a game.
 - Assets are embedded by `include_bytes!`, so no Android asset copy is needed.
+- Android high scores are written to `$TMPDIR/AAHSCORE.DAT` (the app cache),
+  not beside the executable; verified across reinstall and restart.
 - `rust/build-android.ps1` performs the compatibility setup and build.
 
 ## Build
@@ -104,8 +111,8 @@ adb shell am start -n com.kevinelong.alienalley/.MainActivity
 
 - Add a launcher icon and a release keystore/signing step.
 - Verify touch mapping on a physical device and at other display densities.
-- Add a soft/on-screen keyboard for high-score initials; the rest of the game
-  is playable by touch.
 - `armv7` is not built; arm64 and x86_64 are.
+- The first few seconds after launch can be black while the emulator rotates
+  portrait to landscape; the intro timer runs during that transition.
 - Consider moving to a maintained packager once the Android template supports
   it; this toolchain is kept for reproducibility.

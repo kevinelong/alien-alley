@@ -59,6 +59,7 @@ struct Opts {
     novsync: bool,
     grid_check: bool,
     shields: i32,
+    touch_keys: bool,
 }
 
 fn parse_opts() -> Opts {
@@ -75,6 +76,7 @@ fn parse_opts() -> Opts {
         subpixel: true,
         novsync: false,
         shields: 5,
+        touch_keys: false,
         grid_check: false,
     };
     let args: Vec<String> = env::args().skip(1).collect();
@@ -102,6 +104,10 @@ fn parse_opts() -> Opts {
             "--shields" if i + 1 < args.len() => {
                 o.shields = args[i + 1].parse().unwrap_or(5);
                 i += 2;
+            }
+            "--touch-keys" => {
+                o.touch_keys = true;
+                i += 1;
             }
             "--no-audio" => {
                 o.audio = false;
@@ -273,6 +279,9 @@ async fn main() {
         State::Intro => {}
     }
     game.set_shields(opts.shields);
+    if opts.touch_keys {
+        game.enable_touch_keyboard();
+    }
     let (fb_w, fb_h) = macroquad::miniquad::window::screen_size();
     let dpi = macroquad::miniquad::window::dpi_scale();
     eprintln!(

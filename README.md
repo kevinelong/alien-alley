@@ -320,7 +320,9 @@ rust/target/android-artifacts/debug/apk/alien-alley.apk
 
 - arm64-v8a + x86_64, minSdk 26, targetSdk 33, landscape/fullscreen.
 - Touch: drag to move, tap to fire; tap intro/title/scores to advance.
-- Assets remain embedded; high-score initials still need a soft keyboard.
+- High-score name entry uses an in-game A-Z/0-9 touch keyboard; scores persist
+  in the Android app cache.
+- Assets remain embedded.
 - Build: `rust/build-android.ps1`; toolchain workarounds and install steps are
   in [`docs/ANDROID.md`](docs/ANDROID.md).
 
