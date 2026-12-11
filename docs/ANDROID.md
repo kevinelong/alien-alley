@@ -16,14 +16,19 @@ Verified with `aapt dump badging` and `apksigner verify`:
 ```text
 package com.kevinelong.alienalley, versionName 0.7.0
 compileSdk 33, targetSdk 33, minSdk 26
-native ABI: arm64-v8a
+native ABIs: arm64-v8a, x86_64
 landscape, fullscreen, OpenGL ES 3.0
 APK Signature Scheme v2/v3: verified
-size: ~12 MB debug
+size: ~24 MB debug (multi-ABI)
 ```
 
-No emulator or physical device was attached, so installation/run-on-device is
-the next verification step. The APK is debug-signed and has no custom icon.
+Installed and run on an API 33 x86_64 emulator (WHPX, SwiftShader):
+
+![Android title](images/android-title.png)
+![Android gameplay](images/android-play.png)
+
+Touch drag moved the ship and tap fired a bolt. The APK is debug-signed and has
+no custom icon. High-score initials still need a soft/on-screen keyboard.
 
 ## What exists in the source
 
@@ -52,7 +57,7 @@ rust\build-android.ps1
 Prerequisites:
 
 ```powershell
-rustup target add aarch64-linux-android
+rustup target add aarch64-linux-android x86_64-linux-android
 cargo install cargo-quad-apk --locked
 # Android SDK: platforms/android-33, build-tools/30.0.3, NDK 28.2
 # JDK 8 (cargo-quad-apk needs jre/lib/rt.jar)
@@ -66,7 +71,8 @@ The 2022-era `cargo-quad-apk` needs a toolchain older than the installed SDK:
    is kept at format 3; modern Cargo reads it but v4 panics the packager.
 2. **NDK 28 wrappers.** NDK 28 removed per-target `ar`, `ranlib`, `ld` and
    `readelf`; the script copies the LLVM tools to the expected
-   `aarch64-linux-android-*` names and adds `libunwind.a` to the sysroot.
+   `aarch64-linux-android-*` and `x86_64-linux-android-*` names and adds
+   `libunwind.a` to both sysroots.
 3. **JDK 8.** JDK 17 has no `rt.jar`; the script locates a local JDK 8.
 4. **build-tools 30.0.3 + platform 33.** The old `aapt` cannot parse platform
    36's resource table. Build-tools 30 also supplies `dx`.
@@ -76,16 +82,30 @@ The 2022-era `cargo-quad-apk` needs a toolchain older than the installed SDK:
 6. **Build-tools selection.** The packager always picks the highest version;
    the script hides newer build-tools during the build and restores them in a
    `finally` block.
+7. **Native library name.** `cargo-quad-apk` names the `.so` after the Cargo
+   target (`libalien-alley.so`), while generated Java calls
+   `System.loadLibrary("alienalley")`. The script renames both ABI entries,
+   realigns with `zipalign` and re-signs with `apksigner`.
+8. **Android 12+ manifest.** The launcher activity needs
+   `android:exported="true"`; this is set in metadata so installation succeeds.
 
 The `dx.exe` shim in this machine's SDK was compiled from a 20-line Win32
 wrapper that runs `%JAVA_HOME%\bin\java.exe -jar build-tools\30.0.3\lib\dx.jar`.
 It is a local SDK artifact, not part of this repository.
 
-## Packaging gaps before a public APK
+## Install on the emulator
+
+```text
+adb install -r rust/target/android-artifacts/debug/apk/alien-alley.apk
+adb shell am start -n com.kevinelong.alienalley/.MainActivity
+```
+
+## Remaining packaging gaps
 
 - Add a launcher icon and a release keystore/signing step.
-- Run on a device/emulator; verify touch mapping at different display densities.
-- Add a soft-keyboard or on-screen keyboard for high-score initials.
-- Add `armv7`/`x86_64` ABIs if needed.
-- Consider moving to a maintained packager once miniquad/macroquad's Android
-  template supports it; the current toolchain is kept for reproducibility.
+- Verify touch mapping on a physical device and at other display densities.
+- Add a soft/on-screen keyboard for high-score initials; the rest of the game
+  is playable by touch.
+- `armv7` is not built; arm64 and x86_64 are.
+- Consider moving to a maintained packager once the Android template supports
+  it; this toolchain is kept for reproducibility.

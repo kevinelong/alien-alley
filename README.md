@@ -9,6 +9,7 @@ three modern implementations built on the original art:
 | Desktop | `rust/` | Rust + [macroquad](https://macroquad.rs). One executable, all assets embedded, integer-scaled 320×200. |
 | Native C | `c/` | C + [raylib](https://www.raylib.com/). Runtime `assets/`, same rules, 320×200 and screen-door shader. |
 | Web | `alien-alley.html` | One self-contained HTML file. Same rules, same assets, all embedded as data URIs; open it with no server. |
+| Android | `rust/` + `rust/build-android.ps1` | arm64 + x86_64 debug APK, touch controls; tested in an API 33 emulator. |
 
 **Play in a browser:** https://kevinelong.github.io/alien-alley/ - the same
 self-contained file is committed as [`index.html`](index.html) for GitHub Pages.
@@ -309,18 +310,21 @@ The HTML page documents the pipeline, the engine and the trade-offs in plain
 English as you scroll; its script is sectioned and commented, and the Rust
 modules carry the same explanations at the top of each file.
 
-## Android next
+## Android
 
-macroquad/miniquad is the reason this target was chosen: it already supports
-Android. The remaining work is packaging and input, not a rewrite:
+A debug APK builds, installs and runs in an API 33 emulator:
 
-1. Add touch controls (drag to move, tap/hold to fire) in `game.rs` input.
-2. Package with `cargo-apk` and an NDK toolchain; assets are already embedded,
-   so no asset-copy step is needed.
-3. Handle the Android back button and pause/resume audio.
-4. Optional: gamepad support, high-score persistence, a settings screen.
+```text
+rust/target/android-artifacts/debug/apk/alien-alley.apk
+```
 
-The simulation has no window or platform calls, so it should move unchanged.
+- arm64-v8a + x86_64, minSdk 26, targetSdk 33, landscape/fullscreen.
+- Touch: drag to move, tap to fire; tap intro/title/scores to advance.
+- Assets remain embedded; high-score initials still need a soft keyboard.
+- Build: `rust/build-android.ps1`; toolchain workarounds and install steps are
+  in [`docs/ANDROID.md`](docs/ANDROID.md).
+
+![Alien Alley on the Android emulator](docs/images/android-play.png)
 
 ## Screen-door grid
 
