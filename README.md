@@ -211,6 +211,30 @@ label is the only larger static difference because Rust uses macroquad's
 built-in font and C uses raylib's. Art, HUD, bitmap text, shadows, chrome, red
 dither and grid geometry are otherwise pixel-aligned.
 
+## Deterministic sprite lab
+
+`tools/sprite_lab.py` derives enemy variations from the original 32×31 alien
+mask and generates animated powerup capsules. It snaps every colour to the VGA
+palette, keeps index 0 transparent, and writes both modern RGBA PNGs and 8-bit
+PCX files:
+
+```text
+python tools/sprite_lab.py --seed 1994
+```
+
+Outputs:
+
+- `assets/generated/enemies/` — 8 variants × 2 frames (PNG + PCX)
+- `assets/generated/powerups/` — shield, rapid-fire, super-bomb and extra-life
+  capsules × 4 pulse frames (PNG + PCX)
+- `assets/generated/manifest.json` — seed, roles, palettes and frame paths
+- `docs/images/sprite-lab-sheet.png` — labelled contact sheet
+
+![Deterministic sprite contact sheet](docs/images/sprite-lab-sheet.png)
+
+Same seed produces byte-identical outputs. These are art candidates; enemy
+stats and powerup gameplay are not wired in yet.
+
 ## Fidelity check against the 1994 build
 
 The original `ALIEN3.EXE` was run in DOSBox 0.74-3 at 640×400 with scaling off,

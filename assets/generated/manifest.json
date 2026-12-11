@@ -1,0 +1,296 @@
+{
+  "generator": "tools/sprite_lab.py",
+  "version": 1,
+  "seed": 1994,
+  "source": "assets/gfx/qb64/alien0.png",
+  "transparent_index": 0,
+  "palette": "assets/palette.json",
+  "enemies": [
+    {
+      "slug": "grunt",
+      "name": "GRUNT",
+      "role": "LINE FIGHTER",
+      "size": [
+        32,
+        31
+      ],
+      "frames": [
+        "assets\\generated\\enemies\\grunt-0.png",
+        "assets\\generated\\enemies\\grunt-1.png"
+      ],
+      "pcx": [
+        "assets\\generated\\enemies\\grunt-0.pcx",
+        "assets\\generated\\enemies\\grunt-1.pcx"
+      ],
+      "ramp": [
+        "#131707",
+        "#33430f",
+        "#536f17",
+        "#779b23",
+        "#abc737",
+        "#bbd343"
+      ]
+    },
+    {
+      "slug": "scout",
+      "name": "SCOUT",
+      "role": "RECON / FAST",
+      "size": [
+        32,
+        31
+      ],
+      "frames": [
+        "assets\\generated\\enemies\\scout-0.png",
+        "assets\\generated\\enemies\\scout-1.png"
+      ],
+      "pcx": [
+        "assets\\generated\\enemies\\scout-0.pcx",
+        "assets\\generated\\enemies\\scout-1.pcx"
+      ],
+      "ramp": [
+        "#0b0b0b",
+        "#002743",
+        "#003f73",
+        "#005bb7",
+        "#5fafff",
+        "#bbdfff"
+      ]
+    },
+    {
+      "slug": "raider",
+      "name": "RAIDER",
+      "role": "ASSAULT",
+      "size": [
+        32,
+        31
+      ],
+      "frames": [
+        "assets\\generated\\enemies\\raider-0.png",
+        "assets\\generated\\enemies\\raider-1.png"
+      ],
+      "pcx": [
+        "assets\\generated\\enemies\\raider-0.pcx",
+        "assets\\generated\\enemies\\raider-1.pcx"
+      ],
+      "ramp": [
+        "#270000",
+        "#570000",
+        "#9f130b",
+        "#bf3700",
+        "#ff5300",
+        "#d3976f"
+      ]
+    },
+    {
+      "slug": "bomber",
+      "name": "BOMBER",
+      "role": "SIEGE / PODS",
+      "size": [
+        32,
+        31
+      ],
+      "frames": [
+        "assets\\generated\\enemies\\bomber-0.png",
+        "assets\\generated\\enemies\\bomber-1.png"
+      ],
+      "pcx": [
+        "assets\\generated\\enemies\\bomber-0.pcx",
+        "assets\\generated\\enemies\\bomber-1.pcx"
+      ],
+      "ramp": [
+        "#131707",
+        "#4b3b1b",
+        "#834b00",
+        "#d37300",
+        "#f7a700",
+        "#ffe74b"
+      ]
+    },
+    {
+      "slug": "lancer",
+      "name": "LANCER",
+      "role": "INTERCEPTOR",
+      "size": [
+        32,
+        31
+      ],
+      "frames": [
+        "assets\\generated\\enemies\\lancer-0.png",
+        "assets\\generated\\enemies\\lancer-1.png"
+      ],
+      "pcx": [
+        "assets\\generated\\enemies\\lancer-0.pcx",
+        "assets\\generated\\enemies\\lancer-1.pcx"
+      ],
+      "ramp": [
+        "#131313",
+        "#3f0f3f",
+        "#43435b",
+        "#676787",
+        "#8787b7",
+        "#d7d7eb"
+      ]
+    },
+    {
+      "slug": "guardian",
+      "name": "GUARDIAN",
+      "role": "SHIELDED",
+      "size": [
+        32,
+        31
+      ],
+      "frames": [
+        "assets\\generated\\enemies\\guardian-0.png",
+        "assets\\generated\\enemies\\guardian-1.png"
+      ],
+      "pcx": [
+        "assets\\generated\\enemies\\guardian-0.pcx",
+        "assets\\generated\\enemies\\guardian-1.pcx"
+      ],
+      "ramp": [
+        "#0b0b0b",
+        "#002743",
+        "#003f73",
+        "#00539f",
+        "#4397ff",
+        "#bbdfff"
+      ]
+    },
+    {
+      "slug": "wasp",
+      "name": "WASP",
+      "role": "SWARM",
+      "size": [
+        32,
+        31
+      ],
+      "frames": [
+        "assets\\generated\\enemies\\wasp-0.png",
+        "assets\\generated\\enemies\\wasp-1.png"
+      ],
+      "pcx": [
+        "assets\\generated\\enemies\\wasp-0.pcx",
+        "assets\\generated\\enemies\\wasp-1.pcx"
+      ],
+      "ramp": [
+        "#131707",
+        "#5f431f",
+        "#837700",
+        "#abbf3b",
+        "#ffdf3b",
+        "#dbdbdb"
+      ]
+    },
+    {
+      "slug": "elite",
+      "name": "ELITE",
+      "role": "COMMAND",
+      "size": [
+        32,
+        31
+      ],
+      "frames": [
+        "assets\\generated\\enemies\\elite-0.png",
+        "assets\\generated\\enemies\\elite-1.png"
+      ],
+      "pcx": [
+        "assets\\generated\\enemies\\elite-0.pcx",
+        "assets\\generated\\enemies\\elite-1.pcx"
+      ],
+      "ramp": [
+        "#131707",
+        "#5f431f",
+        "#ab5700",
+        "#eb9300",
+        "#ffdf3b",
+        "#dbdbdb"
+      ]
+    }
+  ],
+  "powerups": [
+    {
+      "slug": "shield",
+      "name": "SHIELD CELL",
+      "role": "RECHARGE 1 SHIELD",
+      "size": [
+        24,
+        24
+      ],
+      "frames": [
+        "assets/generated/powerups/shield-0.png",
+        "assets/generated/powerups/shield-1.png",
+        "assets/generated/powerups/shield-2.png",
+        "assets/generated/powerups/shield-3.png"
+      ],
+      "pcx": [
+        "assets/generated/powerups/shield-0.pcx",
+        "assets/generated/powerups/shield-1.pcx",
+        "assets/generated/powerups/shield-2.pcx",
+        "assets/generated/powerups/shield-3.pcx"
+      ]
+    },
+    {
+      "slug": "rapid",
+      "name": "RAPID FIRE",
+      "role": "TEMPORARY TWIN RATE",
+      "size": [
+        24,
+        24
+      ],
+      "frames": [
+        "assets/generated/powerups/rapid-0.png",
+        "assets/generated/powerups/rapid-1.png",
+        "assets/generated/powerups/rapid-2.png",
+        "assets/generated/powerups/rapid-3.png"
+      ],
+      "pcx": [
+        "assets/generated/powerups/rapid-0.pcx",
+        "assets/generated/powerups/rapid-1.pcx",
+        "assets/generated/powerups/rapid-2.pcx",
+        "assets/generated/powerups/rapid-3.pcx"
+      ]
+    },
+    {
+      "slug": "bomb",
+      "name": "SUPER BOMB",
+      "role": "CLEAR THE SCREEN",
+      "size": [
+        24,
+        24
+      ],
+      "frames": [
+        "assets/generated/powerups/bomb-0.png",
+        "assets/generated/powerups/bomb-1.png",
+        "assets/generated/powerups/bomb-2.png",
+        "assets/generated/powerups/bomb-3.png"
+      ],
+      "pcx": [
+        "assets/generated/powerups/bomb-0.pcx",
+        "assets/generated/powerups/bomb-1.pcx",
+        "assets/generated/powerups/bomb-2.pcx",
+        "assets/generated/powerups/bomb-3.pcx"
+      ]
+    },
+    {
+      "slug": "life",
+      "name": "EXTRA LIFE",
+      "role": "ONE MORE SHIP",
+      "size": [
+        24,
+        24
+      ],
+      "frames": [
+        "assets/generated/powerups/life-0.png",
+        "assets/generated/powerups/life-1.png",
+        "assets/generated/powerups/life-2.png",
+        "assets/generated/powerups/life-3.png"
+      ],
+      "pcx": [
+        "assets/generated/powerups/life-0.pcx",
+        "assets/generated/powerups/life-1.pcx",
+        "assets/generated/powerups/life-2.pcx",
+        "assets/generated/powerups/life-3.pcx"
+      ]
+    }
+  ]
+}
