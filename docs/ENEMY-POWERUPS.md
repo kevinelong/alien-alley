@@ -74,8 +74,8 @@ the feedback demonstration.
 
 ### Is it complete?
 
-Not yet. Feedback and the damage state are now real, but this remains a local
-prototype:
+Not yet feature-complete. Feedback and the damage state are real and the layer
+is shipped on Windows, web and Android, but these gaps remain:
 
 - Shield, rapid and bomb all show toast + burst + chime; only rapid has a
   lingering HUD status (timer).

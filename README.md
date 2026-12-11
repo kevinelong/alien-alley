@@ -23,17 +23,17 @@ The web app links back here via **Source on GitHub** and **README / build notes*
 
 ![Gameplay](rust/shots/play.png)
 
-All three are playable slices of the 1994 rules, not a reimagining: five shield
-segments, twin hero bolts, up to four aliens, 10 points per kill, a wrapping
-10×8 window of the original 10×32 star map, and the three MIDI tracks rendered
-to Ogg. The HUD, title page, ships, planets and explosions are the original
-PCX art, converted once and shared by all three targets.
+All targets share the 1994 baseline: five shield segments, twin hero bolts, up
+to four aliens, 10 points for a baseline Grunt kill, a wrapping 10×8 window of
+the original 10×32 star map, and the three MIDI tracks rendered to Ogg. The HUD,
+title page, ships, planets and explosions are the original PCX art, converted
+once and shared across the targets.
 
-The **Rust desktop and web app carry the expanded gameplay layer**: four enemy
-classes, shield/rapid-fire/super-bomb drops, wave banners, a kill combo and an
-every-fifth-wave boss with a top health bar. The C and current Android APK still
-run the 1994 baseline; the Android source shares the Rust rules when rebuilt. Rules, feedback, the Bomber damage
-state and the recorded demo are documented in
+The **Rust desktop, web app and Android APK carry the expanded gameplay layer**:
+four enemy classes, shield/rapid-fire/super-bomb drops, wave banners, a kill
+combo and an every-fifth-wave boss with a top health bar. The C port still runs
+the 1994 baseline. Rules, feedback, the Bomber damage state and the recorded
+demo are documented in
 [`docs/ENEMY-POWERUPS.md`](docs/ENEMY-POWERUPS.md).
 
 ## Credits
@@ -96,7 +96,7 @@ cargo run --release -- --frames 150 --state play --shot shots/play.png --no-audi
 ```text
 alien-alley.html          generated single-file game (5.8 MB)
 web/template.html         readable source of that page
-rust/                     Cargo package, version 0.10.0
+rust/                     Cargo package, version 0.10.1
   src/main.rs             window, CLI, camera, overlays, frame loop
   src/game.rs             simulation + world/HUD drawing (ported rules)
   src/assets.rs           embedded textures, audio, music state
@@ -530,7 +530,7 @@ credits attached when redistributing.
 
 ## Version
 
-`0.10.1` — background planets are independent scrolling entities with off-screen-only respawns, removing the star-map tile hop. `0.10.0` — F2 window-preset cycle (960×600 / 1280×800 / 1600×1000) and F11 fullscreen. `0.9.0` — Rust desktop wave/boss/combo overlays: eight-alien waves, a boss every fifth wave with a top health bar, combo multiplier and wave banners. Not yet republished as a Windows release. `0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
+`0.10.1` — background planets are independent scrolling entities with off-screen-only respawns, removing the star-map tile hop; the Android APK and Windows v0.10.1 release carry the full expanded gameplay. `0.10.0` — F2 window-preset cycle (960×600 / 1280×800 / 1600×1000) and F11 fullscreen. `0.9.0` — Rust desktop wave/boss/combo overlays: eight-alien waves, a boss every fifth wave with a top health bar, combo multiplier and wave banners. Not yet republished as a Windows release. `0.8.0` — Rust desktop Windows release: four enemy classes (Grunt, Scout,
 Raider, Bomber), shield/rapid-fire/super-bomb powerups, pickup toast/burst/chime,
 the Bomber hit flash/health pips/scar, wave/combo overlays and the every-fifth-wave
 boss. The C, HTML and Android targets remain the 0.7.0 baseline. Overlay layout
