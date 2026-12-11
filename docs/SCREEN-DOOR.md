@@ -70,8 +70,8 @@ device/CSS scale and reports the pitch under the canvas.
 Luminance: removing the gutters leaves `k²/s²` of the emitting area (56% at
 s=4). Rust compensates with `(s/k)²` applied through a tone curve
 `c·g / (1 + c·(g−1))`, which leaves white at white and cannot clip. The HTML
-build applies linear brightness in a 320×200 canvas pass, so its gain is capped
-at 1.55 and `J` toggles the compensation.
+build applies the same tone curve through a 256-entry LUT on the 320×200 canvas,
+with the full `(s/k)²` gain and no clipping; `J` toggles it.
 
 ## Why the first Rust build looked wrong
 
@@ -190,12 +190,13 @@ The browser version builds the same `k=3, g=1` tile and reports
 | Rust debug, uncapped | hard RGB, tone gain | 601 frames | 0.215 s → **2,797.4 fps** (0.2% cost) |
 | HTML/Chrome 158 | grid off | 2 s rAF | **60.5 fps** |
 | HTML/Chrome 158 | grid on, gain off (`J`) | 2 s rAF | **60.1 fps** |
-| HTML/Chrome 158 | grid on, gain on, canvas pass | 2 s rAF | **60.3-60.8 fps** |
+| HTML/Chrome 158 | grid on, gain on, LUT pass | 2 s rAF | **60.3 fps** |
 
 The grid itself costs no measurable frames in HTML: the overlay is one static
-composited layer. Gain now runs as a 320×200 canvas pass, so it is also within
-noise of grid-off (60.3-60.8 fps); an earlier full-screen CSS filter cost
-~2.5 fps and was removed. Rust's tone mapping is inside the same shader pass.
+composited layer. Gain now runs as a 320×200 tone-curve LUT pass, so it is also within noise of
+grid-off (60.3 fps); an earlier full-screen CSS filter cost ~2.5 fps and was
+removed. Both builds use the same rational tone curve; Rust evaluates it inside
+the shader, HTML via the LUT.
 
 ## Controls and flags
 
@@ -225,8 +226,8 @@ J  brightness compensation on/off
 
 * Grid strength is tied to the pitch: at 4× the gutter is 25% of the pitch; at
   7× it is 14%. This is deliberate and keeps the lattice exact.
-* The HTML gain is linear (CSS), capped; it can still brighten saturated colours
-  subtly. The Rust tone curve is the more accurate implementation.
+* HTML and Rust share the same tone curve; residual colour differences come from
+  texture filtering, text edges and the compositor overlay, not gain.
 * The effect covers the 320×200 game image only; screen-space text is outside
   it.
 * At `s < 4` there is no room for three content pixels, so RGB is unavailable.

@@ -486,8 +486,9 @@ python tools/build_html.py         # assets + web/template.html -> index.html</p
       the brightness compensation; <kbd>L</kbd> switches between device-pixel
       and CSS-pixel geometry. The pattern is built once per integer scale
       into an offscreen tile and multiplied over the game canvas by the browser's
-      compositor. No per-frame JavaScript touches pixels, so the frame loop is
-      unchanged; the only cost is one additional composited layer.
+      compositor. Gain uses the same rational tone curve as Rust, evaluated into
+      a 256-entry LUT and applied to the 320×200 canvas each frame; the grid
+      itself is still one static composited layer.
     </p>
     <p>
       Both implementations now use integer pitch geometry. With scale
@@ -516,12 +517,11 @@ python tools/build_html.py         # assets + web/template.html -> index.html</p
       <code>docs/images/html-device-vs-css.png</code>.
     </p>
     <p class="small">
-      Measured at 1280×800: the HTML overlay runs at 60.3 fps on gameplay and
-      child screens, the same as grid off; brightness compensation is a
-      320×200 canvas pass, not a full-screen CSS filter. <kbd>J</kbd> still
-      toggles it. Rust applies
-      gain with a tone curve inside the shader (≈2,804 → 2,797 fps uncapped,
-      debug); the browser can only use linear brightness, capped at 1.55.
+      Measured at 1280×800: the HTML overlay plus LUT gain runs at 60.3 fps on
+      gameplay and child screens, the same as grid off. <kbd>J</kbd> still
+      toggles it. Both builds now apply the same tone curve
+      <code>c·g / (1 + c·(g−1))</code>; Rust does it inside the shader
+      (≈2,804 → 2,797 fps uncapped, debug), HTML via the LUT.
       All child-screen text is drawn into the 320×200 canvas before the grid,
       so prompts, credits and scores receive the same screen-door treatment.
     </p>
@@ -681,11 +681,8 @@ const ctx = canvas.getContext('2d', { alpha: false });
 ctx.imageSmoothingEnabled = false;
 const IMG = {};
 let imagesReady = false;
-const brightCanvas = document.createElement('canvas');
-brightCanvas.width = 320;
-brightCanvas.height = 200;
-const brightCtx = brightCanvas.getContext('2d');
-brightCtx.imageSmoothingEnabled = false;
+const toneLut = new Uint8Array(256);
+let toneLutGain = -1;
 
 /* ============================================================================
    3. CONSTANTS AND STATE
@@ -1400,17 +1397,11 @@ function draw() {
   ctx.fillStyle = 'rgba(200,200,210,.8)';
   ctx.fillText('v0.7.0', W - 2, H - 1);
 
-  // Brightness compensation on the 320x200 canvas. A full-screen CSS filter
-  // costs 10-15 fps in compositing; this pass is 51k pixels.
+  // Same tone curve as the Rust grid shader:
+  //   out = c * gain / (1 + c * (gain - 1))
+  // A 256-entry LUT makes this a channel lookup over the 320x200 canvas.
   if (lcd.on && lcd.gainOn) {
-    brightCtx.clearRect(0, 0, W, H);
-    brightCtx.drawImage(canvas, 0, 0);
-    ctx.save();
-    ctx.filter = `brightness(${lcd.gain.toFixed(2)}) saturate(1.02)`;
-    ctx.clearRect(0, 0, W, H);
-    ctx.drawImage(brightCanvas, 0, 0);
-    ctx.restore();
-    ctx.filter = 'none';
+    toneMapCanvas();
   }
 }
 
@@ -1427,21 +1418,41 @@ function draw() {
        -> RGB subpixels (cell >= 3 physical pixels; at 1-2x the cell is too
           small to split, so mono is used)
 
-   The tile is built once per integer scale and reused. There is no per-frame
-   JavaScript work, no getImageData, and no second draw call: only one extra
-   compositor layer. That is why it does not cost meaningful FPS.
+   The tile is built once per integer scale and reused. Gain alone does one
+   320×200 getImageData/putImageData pass for the tone-curve LUT; the grid is
+   still one extra compositor layer. Measured at 60.3 fps.
    ==========================================================================*/
 const screenEl = document.getElementById('screen');
 const lcdCanvas = document.getElementById('lcd');
 const lcd = { on: true, subpixel: true, gainOn: true, device: true, scale: 1 };
 
+function toneMapCanvas() {
+  const g = lcd.gain;
+  if (g !== toneLutGain) {
+    for (let i = 0; i < 256; i++) {
+      const c = i / 255;
+      const v = c * g / (1 + c * (g - 1));
+      toneLut[i] = Math.round(Math.max(0, Math.min(1, v)) * 255);
+    }
+    toneLutGain = g;
+  }
+  const frame = ctx.getImageData(0, 0, W, H);
+  const d = frame.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = toneLut[d[i]];
+    d[i + 1] = toneLut[d[i + 1]];
+    d[i + 2] = toneLut[d[i + 2]];
+  }
+  ctx.putImageData(frame, 0, 0);
+}
+
 function buildLcd() {
   const s = lcd.scale;
   const k = Math.max(1, s - 1);          // content pixels, integer gutter 1
   const rgb = lcd.subpixel && k >= 3;
-  // Linear CSS brightness clips highlights, so cap it; the Rust shader uses a
-  // tone curve instead and can apply the full (s/k)^2.
-  const gain = lcd.gainOn ? Math.min(1.55, (s * s) / (k * k)) : 1.0;
+  // The same tone curve as the Rust shader, so the full (s/k)^2 can be used
+  // without clipping highlights.
+  const gain = lcd.gainOn ? (s * s) / (k * k) : 1.0;
   lcd.gain = gain;
   lcd.rgb = rgb;
 

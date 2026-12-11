@@ -300,8 +300,10 @@ target: it draws directly into a 320×200 canvas and composites a prebuilt tile
 above it, using a device-pixel backing store when available. At the same
 4× pitch the Rust and C static screenshots are within 1/255 per channel on
 every non-version pixel; the version label differs because the two libraries
-use different built-in fonts. HTML can differ more because its final brightness
-gain is a canvas pass and its grid is a compositor layer.
+use different built-in fonts. HTML now applies the same tone curve through a
+256-entry LUT; at 4× its mean channel values are within 0.1–0.2 of Rust. Its
+grid remains a compositor layer, so exact pixels can still differ at text and
+version-label edges.
 
 **Data, math and randomness.** C uses fixed-capacity arrays and avoids
 per-frame allocation. Rust uses `Vec`, `String` and ownership to make the same

@@ -70,10 +70,10 @@ Fixed:
 Not fixed by this mode:
 * `canvas.toDataURL()` still does **not** include the separate overlay; capture
   would need the grid drawn into the game canvas;
-* CSS `brightness()` is still linear (capped at 1.55) whereas Rust uses a tone
-  curve; `J` toggles it;
-* the overlay costs one composited layer; gain is a 320×200 canvas pass, and
-  measured HTML child/play frames stay at 60.3-60.8 fps with it on.
+* gain now uses the same tone curve as Rust, evaluated into a 256-entry LUT and
+  applied to the 320×200 canvas; `J` toggles it;
+* the overlay costs one composited layer; the gain LUT is the only per-frame
+  pixel pass, and measured HTML child/play frames stay at 60.3-60.8 fps.
 
 ## Controls and check
 
