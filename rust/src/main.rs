@@ -63,6 +63,7 @@ struct Opts {
     demo: bool,
     demo_overlays: bool,
     demo_planet: bool,
+    demo_scene: Option<String>,
     record: Option<String>,
     record_fps: f32,
 }
@@ -85,6 +86,7 @@ fn parse_opts() -> Opts {
         demo: false,
         demo_overlays: false,
         demo_planet: false,
+        demo_scene: None,
         record: None,
         record_fps: 12.0,
         grid_check: false,
@@ -130,6 +132,10 @@ fn parse_opts() -> Opts {
             "--demo-planet" => {
                 o.demo_planet = true;
                 i += 1;
+            }
+            "--demo-scene" if i + 1 < args.len() => {
+                o.demo_scene = Some(args[i + 1].clone());
+                i += 2;
             }
             "--record" if i + 1 < args.len() => {
                 o.record = Some(args[i + 1].clone());
@@ -336,6 +342,9 @@ async fn main() {
     }
     if opts.demo_planet {
         game.demo_planet();
+    }
+    if let Some(scene) = &opts.demo_scene {
+        game.demo_scene(scene);
     }
     let (fb_w, fb_h) = macroquad::miniquad::window::screen_size();
     let dpi = macroquad::miniquad::window::dpi_scale();
