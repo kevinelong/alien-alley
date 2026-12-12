@@ -1,7 +1,6 @@
-# Wave formations, two-phase boss and juice (Rust prototype)
+# Wave formations, two-phase boss and juice
 
-Branch: `feature/waves-boss-juice`. Rust desktop only; not yet ported to HTML,
-Android or the published releases.
+Shipped in v0.11.0 on Rust desktop, HTML and Android.
 
 ![Formations and boss phases](images/formations-boss-juice.png)
 
@@ -41,4 +40,4 @@ cargo run --release -- --demo-scene boss1 --grid --window 1284x804
 cargo run --release -- --demo-scene boss2 --grid --window 1284x804
 ```
 
-Verified: `cargo test` 5/5. Feature sheet: `docs/images/formations-boss-juice.png`.
+Verified: `cargo test` 5/5; HTML simulation reached boss phase 2 with flash/sparks; Android APK rebuilt. Feature sheet: `docs/images/formations-boss-juice.png`.

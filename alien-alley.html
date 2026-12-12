@@ -119,7 +119,7 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.10.1 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v0.11.0 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
   <nav class="links" aria-label="Project links">
     <a href="https://github.com/kevinelong/alien-alley">Source on GitHub</a>
     <a href="https://github.com/kevinelong/alien-alley#readme">README / build notes</a>
@@ -368,11 +368,14 @@
     <h3>Entities</h3>
     <ul>
       <li><strong>Hero</strong> — one ship, twin gun muzzles. Firing is edge-triggered (one volley per key press), exactly like the original <code>LastFireInput</code> check.</li>
-      <li><strong>Aliens</strong> — four classes: Grunt (10 pts), Scout (15), Raider (20), and two-hit Bomber (30). A wave releases eight aliens; every fifth wave is a 2× Bomber commander with a health bar.</li>
+      <li><strong>Aliens</strong> — four classes: Grunt (10 pts), Scout (15), Raider (20), and two-hit Bomber (30). A wave releases eight aliens in two-at-a-time groups; every fifth wave is a 2× Bomber commander with a health bar.</li>
+      <li><strong>Formations</strong> — VEE, PINCER, ESCORT and SWARM. The banner names the current wave and formation.</li>
       <li><strong>Powerups</strong> — Shield Cell (+1 shield), Rapid Fire (8 s auto-fire), and Super Bomb (clears aliens and bolts). Kills can drop one; pickup shows a toast, burst ring and chime.</li>
       <li><strong>Combo</strong> — consecutive kills raise a ×1–×5 multiplier, shown top-left; damage or ramming resets it, and it expires after 3.5 s.</li>
-      <li><strong>Bolts</strong> — the hero fires two upward; aliens fire two downward using class-specific lockouts/chances.</li>
+      <li><strong>Boss phases</strong> — phase 1 fires three straight bolts; at 50% HP it becomes ENRAGED, moves faster and fires a five-bolt spread with horizontal velocity.</li>
+      <li><strong>Bolts</strong> — the hero fires two upward; aliens fire two downward using class-specific lockouts/chances; boss fan bolts carry vx.</li>
       <li><strong>Explosions</strong> — five frames played at 45 ms each, then removed.</li>
+      <li><strong>Juice</strong> — hit-stop on impacts and kills, spark particles, red/white screen flashes, ENRAGED phase banner and orange phase-2 boss bar.</li>
     </ul>
 
     <h3>Collision</h3>
@@ -559,7 +562,7 @@ python tools/build_html.py         # assets + web/template.html -> index.html</p
       retained on the title page and here; see <code>LICENSE.md</code> and
       <code>NOTICE.md</code> in the repository.
     </p>
-    <p class="small">Build statistics: 55 assets, 4.33 MB of binary, 5.90 MB as one HTML file (base64 adds 36% plus the prose and code).</p>
+    <p class="small">Build statistics: 55 assets, 4.33 MB of binary, 5.91 MB as one HTML file (base64 adds 36% plus the prose and code).</p>
   </footer>
 </main>
 
@@ -767,6 +770,16 @@ const POWER_TYPES = [
   { id: 'bomb',   label: 'SUPER BOMB', color: '#ff5233' },
 ];
 
+const FORMATIONS = [
+  { id: 'vee', label: 'VEE' },
+  { id: 'pincer', label: 'PINCER' },
+  { id: 'escort', label: 'ESCORT' },
+  { id: 'swarm', label: 'SWARM' },
+];
+function formationForWave(wave) {
+  return FORMATIONS[((wave - 1) % 4 + 4) % 4];
+}
+
 const HS_KEY = 'alien-alley-highscores-v1';
 const HS_LEN = 10;
 const HS_NAME_MAX = 20;
@@ -820,9 +833,15 @@ const game = {
   wave: 1,
   waveSpawned: 0,
   waveBannerT: 0,
+  formation: FORMATIONS[0],
   combo: 0,
   comboT: 0,
   boss: null,
+  bossPhaseT: 0,
+  sparks: [],
+  hitstop: 0,
+  flashT: 0,
+  flashRed: false,
   spawnT: 1.2,
   blinkT: 0,
   blink: false,
@@ -891,9 +910,15 @@ function startGame() {
   game.wave = 1;
   game.waveSpawned = 0;
   game.waveBannerT = 1.6;
+  game.formation = FORMATIONS[0];
   game.combo = 0;
   game.comboT = 0;
   game.boss = null;
+  game.bossPhaseT = 0;
+  game.sparks = [];
+  game.hitstop = 0;
+  game.flashT = 0;
+  game.flashRed = false;
   game.scroll = 0;
   game.spawnT = 1.2;
   game.dying = 0;
@@ -1028,16 +1053,56 @@ function awardKill(points) {
 function spawnBoss() {
   const tier = Math.max(1, Math.floor(game.wave / BOSS_EVERY));
   const hp = 20 + (tier - 1) * 10;
-  game.boss = { x: W / 2, y: 60, vx: 55, hp, maxHp: hp, fireT: 1, hitT: 0 };
+  game.boss = { x: W / 2, y: 60, vx: 55, hp, maxHp: hp, fireT: 1, hitT: 0, phase: 1 };
   game.waveSpawned = WAVE_QUOTA;
+  game.bossPhaseT = 0;
 }
 
 function advanceWave() {
   game.wave += 1;
   game.waveSpawned = 0;
   game.waveBannerT = 1.8;
+  game.formation = formationForWave(game.wave);
   game.spawnT = 0.8;
   if (game.wave % BOSS_EVERY === 0) spawnBoss();
+}
+
+function spawnWaveSlot() {
+  const slot = game.waveSpawned;
+  let kind, x, y;
+  switch (game.formation.id) {
+    case 'pincer':
+      kind = slot % 2 === 0 ? 'raider' : 'scout';
+      x = slot % 2 === 0 ? 32 : W - 32;
+      y = -16 - Math.floor(slot / 2) * 20;
+      break;
+    case 'escort':
+      kind = slot === 0 ? 'bomber' : slot <= 2 ? 'scout' : slot >= 5 && slot <= 6 ? 'raider' : 'grunt';
+      x = slot === 0 ? W / 2 : slot === 1 ? 92 : slot === 2 ? W - 92 : slot === 3 ? 55 : slot === 4 ? W - 55 : slot === 5 ? W / 2 - 60 : slot === 6 ? W / 2 + 60 : W / 2;
+      y = -16 - Math.floor(slot / 2) * 16;
+      break;
+    case 'swarm':
+      kind = game.rng() < 0.62 ? 'scout' : game.rng() < 0.7 ? 'grunt' : 'raider';
+      x = 24 + game.rng() * (W - 48);
+      y = -16 - slot * 10;
+      break;
+    default:
+      kind = slot % 3 === 0 ? 'scout' : 'grunt';
+      x = W / 2 + [-64, -32, 32, 64, -96, 96, -16, 16][slot % 8];
+      y = -16 - Math.floor(slot / 2) * 18;
+  }
+  const st = ALIEN_TYPES[kind];
+  game.aliens.push({
+    kind,
+    hp: st.hp,
+    hitT: 0,
+    x,
+    y,
+    vx: (game.rng() * 2 - 1) * st.drift,
+    driftT: 0.6 + game.rng() * 0.4,
+    fireT: 0.8 + game.rng() * 1.0,
+  });
+  game.waveSpawned += 1;
 }
 
 function updatePlanets(dt) {
@@ -1068,6 +1133,9 @@ function applyPower(kind) {
     game.rapidT = RAPID_TIME;
     return false;
   }
+  game.flashT = 0.16;
+  game.flashRed = false;
+  game.hitstop = 0.06;
   let gained = 0;
   for (const a of game.aliens) {
     gained += ALIEN_TYPES[a.kind].points;
@@ -1079,12 +1147,42 @@ function applyPower(kind) {
   return gained > 0;
 }
 
+function sparkBurst(x, y, count, color) {
+  for (let i = 0; i < count; i++) {
+    game.sparks.push({
+      x, y,
+      vx: (game.rng() * 2 - 1) * 70,
+      vy: -80 + game.rng() * 100,
+      t: 0,
+      color,
+    });
+  }
+  if (game.sparks.length > 64) game.sparks.splice(0, game.sparks.length - 64);
+}
+
+function stepSparks(dt) {
+  for (const s of game.sparks) {
+    s.t += dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vy += 140 * dt;
+  }
+  game.sparks = game.sparks.filter((s) => s.t < 0.35);
+}
+
+function tickFlash(dt) {
+  game.flashT = Math.max(0, game.flashT - dt);
+  game.bossPhaseT = Math.max(0, game.bossPhaseT - dt);
+}
+
 function updatePlay(dt) {
   if (game.dying > 0) {
     game.dying -= dt;
     game.scroll = (game.scroll + SCROLL_SPEED * dt) % (TILE * MAP_ROWS);
     updatePlanets(dt);
     stepBooms(dt);
+    stepSparks(dt);
+    tickFlash(dt);
     if (game.dying <= 0) {
       if (qualifies()) beginEntry();
       else showTitle();
@@ -1092,9 +1190,18 @@ function updatePlay(dt) {
     return;
   }
 
+  if (game.hitstop > 0) {
+    game.hitstop = Math.max(0, game.hitstop - dt);
+    stepSparks(dt);
+    stepBooms(dt);
+    tickFlash(dt);
+    return;
+  }
+
   game.rapidT = Math.max(0, game.rapidT - dt);
   game.fireCd = Math.max(0, game.fireCd - dt);
   game.waveBannerT = Math.max(0, game.waveBannerT - dt);
+  tickFlash(dt);
   if (game.comboT > 0) {
     game.comboT -= dt;
     if (game.comboT <= 0) game.combo = 0;
@@ -1130,25 +1237,12 @@ function updatePlay(dt) {
 
   // --- waves ---------------------------------------------------------------
   game.spawnT -= dt;
-  if (!game.boss && game.waveSpawned < WAVE_QUOTA && game.spawnT <= 0) {
-    if (game.aliens.length < 4) {
-      const roll = game.rng();
-      const kind = roll < 0.10 ? 'bomber' : roll < 0.30 ? 'raider'
-        : roll < 0.55 ? 'scout' : 'grunt';
-      const st = ALIEN_TYPES[kind];
-      game.aliens.push({
-        kind,
-        hp: st.hp,
-        hitT: 0,
-        x: 16 + game.rng() * (W - 32),
-        y: -16,
-        vx: (game.rng() * 2 - 1) * st.drift,
-        driftT: 0.6 + game.rng() * 0.4,
-        fireT: 0.8 + game.rng() * 1.0,
-      });
-      game.waveSpawned += 1;
-    }
-    game.spawnT = 1.1 + game.rng() * 1.2;
+  if (!game.boss && game.waveSpawned < WAVE_QUOTA && game.spawnT <= 0 && game.aliens.length < 4) {
+    const free = 4 - game.aliens.length;
+    const remaining = WAVE_QUOTA - game.waveSpawned;
+    const group = Math.min(free, remaining, 2);
+    for (let i = 0; i < group; i++) spawnWaveSlot();
+    game.spawnT = 1.1 + game.rng() * 0.7;
   }
 
   // --- aliens --------------------------------------------------------------
@@ -1174,8 +1268,8 @@ function updatePlay(dt) {
       const chance = near ? st.near : st.far;
       a.fireT = st.lock;
       if (game.rng() < chance) {
-        game.alienBolts.push({ x: a.x - 11, y: a.y + 3 });
-        game.alienBolts.push({ x: a.x + 10, y: a.y + 3 });
+        game.alienBolts.push({ x: a.x - 11, y: a.y + 3, vx: 0 });
+        game.alienBolts.push({ x: a.x + 10, y: a.y + 3, vx: 0 });
         fired = true;
       }
     }
@@ -1185,20 +1279,30 @@ function updatePlay(dt) {
   if (game.boss) {
     const b = game.boss;
     b.hitT = Math.max(0, b.hitT - dt);
-    b.x += b.vx * dt;
+    const enraged = b.phase >= 2;
+    b.x += b.vx * (enraged ? 1.8 : 1) * dt;
     if (b.x < 48) { b.x = 48; b.vx = Math.abs(b.vx); }
     if (b.x > W - 48) { b.x = W - 48; b.vx = -Math.abs(b.vx); }
     b.fireT -= dt;
     if (b.fireT <= 0) {
-      b.fireT = 1.35;
-      for (const off of [-16, 0, 16]) game.alienBolts.push({ x: b.x + off, y: b.y + 26 });
+      b.fireT = enraged ? 0.82 : 1.35;
+      if (enraged) {
+        for (const [off, vx] of [[-24, -95], [-12, -48], [0, 0], [12, 48], [24, 95]]) {
+          game.alienBolts.push({ x: b.x + off, y: b.y + 26, vx });
+        }
+      } else {
+        for (const off of [-16, 0, 16]) game.alienBolts.push({ x: b.x + off, y: b.y + 26, vx: 0 });
+      }
       fired = true;
     }
   }
   if (fired) playSfx('laser');
 
-  for (const b of game.alienBolts) b.y += ALIEN_BOLT_SPEED * dt;
-  game.alienBolts = game.alienBolts.filter((b) => b.y < PLAY_H + 16);
+  for (const b of game.alienBolts) {
+    b.x += (b.vx || 0) * dt;
+    b.y += ALIEN_BOLT_SPEED * dt;
+  }
+  game.alienBolts = game.alienBolts.filter((b) => b.y < PLAY_H + 16 && b.x > -16 && b.x < W + 16);
 
   // --- collisions ----------------------------------------------------------
   const used = new Array(game.heroBolts.length).fill(false);
@@ -1212,7 +1316,13 @@ function updatePlay(dt) {
       if (Math.abs(a.x - b.x) < 16 && Math.abs(a.y - b.y) < 15) {
         used[bi] = true;
         a.hp -= 1;
-        if (a.hp <= 0) dead.add(i); else a.hitT = 0.12;
+        if (a.hp <= 0) {
+          dead.add(i);
+        } else {
+          a.hitT = 0.12;
+          sparkBurst(b.x, b.y, 3, '#ffcc33');
+          game.hitstop = 0.018;
+        }
         break;
       }
     }
@@ -1226,6 +1336,16 @@ function updatePlay(dt) {
         used[bi] = true;
         game.boss.hp -= 1;
         game.boss.hitT = 0.12;
+        sparkBurst(b.x, b.y, 3, '#ffa632');
+        game.hitstop = 0.018;
+        if (game.boss.hp > 0 && game.boss.phase === 1 && game.boss.hp * 2 <= game.boss.maxHp) {
+          game.boss.phase = 2;
+          game.bossPhaseT = 1.4;
+          game.flashT = 0.2;
+          game.flashRed = true;
+          game.hitstop = 0.1;
+          sparkBurst(game.boss.x, game.boss.y, 16, '#ff5a1e');
+        }
         if (game.boss.hp <= 0) bossDead = true;
         break;
       }
@@ -1238,6 +1358,8 @@ function updatePlay(dt) {
     game.aliens.forEach((a, i) => {
       if (dead.has(i)) {
         explode(a.x, a.y);
+        sparkBurst(a.x, a.y, 7, '#ff8c26');
+        game.hitstop = 0.025;
         awardKill(ALIEN_TYPES[a.kind].points);
         maybeDrop(a.kind, a.x, a.y);
         playSfx('explode');
@@ -1248,6 +1370,10 @@ function updatePlay(dt) {
   if (bossDead) {
     const b = game.boss;
     explode(b.x, b.y);
+    sparkBurst(b.x, b.y, 24, '#ffd040');
+    game.flashT = 0.18;
+    game.flashRed = true;
+    game.hitstop = 0.12;
     awardKill(500);
     game.boss = null;
     playSfx('explode');
@@ -1261,6 +1387,9 @@ function updatePlay(dt) {
     return !close;
   });
   if (hit) {
+    game.flashT = 0.12;
+    game.flashRed = true;
+    game.hitstop = 0.03;
     game.combo = 0;
     game.comboT = 0;
     game.shields -= 1;
@@ -1321,6 +1450,7 @@ function updatePlay(dt) {
     advanceWave();
   }
 
+  stepSparks(dt);
   stepBooms(dt);
 }
 
@@ -1406,6 +1536,7 @@ function drawPlayfield() {
     const img = IMG.enemy.bomber[game.blink ? 1 : 0];
     ctx.save();
     if (b.hitT > 0) ctx.filter = 'brightness(1.8) saturate(2)';
+    else if (b.phase >= 2) ctx.filter = 'sepia(.25) saturate(1.2) brightness(1.08)';
     ctx.drawImage(img, b.x - 32, b.y - 31, 64, 62);
     ctx.restore();
   }
@@ -1418,8 +1549,20 @@ function drawPlayfield() {
     const frame = Math.min(4, Math.floor(b.t / BOOM_FRAME));
     drawCentered(IMG.boom[frame], b.x, b.y);
   }
+  for (const s of game.sparks) {
+    ctx.globalAlpha = clamp(1 - s.t / 0.35, 0, 1);
+    ctx.fillStyle = s.color;
+    ctx.fillRect(Math.round(s.x), Math.round(s.y), 1, 1);
+  }
+  ctx.globalAlpha = 1;
   drawPickupFeedback();
   drawOverlays();
+  if (game.flashT > 0) {
+    ctx.globalAlpha = clamp(game.flashT / 0.2, 0, 1) * 0.45;
+    ctx.fillStyle = game.flashRed ? '#ff2a14' : '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+  }
 }
 
 function drawPickupFeedback() {
@@ -1466,8 +1609,9 @@ function drawOverlays() {
     ctx.fillRect(x - 1, y - 1, w + 2, 7);
     ctx.fillStyle = '#401010';
     ctx.fillRect(x, y, w, 5);
-    ctx.fillStyle = '#ff521e';
+    ctx.fillStyle = b.phase >= 2 ? '#ff8c14' : '#ff521e';
     ctx.fillRect(x, y, w * clamp(b.hp / b.maxHp, 0, 1), 5);
+    if (game.bossPhaseT > 0) text8('ENRAGED', Math.floor((W - 7 * 8) / 2), 78, '#ff8c14');
   }
   if (game.combo >= 2) {
     const label = 'x' + Math.min(5, game.combo);
@@ -1484,7 +1628,7 @@ function drawOverlays() {
     ctx.fillRect(4, 15, w * clamp(game.comboT / 3.5, 0, 1), 1);
   }
   if (game.waveBannerT > 0) {
-    const label = game.boss ? 'BOSS WAVE' : 'WAVE ' + game.wave;
+    const label = game.boss ? 'BOSS WAVE' : 'WAVE ' + game.wave + ' ' + game.formation.label;
     const w = label.length * 8 + 22;
     const x = Math.floor((W - w) / 2);
     const y = game.boss ? 100 : 64;
@@ -1768,12 +1912,12 @@ function draw() {
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
-  // window corner. 0.10.1 is replaced at build time.
+  // window corner. 0.11.0 is replaced at build time.
   ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'rgba(200,200,210,.8)';
-  ctx.fillText('v0.10.1', W - 2, H - 1);
+  ctx.fillText('v0.11.0', W - 2, H - 1);
 
   // Same tone curve as the Rust grid shader:
   //   out = c * gain / (1 + c * (gain - 1))
