@@ -389,6 +389,14 @@ Deliberate differences from 1994, stated once and applied in all three:
 * Desktop input is keyboard + mouse; Android adds touch and an on-screen
   high-score keyboard. Gamepad support remains future work.
 
+## Regression tests
+
+```text
+python tools/run_regressions.py
+```
+
+Coverage map: [`docs/REGRESSIONS.md`](docs/REGRESSIONS.md). Visual audit with measurements and recommendations: [`docs/VISUAL-AUDIT-2026-12-12.md`](docs/VISUAL-AUDIT-2026-12-12.md).
+
 ## Verification
 
 What was actually run, with results:

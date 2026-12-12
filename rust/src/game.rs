@@ -405,6 +405,10 @@ fn mix64(mut z: u64) -> u64 {
     z ^ (z >> 31)
 }
 
+fn fire_requested(pressed: bool, held: bool, rapid_active: bool, cooldown: f32) -> bool {
+    pressed || (rapid_active && held && cooldown <= 0.0)
+}
+
 fn demo_alien(kind: AlienKind, x: f32, y: f32) -> Alien {
     Alien {
         kind,
@@ -1105,6 +1109,37 @@ impl Game {
         }
     }
 
+    fn check_boss_phase(&mut self) {
+        let mut became = false;
+        if let Some(boss) = &mut self.boss {
+            if boss.hp > 0 && boss.phase == 1 && boss.hp * 2 <= boss.max_hp {
+                boss.phase = 2;
+                became = true;
+            }
+        }
+        if became {
+            if let Some(boss) = self.boss {
+                self.boss_phase_t = 1.4;
+                self.flash_t = 0.2;
+                self.flash_red = true;
+                self.hitstop = 0.1;
+                self.burst_sparks(boss.x, boss.y, 16, Color::new(1.0, 0.35, 0.12, 1.0));
+            }
+        }
+    }
+
+    fn fire_boss_volley(&mut self, phase: u8, bx: f32, by: f32) {
+        if phase >= 2 {
+            for (dx, vx) in [(-24.0, -95.0), (-12.0, -48.0), (0.0, 0.0), (12.0, 48.0), (24.0, 95.0)] {
+                self.alien_bolts.push(AlienBolt { x: bx + dx, y: by + 26.0, vx });
+            }
+        } else {
+            for dx in [-16.0, 0.0, 16.0] {
+                self.alien_bolts.push(AlienBolt { x: bx + dx, y: by + 26.0, vx: 0.0 });
+            }
+        }
+    }
+
     fn step_sparks(&mut self, dt: f32) {
         for spark in &mut self.sparks {
             spark.t += dt;
@@ -1199,23 +1234,7 @@ impl Game {
             }
         }
         if let Some((bx, by, phase)) = boss_shot {
-            if phase >= 2 {
-                for (dx, vx) in [(-24.0, -95.0), (-12.0, -48.0), (0.0, 0.0), (12.0, 48.0), (24.0, 95.0)] {
-                    self.alien_bolts.push(AlienBolt {
-                        x: bx + dx,
-                        y: by + 26.0,
-                        vx,
-                    });
-                }
-            } else {
-                for dx in [-16.0, 0.0, 16.0] {
-                    self.alien_bolts.push(AlienBolt {
-                        x: bx + dx,
-                        y: by + 26.0,
-                        vx: 0.0,
-                    });
-                }
-            }
+            self.fire_boss_volley(phase, bx, by);
         }
 
         // Hero input.
@@ -1248,7 +1267,7 @@ impl Game {
             || is_mouse_button_down(MouseButton::Left)
             || self.touch_last.is_some()
             || demo_fire;
-        let fire = pressed || (self.rapid_t > 0.0 && held && self.fire_cd <= 0.0);
+        let fire = fire_requested(pressed, held, self.rapid_t > 0.0, self.fire_cd);
         if fire {
             self.hero_bolts.push(HeroBolt {
                 x: self.hero_x - 12.0,
@@ -1386,7 +1405,6 @@ impl Game {
             }
         }
         let mut boss_dead = false;
-        let mut phase_up = false;
         let mut boss_hits: Vec<(f32, f32)> = Vec::new();
         if let Some(boss) = &mut self.boss {
             for (bi, bolt) in self.hero_bolts.iter().enumerate() {
@@ -1398,10 +1416,6 @@ impl Game {
                     boss.hp -= 1;
                     boss.hit_t = 0.12;
                     boss_hits.push((bolt.x, bolt.y));
-                    if boss.hp > 0 && boss.phase == 1 && boss.hp * 2 <= boss.max_hp {
-                        boss.phase = 2;
-                        phase_up = true;
-                    }
                     if boss.hp <= 0 {
                         boss_dead = true;
                     }
@@ -1413,15 +1427,7 @@ impl Game {
             self.burst_sparks(hx, hy, 3, Color::new(1.0, 0.65, 0.2, 1.0));
             self.hitstop = 0.018;
         }
-        if phase_up {
-            if let Some(boss) = self.boss {
-                self.boss_phase_t = 1.4;
-                self.flash_t = 0.2;
-                self.flash_red = true;
-                self.hitstop = 0.1;
-                self.burst_sparks(boss.x, boss.y, 16, Color::new(1.0, 0.35, 0.12, 1.0));
-            }
-        }
+        self.check_boss_phase();
         self.hero_bolts = self
             .hero_bolts
             .iter()
@@ -2273,6 +2279,130 @@ mod tests {
         g.award_kill(10);
         assert_eq!(g.combo, 2);
         assert_eq!(g.score, 30);
+    }
+
+    #[test]
+    fn rapid_fire_accepts_tap_or_hold() {
+        // Regression: a fresh tap must fire even while the auto-fire cooldown runs.
+        assert!(fire_requested(true, false, true, 0.05));
+        assert!(fire_requested(true, false, false, 0.0));
+        assert!(fire_requested(false, true, true, 0.0));
+        assert!(!fire_requested(false, true, true, 0.02));
+        assert!(!fire_requested(false, false, true, 0.0));
+    }
+
+    #[test]
+    fn every_formation_spawns_in_bounds() {
+        let mut g = Game::new(1);
+        g.start();
+        for formation in [Formation::Vee, Formation::Pincer, Formation::Escort, Formation::Swarm] {
+            g.formation = formation;
+            g.aliens.clear();
+            g.wave_spawned = 0;
+            for _ in 0..4 {
+                g.spawn_wave_slot();
+            }
+            assert_eq!(g.aliens.len(), 4, "{formation:?}");
+            for a in &g.aliens {
+                assert!((16.0..=W - 16.0).contains(&a.x), "{formation:?} x={}", a.x);
+                assert!(a.y < 0.0, "{formation:?} y={}", a.y);
+                assert_eq!(a.hp, a.kind.hp());
+            }
+        }
+
+        g.formation = Formation::Pincer;
+        g.aliens.clear();
+        g.wave_spawned = 0;
+        for _ in 0..4 {
+            g.spawn_wave_slot();
+        }
+        assert_eq!(g.aliens[0].kind, AlienKind::Raider);
+        assert_eq!(g.aliens[1].kind, AlienKind::Scout);
+        assert!(g.aliens[0].x < 64.0 && g.aliens[1].x > W - 64.0);
+
+        g.formation = Formation::Escort;
+        g.aliens.clear();
+        g.wave_spawned = 0;
+        g.spawn_wave_slot();
+        assert_eq!(g.aliens[0].kind, AlienKind::Bomber);
+    }
+
+    #[test]
+    fn boss_phase_and_volley_regressions() {
+        let mut g = Game::new(1);
+        g.start();
+        g.spawn_boss();
+        let max = g.boss.unwrap().max_hp;
+        if let Some(boss) = &mut g.boss {
+            boss.hp = max / 2 + 1;
+        }
+        g.check_boss_phase();
+        assert_eq!(g.boss.unwrap().phase, 1);
+        if let Some(boss) = &mut g.boss {
+            boss.hp = max / 2;
+        }
+        g.flash_t = 0.0;
+        g.sparks.clear();
+        g.hitstop = 0.0;
+        g.check_boss_phase();
+        assert_eq!(g.boss.unwrap().phase, 2);
+        assert!(g.flash_t > 0.0);
+        assert!(g.hitstop > 0.0);
+        assert!(g.sparks.len() >= 16);
+
+        g.alien_bolts.clear();
+        g.fire_boss_volley(1, 160.0, 60.0);
+        assert_eq!(g.alien_bolts.len(), 3);
+        assert!(g.alien_bolts.iter().all(|b| b.vx == 0.0));
+
+        g.alien_bolts.clear();
+        g.fire_boss_volley(2, 160.0, 60.0);
+        assert_eq!(g.alien_bolts.len(), 5);
+        assert!(g.alien_bolts.iter().any(|b| b.vx < 0.0));
+        assert!(g.alien_bolts.iter().any(|b| b.vx > 0.0));
+    }
+
+    #[test]
+    fn wave_advance_schedules_boss_every_five() {
+        let mut g = Game::new(1);
+        g.start();
+        g.wave = 4;
+        g.advance_wave();
+        assert_eq!(g.wave, 5);
+        assert!(g.boss.is_some());
+        assert_eq!(g.wave_spawned, WAVE_QUOTA);
+        assert!(g.wave_banner_t > 0.0);
+    }
+
+    #[test]
+    fn powerup_caps_and_juice_cleanup() {
+        let mut g = Game::new(1);
+        g.start();
+        g.shields = 5;
+        g.apply_powerup(PowerUpKind::Shield);
+        assert_eq!(g.shields, 5);
+
+        g.aliens.clear();
+        g.aliens.push(demo_alien(AlienKind::Grunt, 100.0, 100.0));
+        g.flash_t = 0.0;
+        g.hitstop = 0.0;
+        assert!(g.apply_powerup(PowerUpKind::Bomb));
+        assert!(g.aliens.is_empty());
+        assert!(g.flash_t > 0.0);
+        assert!(g.hitstop > 0.0);
+
+        g.sparks.clear();
+        g.burst_sparks(100.0, 100.0, 5, Color::new(1.0, 1.0, 1.0, 1.0));
+        assert_eq!(g.sparks.len(), 5);
+        g.step_sparks(0.4);
+        assert!(g.sparks.is_empty());
+    }
+
+    #[test]
+    fn map_contains_only_stars() {
+        let mut g = Game::new(7);
+        g.start();
+        assert!(g.map.iter().all(|cell| *cell <= 1));
     }
 
     #[test]

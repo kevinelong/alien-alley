@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Alley HTML regression tests</title>
+<style>
+  html,body{margin:0;background:#07080b;color:#ffe15a;font:14px Consolas,monospace}
+  iframe{width:900px;height:700px;border:1px solid #333}
+  pre{white-space:pre-wrap;margin:8px}
+</style>
+</head>
+<body>
+<iframe id="game" src="../alien-alley.html" title="game under test"></iframe>
+<pre id="results">REGRESSION_RESULTS:pending</pre>
+<script>
+const frame = document.getElementById('game');
+const resultsEl = document.getElementById('results');
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function fail(err) {
+  resultsEl.textContent = 'REGRESSION_RESULTS:' + JSON.stringify({
+    pass: false,
+    error: String(err && err.stack || err),
+  });
+}
+
+async function run() {
+  await delay(1200);
+  const w = frame.contentWindow;
+  const run = (code) => w.eval(code);
+  const results = [];
+  const check = async (name, fn) => {
+    try {
+      const detail = await fn();
+      results.push({ name, ok: true, detail: detail ?? null });
+    } catch (e) {
+      results.push({ name, ok: false, error: String(e && e.stack || e) });
+    }
+  };
+  const ok = (cond, msg) => {
+    if (!cond) throw new Error(msg || 'assertion failed');
+  };
+  const fresh = () => {
+    run('startGame(); game.hitstop = 0; game.spawnT = 9999; game.aliens = []; game.alienBolts = []; game.powerups = []; game.heroBolts = []; game.boss = null; game.sparks = []; game.flashT = 0;');
+  };
+
+  await check('version and game load', () => {
+    const m = run('document.body.innerText.match(/v[0-9]+\\.[0-9]+\\.[0-9]+/)');
+    ok(m, 'version string missing');
+    ok(run('game && game.state !== undefined'), 'game state missing');
+    return { version: m[0] };
+  });
+
+  await check('rapid fire held and tap regression', () => {
+    fresh();
+    run('game.rapidT = 8; game.fireCd = 0; game.heroBolts = [];');
+    w.dispatchEvent(new w.KeyboardEvent('keydown', { code: 'Space', key: ' ' }));
+    const heldAfterDown = run('held.has("fire")');
+    run('for (let i=0;i<30;i++) update(1/60);');
+    const auto = run('game.heroBolts.length');
+    w.dispatchEvent(new w.KeyboardEvent('keyup', { code: 'Space', key: ' ' }));
+    const heldAfterUp = run('held.has("fire")');
+    run('game.heroBolts = []; game.fireCd = 0.2;');
+    w.dispatchEvent(new w.KeyboardEvent('keydown', { code: 'Space', key: ' ' }));
+    w.dispatchEvent(new w.KeyboardEvent('keyup', { code: 'Space', key: ' ' }));
+    run('update(1/60);');
+    const tap = run('game.heroBolts.length');
+    ok(heldAfterDown, 'held fire was not set on keydown');
+    ok(auto >= 4, `auto-fire produced ${auto} bolts`);
+    ok(!heldAfterUp, 'held fire was not cleared on keyup');
+    ok(tap >= 2, `tap during cooldown produced ${tap} bolts`);
+    return { auto, tap, heldAfterDown, heldAfterUp };
+  });
+
+  await check('all formations spawn in bounds', () => {
+    fresh();
+    const out = run(`(() => {
+      const rows=[];
+      for (const f of FORMATIONS) {
+        game.formation=f; game.aliens=[]; game.waveSpawned=0;
+        for(let i=0;i<4;i++) spawnWaveSlot();
+        rows.push({label:f.label,kinds:game.aliens.map(a=>a.kind),xs:game.aliens.map(a=>a.x),ys:game.aliens.map(a=>a.y)});
+      }
+      return rows;
+    })()`);
+    ok(out.length === 4, 'formation count');
+    for (const row of out) {
+      ok(row.xs.every((x) => x >= 16 && x <= 304), `${row.label} x out of bounds`);
+      ok(row.ys.every((y) => y < 0), `${row.label} y not above screen`);
+    }
+    ok(out[1].kinds[0] === 'raider' && out[1].kinds[1] === 'scout', 'pincer class order');
+    ok(out[2].kinds[0] === 'bomber', 'escort must lead with bomber');
+    return out.map((r) => r.label);
+  });
+
+  await check('boss phase transition and fan', () => {
+    fresh();
+    const phase = run(`(() => {
+      game.hero.y=150; game.wave=5; game.waveSpawned=WAVE_QUOTA; game.aliens=[];
+      game.boss={x:W/2,y:60,vx:0,hp:11,maxHp:20,fireT:999,hitT:0,phase:1};
+      game.heroBolts=[{x:W/2,y:60}]; game.hitstop=0; game.flashT=0; game.sparks=[];
+      updatePlay(0.016);
+      return {phase:game.boss?.phase,hp:game.boss?.hp,flash:game.flashT,sparks:game.sparks.length,hitstop:game.hitstop};
+    })()`);
+    ok(phase.phase === 2, `boss phase ${phase.phase}`);
+    ok(phase.flash > 0 && phase.sparks > 0 && phase.hitstop > 0, 'phase juice missing');
+    return phase;
+  });
+
+  await check('boss phase 2 five-shot fan carries vx', () => {
+    fresh();
+    const volley = run(`(() => {
+      game.wave=5; game.boss={x:W/2,y:60,vx:0,hp:8,maxHp:20,fireT:0,hitT:0,phase:2};
+      game.alienBolts=[]; game.hero.y=150; game.hitstop=0;
+      updatePlay(0.016);
+      return game.alienBolts.map(b=>b.vx);
+    })()`);
+    ok(volley.length === 5, `volley length ${volley.length}`);
+    ok(volley.some((v) => v < 0) && volley.some((v) => v > 0), 'fan has no lateral spread');
+    return volley;
+  });
+
+  await check('powerups: shield cap, rapid timer, bomb clear', () => {
+    fresh();
+    const out = run(`(() => {
+      game.shields=5; applyPower(0); const shield=game.shields;
+      game.rapidT=0; applyPower(1); const rapid=game.rapidT;
+      game.aliens=[{kind:'grunt',hp:1,hitT:0,x:100,y:100,vx:0,driftT:1,fireT:99}];
+      game.alienBolts=[{x:0,y:0,vx:0}]; game.flashT=0; game.hitstop=0;
+      const burst=applyPower(2);
+      return {shield,rapid,burst,aliens:game.aliens.length,bolts:game.alienBolts.length,flash:game.flashT,hitstop:game.hitstop};
+    })()`);
+    ok(out.shield === 5, 'shield cap failed');
+    ok(out.rapid === 8, 'rapid timer failed');
+    ok(out.burst && out.aliens === 0 && out.bolts === 0, 'bomb clear failed');
+    ok(out.flash > 0 && out.hitstop > 0, 'bomb juice failed');
+    return out;
+  });
+
+  await check('planets respawn offscreen; map is stars only', () => {
+    fresh();
+    const out = run(`(() => {
+      seedMap();
+      const cellsOk = Array.from(game.map).every(c => c <= 1);
+      const p=game.planets[0]; p.y=PLAY_H+32*p.scale+1;
+      updatePlanets(0.01);
+      return {cellsOk,y:p.y,x:p.x};
+    })()`);
+    ok(out.cellsOk, 'earth map cell still present');
+    ok(out.y < 0, `planet did not respawn above screen: ${out.y}`);
+    ok(out.x >= 16 && out.x <= 304, `planet x out of bounds: ${out.x}`);
+    return out;
+  });
+
+  await check('combo and wave/boss schedule', () => {
+    fresh();
+    const out = run(`(() => {
+      game.combo=0; game.score=0; awardKill(10); awardKill(10);
+      const combo={combo:game.combo,score:game.score};
+      game.wave=4; game.boss=null; advanceWave();
+      return {...combo,wave:game.wave,boss:!!game.boss,wavespawned:game.waveSpawned,banner:game.waveBannerT};
+    })()`);
+    ok(out.combo === 2 && out.score === 30, 'combo multiplier failed');
+    ok(out.wave === 5 && out.boss && out.wavespawned === 8 && out.banner > 0, 'boss schedule failed');
+    return out;
+  });
+
+  await check('pointer held fire drives rapid fire', () => {
+    fresh();
+    run('game.rapidT = 8; game.fireCd = 0; game.heroBolts = [];');
+    const canvas = w.document.getElementById('game');
+    canvas.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+    const heldDown = run('held.has("fire")');
+    run('for (let i=0;i<20;i++) update(1/60);');
+    const auto = run('game.heroBolts.length');
+    canvas.dispatchEvent(new w.PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+    const heldUp = run('held.has("fire")');
+    ok(heldDown && auto >= 4, `pointer rapid: held=${heldDown} bolts=${auto}`);
+    ok(!heldUp, 'pointerup did not clear held fire');
+    return { auto, heldDown, heldUp };
+  });
+
+  await check('high score persistence round-trip', () => {
+    const out = run(`(() => {
+      const old = game.scores.map(s => ({...s}));
+      game.scores[0] = { name: 'REGRESSION', score: 321 };
+      saveHighScores();
+      const loaded = loadHighScores();
+      const ok = loaded[0].name === 'REGRESSION' && loaded[0].score === 321;
+      game.scores = old; saveHighScores();
+      return { ok, name: loaded[0].name, score: loaded[0].score };
+    })()`);
+    ok(out.ok, 'localStorage high score did not round-trip');
+    return out;
+  });
+
+  await check('overlay and boss render path', () => {
+    fresh();
+    const out = run(`(() => {
+      game.wave=5; game.waveBannerT=1; game.combo=4; game.comboT=3;
+      game.boss={x:W/2,y:60,vx:0,hp:8,maxHp:20,fireT:999,hitT:0,phase:2};
+      game.bossPhaseT=1; game.flashT=0; game.hitstop=0; game.aliens=[]; game.powerups=[];
+      draw();
+      const data=ctx.getImageData(0,0,W,H).data;
+      let nonBlack=0;
+      for(let i=0;i<data.length;i+=4) if(data[i]+data[i+1]+data[i+2]>20) nonBlack++;
+      return {nonBlack};
+    })()`);
+    ok(out.nonBlack > 5000, `render produced too few lit pixels: ${out.nonBlack}`);
+    return out;
+  });
+
+  const pass = results.every((r) => r.ok);
+  resultsEl.textContent = 'REGRESSION_RESULTS:' + JSON.stringify({ pass, results });
+  document.title = pass ? 'REGRESSION_PASS' : 'REGRESSION_FAIL';
+}
+
+frame.addEventListener('load', () => run().catch(fail));
+</script>
+</body>
+</html>
