@@ -119,7 +119,7 @@
 <header>
   <h1>Alien Alley</h1>
   <p class="sub">The 1994 DOS shooter, rebuilt as a single HTML file. Art, sound and music are embedded — nothing is fetched, nothing is external.</p>
-  <p class="meta">v0.11.0 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
+  <p class="meta">v0.11.1 · 320 × 200 native · Graphics: Kevin Long · Original game: Dave Roberts · Music: James J. Black</p>
   <nav class="links" aria-label="Project links">
     <a href="https://github.com/kevinelong/alien-alley">Source on GitHub</a>
     <a href="https://github.com/kevinelong/alien-alley#readme">README / build notes</a>
@@ -1007,18 +1007,21 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (MOVE_KEYS[e.code]) { held.add(MOVE_KEYS[e.code]); e.preventDefault(); }
-  if (FIRE_KEYS.has(e.code)) { pressed.add('fire'); e.preventDefault(); }
+  if (FIRE_KEYS.has(e.code)) { held.add('fire'); pressed.add('fire'); e.preventDefault(); }
 });
 window.addEventListener('keyup', (e) => {
   if (MOVE_KEYS[e.code]) held.delete(MOVE_KEYS[e.code]);
+  if (FIRE_KEYS.has(e.code)) held.delete('fire');
 });
+canvas.addEventListener('pointerup', (e) => { held.delete('fire'); });
+canvas.addEventListener('pointercancel', (e) => { held.delete('fire'); });
 canvas.addEventListener('pointerdown', (e) => {
   unlockAudio();
   e.preventDefault();
   if (game.state === 'intro') advanceIntro();
   else if (game.state === 'title') startGame();
   else if (game.state === 'scores') showTitle();
-  else if (game.state === 'play') pressed.add('fire');
+  else if (game.state === 'play') { held.add('fire'); pressed.add('fire'); }
 });
 
 /* ============================================================================
@@ -1217,9 +1220,7 @@ function updatePlay(dt) {
   game.hero.y = clamp(game.hero.y + dy * HERO_SPEED * dt, 17, 154);
 
   // --- firing --------------------------------------------------------------
-  const fire = game.rapidT > 0
-    ? (held.has('fire') && game.fireCd <= 0)
-    : pressed.has('fire');
+  const fire = pressed.has('fire') || (game.rapidT > 0 && held.has('fire') && game.fireCd <= 0);
   if (fire) {
     game.heroBolts.push({ x: game.hero.x - 12, y: game.hero.y - 4 });
     game.heroBolts.push({ x: game.hero.x + 11, y: game.hero.y - 4 });
@@ -1912,12 +1913,12 @@ function draw() {
   }
 
   // Version in the corner of the virtual screen, like the desktop build's
-  // window corner. 0.11.0 is replaced at build time.
+  // window corner. 0.11.1 is replaced at build time.
   ctx.font = 'bold 5px ui-monospace, Consolas, monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'rgba(200,200,210,.8)';
-  ctx.fillText('v0.11.0', W - 2, H - 1);
+  ctx.fillText('v0.11.1', W - 2, H - 1);
 
   // Same tone curve as the Rust grid shader:
   //   out = c * gain / (1 + c * (gain - 1))

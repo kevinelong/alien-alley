@@ -1248,11 +1248,7 @@ impl Game {
             || is_mouse_button_down(MouseButton::Left)
             || self.touch_last.is_some()
             || demo_fire;
-        let fire = if self.rapid_t > 0.0 {
-            held && self.fire_cd <= 0.0
-        } else {
-            pressed
-        };
+        let fire = pressed || (self.rapid_t > 0.0 && held && self.fire_cd <= 0.0);
         if fire {
             self.hero_bolts.push(HeroBolt {
                 x: self.hero_x - 12.0,

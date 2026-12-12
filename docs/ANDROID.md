@@ -14,7 +14,7 @@ rust/target/android-artifacts/debug/apk/alien-alley.apk
 Verified with `aapt dump badging` and `apksigner verify`:
 
 ```text
-package com.kevinelong.alienalley, versionName 0.11.0
+package com.kevinelong.alienalley, versionName 0.11.1
 compileSdk 33, targetSdk 33, minSdk 26
 native ABIs: arm64-v8a, x86_64
 landscape, fullscreen, OpenGL ES 3.0

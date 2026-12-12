@@ -1,6 +1,6 @@
 # Child screens — accuracy and grid coverage
 
-Current in v0.11.0; child screens first shipped in v0.5.0.
+Current in v0.11.1; child screens first shipped in v0.5.0.
 
 The port originally jumped straight to the title and invented a "GAME OVER"
 overlay. The 1994 program has a fuller flow. This page maps every child screen
