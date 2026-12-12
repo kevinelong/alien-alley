@@ -14,7 +14,7 @@ rust/target/android-artifacts/debug/apk/alien-alley.apk
 Verified with `aapt dump badging` and `apksigner verify`:
 
 ```text
-package com.kevinelong.alienalley, versionName 0.10.1
+package com.kevinelong.alienalley, versionName 0.11.0
 compileSdk 33, targetSdk 33, minSdk 26
 native ABIs: arm64-v8a, x86_64
 landscape, fullscreen, OpenGL ES 3.0
@@ -24,13 +24,14 @@ size: ~24 MB debug (multi-ABI)
 
 Installed and run on an API 33 x86_64 emulator (WHPX, SwiftShader):
 
-![Android 0.10.1 title](images/android-0.10.1-title.png)
-![Android 0.10.1 gameplay](images/android-0.10.1-play.png)
+![Android 0.11.0 title](images/android-0.11.0-title.png)
+![Android 0.11.0 gameplay](images/android-0.11.0-play.png)
 
 Touch drag moves the ship and tap fires. The Android build carries the same
 expanded gameplay as the Rust desktop and web app: four enemy classes,
-shield/rapid-fire/super-bomb drops, eight-alien waves, a fifth-wave boss,
-combo/wave overlays and independent planets. The entry screen has an in-game
+VEE/PINCER/ESCORT/SWARM formations, shield/rapid-fire/super-bomb drops,
+eight-alien waves, a fifth-wave boss with an ENRAGED spread-fire second phase,
+combo/wave overlays, hit-stop/sparks/flashes and independent planets. The entry screen has an in-game
 touch keyboard, and its score table survives an app restart/reinstall. The APK
 is debug-signed and has no custom icon.
 

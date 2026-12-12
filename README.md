@@ -447,7 +447,7 @@ rust/target/android-artifacts/debug/apk/alien-alley.apk
 - Build: `rust/build-android.ps1`; toolchain workarounds and install steps are
   in [`docs/ANDROID.md`](docs/ANDROID.md).
 
-![Alien Alley 0.10.1 on the Android emulator](docs/images/android-0.10.1-title.png)
+![Alien Alley 0.11.0 on the Android emulator](docs/images/android-0.11.0-title.png)
 
 ## Screen-door grid
 

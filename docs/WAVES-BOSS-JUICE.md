@@ -4,6 +4,8 @@ Shipped in v0.11.0 on Rust desktop, HTML and Android.
 
 ![Formations and boss phases](images/formations-boss-juice.png)
 
+HTML captures: `docs/images/html-pincer-1280.png`, `docs/images/html-boss2-1280.png`.
+
 ## Wave formations
 
 Each wave cycles a formation and releases eight aliens in groups of two:
