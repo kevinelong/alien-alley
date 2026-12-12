@@ -432,7 +432,7 @@ modules carry the same explanations at the top of each file.
 
 ## Android
 
-The v0.10.1 debug APK is attached to the [latest release](https://github.com/kevinelong/alien-alley-releases/releases/latest) and runs in an API 33 emulator:
+The v0.11.0 debug APK is attached to the [latest release](https://github.com/kevinelong/alien-alley-releases/releases/latest) and runs in an API 33 emulator:
 
 ```text
 rust/target/android-artifacts/debug/apk/alien-alley.apk
