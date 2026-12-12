@@ -50,6 +50,10 @@ const RAPID_TIME: f32 = 8.0;
 const RAPID_COOLDOWN: f32 = 0.085;
 const WAVE_QUOTA: u32 = 8;
 const BOSS_EVERY: u32 = 5;
+const FLASH_TIME: f32 = 0.14;
+const FLASH_ALPHA: f32 = 0.28;
+const ENRAGED_Y: f32 = 120.0;
+const WAVE_BANNER_Y: f32 = 24.0;
 const INTRO_PAGE_TIME: f32 = 3.0;
 const HS_LEN: usize = 10;
 const HS_NAME_MAX: usize = 20;
@@ -766,7 +770,7 @@ impl Game {
                 false
             }
             PowerUpKind::Bomb => {
-                self.flash_t = 0.16;
+                self.flash_t = 0.12;
                 self.flash_red = false;
                 self.hitstop = 0.06;
                 let aliens = std::mem::take(&mut self.aliens);
@@ -840,7 +844,7 @@ impl Game {
         let by = 60.0 + 26.0;
         if phase == 2 {
             self.boss_phase_t = 999.0;
-            self.flash_t = 0.2;
+            self.flash_t = FLASH_TIME;
             self.flash_red = true;
             self.burst_sparks(bx, 60.0, 18, Color::new(1.0, 0.4, 0.12, 1.0));
             for (dx, vx) in [(-24.0, -95.0), (-12.0, -48.0), (0.0, 0.0), (12.0, 48.0), (24.0, 95.0)] {
@@ -1120,7 +1124,7 @@ impl Game {
         if became {
             if let Some(boss) = self.boss {
                 self.boss_phase_t = 1.4;
-                self.flash_t = 0.2;
+                self.flash_t = FLASH_TIME;
                 self.flash_red = true;
                 self.hitstop = 0.1;
                 self.burst_sparks(boss.x, boss.y, 16, Color::new(1.0, 0.35, 0.12, 1.0));
@@ -1449,7 +1453,7 @@ impl Game {
             if let Some(boss) = self.boss.take() {
                 self.explode(boss.x, boss.y);
                 self.burst_sparks(boss.x, boss.y, 24, Color::new(1.0, 0.8, 0.25, 1.0));
-                self.flash_t = 0.18;
+                self.flash_t = 0.16;
                 self.flash_red = true;
                 self.hitstop = 0.12;
                 self.award_kill(500);
@@ -1469,7 +1473,7 @@ impl Game {
             !d
         });
         if hit {
-            self.flash_t = 0.12;
+            self.flash_t = 0.10;
             self.flash_red = true;
             self.hitstop = 0.03;
             self.combo = 0;
@@ -1928,7 +1932,7 @@ impl Game {
             }
         }
         if let Some(boss) = &self.boss {
-            let tex = &gfx.alien[AlienKind::Bomber as usize][self.blink as usize];
+            let tex = &gfx.boss[self.blink as usize];
             let tint = if boss.hit_t > 0.0 {
                 Color::new(1.0, 0.3, 0.18, 1.0)
             } else if boss.phase >= 2 {
@@ -1971,7 +1975,7 @@ impl Game {
         self.draw_pickup_feedback(gfx);
         self.draw_overlays(gfx);
         if self.flash_t > 0.0 {
-            let alpha = (self.flash_t / 0.2).clamp(0.0, 1.0) * 0.45;
+            let alpha = (self.flash_t / FLASH_TIME).clamp(0.0, 1.0) * FLASH_ALPHA;
             let c = if self.flash_red {
                 Color::new(1.0, 0.16, 0.08, alpha)
             } else {
@@ -1996,7 +2000,7 @@ impl Game {
             };
             draw_rectangle(x, y, w * frac, 5.0, bar);
             if self.boss_phase_t > 0.0 {
-                self.text8_center(gfx, "ENRAGED", 78.0, Color::new(1.0, 0.55, 0.08, 1.0));
+                self.text8_center(gfx, "ENRAGED", ENRAGED_Y, Color::new(1.0, 0.55, 0.08, 1.0));
             }
         }
 
@@ -2020,7 +2024,7 @@ impl Game {
             };
             let w = text.chars().count() as f32 * 8.0 + 22.0;
             let x = ((W - w) * 0.5).floor();
-            let y = if self.boss.is_some() { 100.0 } else { 64.0 };
+            let y = if self.boss.is_some() { 100.0 } else { WAVE_BANNER_Y };
             draw_rectangle(x, y, w, 15.0, Color::new(0.02, 0.02, 0.04, 0.78));
             draw_rectangle_lines(x, y, w, 15.0, 1.0, Color::new(1.0, 0.78, 0.18, 1.0));
             self.text8(gfx, &text, x + 11.0, y + 4.0, WHITE);

@@ -89,7 +89,7 @@ is shipped on Windows, web and Android, but these gaps remain:
 ## Wave, combo and boss overlays
 
 - Alien waves release **8 aliens**; the next wave starts after the field clears.
-- Every **fifth wave** is a boss wave: a 2× Bomber commander with a 20+ HP bar.
+- Every **fifth wave** is a boss wave: a 2× Elite command ship with a 20+ HP bar.
 - The boss bar is a 200×5 px top strip; the combo badge sits top-left; the
   pickup toast moves below the boss bar; the WAVE/BOSS WAVE banner sits below
   the boss sprite.

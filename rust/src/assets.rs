@@ -47,6 +47,8 @@ pub(crate) struct Gfx {
     pub(crate) hero: [Texture2D; 2],
     /// Four enemy classes, each with normal/blink frames.
     pub(crate) alien: [[Texture2D; 2]; 4],
+    /// Command-ship boss frames (generated Elite art).
+    pub(crate) boss: [Texture2D; 2],
     /// Shield, rapid-fire and super-bomb capsules, four animation frames each.
     pub(crate) powerup: [[Texture2D; 4]; 3],
     pub(crate) boom: [Texture2D; 5],
@@ -134,6 +136,10 @@ impl Gfx {
                     tex!("/../assets/generated/enemies/bomber-0.png"),
                     tex!("/../assets/generated/enemies/bomber-1.png"),
                 ],
+            ],
+            boss: [
+                tex!("/../assets/generated/enemies/elite-0.png"),
+                tex!("/../assets/generated/enemies/elite-1.png"),
             ],
             powerup: [
                 [

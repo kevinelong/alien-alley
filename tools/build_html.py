@@ -23,7 +23,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "web/template.html"
 OUT = ROOT / "alien-alley.html"
-VERSION = "0.11.1"
+VERSION = "0.11.2"
 
 GFX = ROOT / "assets/gfx/qb64"
 AUDIO = ROOT / "assets/audio"
@@ -69,6 +69,9 @@ for k in ("grunt", "scout", "raider", "bomber"):
     for f in (0, 1):
         EXTRA_IMAGES.append((f"enemy_{k}_{f}", GENERATED / "enemies" / f"{k}-{f}.png",
                              f"{k.title()} frame {f}."))
+for f in (0, 1):
+    EXTRA_IMAGES.append((f"boss_{f}", GENERATED / "enemies" / f"elite-{f}.png",
+                         f"Command-ship boss frame {f}."))
 for k in ("shield", "rapid", "bomb"):
     for f in range(4):
         EXTRA_IMAGES.append((f"pu_{k}_{f}", GENERATED / "powerups" / f"{k}-{f}.png",

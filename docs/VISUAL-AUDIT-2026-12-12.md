@@ -1,10 +1,12 @@
-# Deep visual audit - v0.11.1
+# Deep visual audit - v0.11.1 → v0.11.2
 
 Date: 2026-12-12. Scope: Rust desktop, HTML and Android gameplay at the two
 shipping presentation scales. Evidence matrix:
 `docs/images/visual-audit-matrix.png`.
 
 ![Visual audit matrix](images/visual-audit-matrix.png)
+
+![Visual fixes before and after](images/visual-fixes-before-after.png)
 
 ## Method
 
@@ -54,7 +56,7 @@ RGB points from tone mapping/capture timing, not a palette divergence.
 
 ## Verdict
 
-No blocking functional or visual defect. The phase flash is the main clarity
-risk and should be softened before calling the visual polish finished; the
-ENRAGED and wave-banner overlaps are the next two low-risk fixes. Boss identity
-is a design opportunity, not a regression.
+Resolved in v0.11.2: flash is now 0.28 alpha / 0.14 s (red-minus-green fell from
+47.9 to 34.8 at 960 and 44.2 to 30.3 at 1280); ENRAGED moved to y=120; normal
+wave banners moved to y=24; the boss uses the distinct generated Elite command
+ship. Before/after: `docs/images/visual-fixes-before-after.png`.

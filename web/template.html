@@ -309,7 +309,7 @@
     <h3>Entities</h3>
     <ul>
       <li><strong>Hero</strong> — one ship, twin gun muzzles. Firing is edge-triggered (one volley per key press), exactly like the original <code>LastFireInput</code> check.</li>
-      <li><strong>Aliens</strong> — four classes: Grunt (10 pts), Scout (15), Raider (20), and two-hit Bomber (30). A wave releases eight aliens in two-at-a-time groups; every fifth wave is a 2× Bomber commander with a health bar.</li>
+      <li><strong>Aliens</strong> — four classes: Grunt (10 pts), Scout (15), Raider (20), and two-hit Bomber (30). A wave releases eight aliens in two-at-a-time groups; every fifth wave is a 2× Elite command ship with a health bar.</li>
       <li><strong>Formations</strong> — VEE, PINCER, ESCORT and SWARM. The banner names the current wave and formation.</li>
       <li><strong>Powerups</strong> — Shield Cell (+1 shield), Rapid Fire (8 s auto-fire), and Super Bomb (clears aliens and bolts). Kills can drop one; pickup shows a toast, burst ring and chime.</li>
       <li><strong>Combo</strong> — consecutive kills raise a ×1–×5 multiplier, shown top-left; damage or ramming resets it, and it expires after 3.5 s.</li>
@@ -636,6 +636,10 @@ const BOSS_EVERY = 5;
 const POWERUP_FALL = 45;
 const RAPID_TIME = 8;
 const RAPID_CD = 0.085;
+const FLASH_TIME = 0.14;
+const FLASH_ALPHA = 0.28;
+const ENRAGED_Y = 120;
+const WAVE_BANNER_Y = 24;
 
 const ALIEN_TYPES = {
   grunt:  { points: 10, hp: 1, fall: 100, drift: 100, lock: 1.7, near: 0.30, far: 0.15, drop: 0.10 },
@@ -1015,7 +1019,7 @@ function applyPower(kind) {
     game.rapidT = RAPID_TIME;
     return false;
   }
-  game.flashT = 0.16;
+  game.flashT = 0.12;
   game.flashRed = false;
   game.hitstop = 0.06;
   let gained = 0;
@@ -1221,7 +1225,7 @@ function updatePlay(dt) {
         if (game.boss.hp > 0 && game.boss.phase === 1 && game.boss.hp * 2 <= game.boss.maxHp) {
           game.boss.phase = 2;
           game.bossPhaseT = 1.4;
-          game.flashT = 0.2;
+          game.flashT = FLASH_TIME;
           game.flashRed = true;
           game.hitstop = 0.1;
           sparkBurst(game.boss.x, game.boss.y, 16, '#ff5a1e');
@@ -1251,7 +1255,7 @@ function updatePlay(dt) {
     const b = game.boss;
     explode(b.x, b.y);
     sparkBurst(b.x, b.y, 24, '#ffd040');
-    game.flashT = 0.18;
+    game.flashT = 0.16;
     game.flashRed = true;
     game.hitstop = 0.12;
     awardKill(500);
@@ -1267,7 +1271,7 @@ function updatePlay(dt) {
     return !close;
   });
   if (hit) {
-    game.flashT = 0.12;
+    game.flashT = 0.10;
     game.flashRed = true;
     game.hitstop = 0.03;
     game.combo = 0;
@@ -1413,7 +1417,7 @@ function drawPlayfield() {
   }
   if (game.boss) {
     const b = game.boss;
-    const img = IMG.enemy.bomber[game.blink ? 1 : 0];
+    const img = IMG.boss[game.blink ? 1 : 0];
     ctx.save();
     if (b.hitT > 0) ctx.filter = 'brightness(1.8) saturate(2)';
     else if (b.phase >= 2) ctx.filter = 'sepia(.25) saturate(1.2) brightness(1.08)';
@@ -1438,7 +1442,7 @@ function drawPlayfield() {
   drawPickupFeedback();
   drawOverlays();
   if (game.flashT > 0) {
-    ctx.globalAlpha = clamp(game.flashT / 0.2, 0, 1) * 0.45;
+    ctx.globalAlpha = clamp(game.flashT / FLASH_TIME, 0, 1) * FLASH_ALPHA;
     ctx.fillStyle = game.flashRed ? '#ff2a14' : '#ffffff';
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
@@ -1491,7 +1495,7 @@ function drawOverlays() {
     ctx.fillRect(x, y, w, 5);
     ctx.fillStyle = b.phase >= 2 ? '#ff8c14' : '#ff521e';
     ctx.fillRect(x, y, w * clamp(b.hp / b.maxHp, 0, 1), 5);
-    if (game.bossPhaseT > 0) text8('ENRAGED', Math.floor((W - 7 * 8) / 2), 78, '#ff8c14');
+    if (game.bossPhaseT > 0) text8('ENRAGED', Math.floor((W - 7 * 8) / 2), ENRAGED_Y, '#ff8c14');
   }
   if (game.combo >= 2) {
     const label = 'x' + Math.min(5, game.combo);
@@ -1511,7 +1515,7 @@ function drawOverlays() {
     const label = game.boss ? 'BOSS WAVE' : 'WAVE ' + game.wave + ' ' + game.formation.label;
     const w = label.length * 8 + 22;
     const x = Math.floor((W - w) / 2);
-    const y = game.boss ? 100 : 64;
+    const y = game.boss ? 100 : WAVE_BANNER_Y;
     ctx.fillStyle = 'rgba(2,2,10,.78)';
     ctx.fillRect(x, y, w, 15);
     ctx.fillStyle = '#ffc72e';
@@ -1947,6 +1951,7 @@ function loadImages() {
   }))).then(() => {
     IMG.boom = [IMG.explosion0, IMG.explosion1, IMG.explosion2, IMG.explosion3, IMG.explosion4];
     IMG.digits = [IMG.d0, IMG.d1, IMG.d2, IMG.d3, IMG.d4, IMG.d5, IMG.d6, IMG.d7, IMG.d8, IMG.d9];
+    IMG.boss = [IMG.boss_0, IMG.boss_1];
     IMG.enemy = {
       grunt: [IMG.enemy_grunt_0, IMG.enemy_grunt_1],
       scout: [IMG.enemy_scout_0, IMG.enemy_scout_1],

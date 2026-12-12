@@ -56,7 +56,7 @@ path.
 - debug signature verification
 
 It validates the package, not emulator gameplay; emulator screenshots are kept
-in `docs/images/android-0.11.1-*.png`.
+in `docs/images/android-0.11.2-*.png`.
 
 ## Visual evidence
 
