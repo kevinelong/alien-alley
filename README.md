@@ -432,7 +432,7 @@ modules carry the same explanations at the top of each file.
 
 ## Android
 
-The v0.11.0 debug APK is attached to the [latest release](https://github.com/kevinelong/alien-alley-releases/releases/latest) and runs in an API 33 emulator:
+The v0.11.1 debug APK is attached to the [latest release](https://github.com/kevinelong/alien-alley-releases/releases/latest) and runs in an API 33 emulator:
 
 ```text
 rust/target/android-artifacts/debug/apk/alien-alley.apk
@@ -447,7 +447,7 @@ rust/target/android-artifacts/debug/apk/alien-alley.apk
 - Build: `rust/build-android.ps1`; toolchain workarounds and install steps are
   in [`docs/ANDROID.md`](docs/ANDROID.md).
 
-![Alien Alley 0.11.0 on the Android emulator](docs/images/android-0.11.1-title.png)
+![Alien Alley 0.11.1 on the Android emulator](docs/images/android-0.11.1-title.png)
 
 ## Screen-door grid
 
