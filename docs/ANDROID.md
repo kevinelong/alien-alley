@@ -24,8 +24,8 @@ size: ~24 MB debug (multi-ABI)
 
 Installed and run on an API 33 x86_64 emulator (WHPX, SwiftShader):
 
-![Android 0.11.0 title](images/android-0.11.0-title.png)
-![Android 0.11.0 gameplay](images/android-0.11.0-play.png)
+![Android 0.11.1 title](images/android-0.11.1-title.png)
+![Android 0.11.1 gameplay](images/android-0.11.1-play.png)
 
 Touch drag moves the ship and tap fires. The Android build carries the same
 expanded gameplay as the Rust desktop and web app: four enemy classes,
