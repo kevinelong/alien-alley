@@ -3,7 +3,7 @@
   "title": "HUD shows active shield and super-bomb powerups, not only the rapid-fire timer",
   "acceptance": "python tools/gate-powerup-hud.py must exit 0: the Rust and HTML HUD code draws a shield indicator when shields were gained by pickup and a live super-bomb/charge indicator, and docs/ENEMY-POWERUPS.md no longer lists the HUD as a gap; python tools/run_regressions.py passes",
   "note": "docs/ENEMY-POWERUPS.md 'Still open': 'Powerup visuals are not yet in the HUD except the rapid-fire timer.' The 20x20 powerup sprites already exist for shield/rapid/bomb. Add a shield status indicator (distinct from the original 5-segment shield bar, e.g. the shield capsule when the shield pickup was taken) and a super-bomb/charge indicator in both the Rust desktop HUD and the HTML HUD, with the same placement and duration/charge semantics in both targets. Keep the existing rapid-fire timer. Update docs/ENEMY-POWERUPS.md and docs/FIDELITY.md and extend the HTML regression checks to cover the two new indicators.",
-  "files": ["rust/src/game.rs", "alien-alley.html", "tools/html_regression.py", "tools/gate-powerup-hud.py", "docs/ENEMY-POWERUPS.md", "docs/FIDELITY.md"],
+  "files": ["rust/src/game.rs", "web/template.html", "alien-alley.html", "index.html", "web/regression.html", "tools/html_regression.py", "tools/gate-powerup-hud.py", "docs/ENEMY-POWERUPS.md", "docs/FIDELITY.md"],
   "kind": "feature",
   "size": "medium",
   "budget": 40,
