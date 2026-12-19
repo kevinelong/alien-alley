@@ -5,8 +5,35 @@ Started: 2026-12-19 05:59
 
 ## What this turn changed
 
+- Rust (rust/src/game.rs) and HTML (web/template.html, rebuilt into
+  alien-alley.html and index.html): added SHIELD_TIME=4 and BOMB_TIME=3 timers
+  set on shield/bomb pickup, decayed in update, reset on start, and drawn as a
+  top-right column of 20x20 capsules with 2 px drain bars (rapid y=4, shield
+  y=30, bomb y=56). Rapid-fire capsule placement/behaviour unchanged.
+- web/regression.html: new check covering shield/bomb timer start, decay,
+  expiry, capsule pixel presence in all three slots, and bar colours.
+- docs/ENEMY-POWERUPS.md: powerup table and HUD gap entries updated; HUD no
+  longer listed as a gap.
+- docs/FIDELITY.md: powerup HUD capsules recorded as a deliberate difference
+  from the 1994 build.
+
 ## What was measured
+
+- Baseline `python tools/gate-powerup-hud.py` exited 1 with 4 FAIL lines.
+- After change: gate PASS (exit 0); `python tools/run_regressions.py` PASS
+  (12 Rust tests, HTML build, 13 HTML regression checks, Android APK 0.11.2).
+- HTML render probe: capsule diffs rapid=146, shield=149, bomb=147 pixels;
+  bar colours rapid [255,191,26], shield [90,242,255], bomb [255,82,51].
+- Details in docs/evidence/powerup-hud-icons.md.
 
 ## Not done, and why
 
+- Android APK artifact was not rebuilt; the prebuilt 0.11.2 artifact from the
+  main tree target was copied into this worktree's git-ignored target so the
+  unmodified check_android.py could run. No Android files were touched.
+
 ## What is now fragile
+
+- The per-slot HUD pixel coordinates (W-24, y=4/30/56) are duplicated in both
+  targets and in the HTML regression probe; moving a slot requires updating
+  both implementations and the test coordinates.

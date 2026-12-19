@@ -48,6 +48,8 @@ const EXPLOSION_FRAME_TIME: f32 = 0.045;
 const POWERUP_FALL: f32 = 45.0;
 const RAPID_TIME: f32 = 8.0;
 const RAPID_COOLDOWN: f32 = 0.085;
+const SHIELD_TIME: f32 = 4.0;
+const BOMB_TIME: f32 = 3.0;
 const WAVE_QUOTA: u32 = 8;
 const BOSS_EVERY: u32 = 5;
 const FLASH_TIME: f32 = 0.14;
@@ -375,6 +377,8 @@ pub(crate) struct Game {
     booms: Vec<Boom>,
     spawn_t: f32,
     rapid_t: f32,
+    shield_t: f32,
+    bomb_t: f32,
     fire_cd: f32,
     demo_mode: bool,
     planet_demo: bool,
@@ -450,6 +454,8 @@ impl Game {
             booms: Vec::with_capacity(8),
             spawn_t: 1.2,
             rapid_t: 0.0,
+            shield_t: 0.0,
+            bomb_t: 0.0,
             fire_cd: 0.0,
             demo_mode: false,
             planet_demo: false,
@@ -565,6 +571,8 @@ impl Game {
         self.scroll = 0.0;
         self.spawn_t = 1.2;
         self.rapid_t = 0.0;
+        self.shield_t = 0.0;
+        self.bomb_t = 0.0;
         self.fire_cd = 0.0;
         self.demo_mode = false;
         self.planet_demo = false;
@@ -763,6 +771,7 @@ impl Game {
         match kind {
             PowerUpKind::Shield => {
                 self.shields = (self.shields + 1).min(5);
+                self.shield_t = SHIELD_TIME;
                 false
             }
             PowerUpKind::Rapid => {
@@ -773,6 +782,7 @@ impl Game {
                 self.flash_t = 0.12;
                 self.flash_red = false;
                 self.hitstop = 0.06;
+                self.bomb_t = BOMB_TIME;
                 let aliens = std::mem::take(&mut self.aliens);
                 let mut gained = 0;
                 for a in aliens {
@@ -1159,6 +1169,12 @@ impl Game {
         self.boss_phase_t = (self.boss_phase_t - dt).max(0.0);
     }
 
+    fn tick_powerup_timers(&mut self, dt: f32) {
+        self.rapid_t = (self.rapid_t - dt).max(0.0);
+        self.shield_t = (self.shield_t - dt).max(0.0);
+        self.bomb_t = (self.bomb_t - dt).max(0.0);
+    }
+
     fn update_play(&mut self, dt: f32, audio: &mut Audio) {
         if self.dying > 0.0 {
             self.dying -= dt;
@@ -1182,7 +1198,7 @@ impl Game {
             return;
         }
 
-        self.rapid_t = (self.rapid_t - dt).max(0.0);
+        self.tick_powerup_timers(dt);
         self.fire_cd = (self.fire_cd - dt).max(0.0);
         self.wave_banner_t = (self.wave_banner_t - dt).max(0.0);
         self.tick_flash(dt);
@@ -2124,21 +2140,48 @@ impl Game {
             draw_texture(&gfx.digit[d as usize], start_x + i as f32 * 8.0, 182.0, WHITE);
         }
 
-        // Rapid-fire charge indicator in the top-right playfield.
-        if self.rapid_t > 0.0 {
-            let frame = ((get_time() * 10.0) as usize) % 4;
+        // Active powerup indicators in the top-right column: rapid fire,
+        // shield and super-bomb charge. Each is a 20x20 capsule with a 2 px
+        // drain bar underneath (rows at y=4, 30 and 56).
+        let slots = [
+            (
+                PowerUpKind::Rapid,
+                self.rapid_t,
+                RAPID_TIME,
+                Color::new(1.0, 0.75, 0.1, 1.0),
+            ),
+            (
+                PowerUpKind::Shield,
+                self.shield_t,
+                SHIELD_TIME,
+                Self::pickup_color(PowerUpKind::Shield),
+            ),
+            (
+                PowerUpKind::Bomb,
+                self.bomb_t,
+                BOMB_TIME,
+                Self::pickup_color(PowerUpKind::Bomb),
+            ),
+        ];
+        let frame = ((get_time() * 10.0) as usize) % 4;
+        for (slot, (kind, t, duration, color)) in slots.iter().enumerate() {
+            if *t <= 0.0 {
+                continue;
+            }
+            let x = W - 24.0;
+            let y = 4.0 + slot as f32 * 26.0;
             draw_texture_ex(
-                &gfx.powerup[PowerUpKind::Rapid as usize][frame],
-                W - 24.0,
-                4.0,
+                &gfx.powerup[*kind as usize][frame],
+                x,
+                y,
                 WHITE,
                 DrawTextureParams {
                     dest_size: Some(vec2(20.0, 20.0)),
                     ..Default::default()
                 },
             );
-            let frac = (self.rapid_t / RAPID_TIME).clamp(0.0, 1.0);
-            draw_rectangle(W - 24.0, 26.0, 20.0 * frac, 2.0, Color::new(1.0, 0.75, 0.1, 1.0));
+            let frac = (*t / *duration).clamp(0.0, 1.0);
+            draw_rectangle(x, y + 22.0, 20.0 * frac, 2.0, *color);
         }
     }
 }
@@ -2229,6 +2272,7 @@ mod tests {
         g.shields = 2;
         g.apply_powerup(PowerUpKind::Shield);
         assert_eq!(g.shields, 3);
+        assert_eq!(g.shield_t, SHIELD_TIME);
 
         g.rapid_t = 0.0;
         g.apply_powerup(PowerUpKind::Rapid);
@@ -2250,6 +2294,28 @@ mod tests {
         assert!(burst);
         assert!(g.aliens.is_empty());
         assert_eq!(g.score, 15);
+        assert_eq!(g.bomb_t, BOMB_TIME);
+    }
+
+    #[test]
+    fn powerup_hud_timers_decay_and_reset() {
+        let mut g = Game::new(1);
+        g.start();
+        assert_eq!(g.shield_t, 0.0);
+        assert_eq!(g.bomb_t, 0.0);
+        g.apply_powerup(PowerUpKind::Shield);
+        g.apply_powerup(PowerUpKind::Bomb);
+        g.tick_powerup_timers(0.5);
+        assert!((g.shield_t - (SHIELD_TIME - 0.5)).abs() < 1e-6);
+        assert!((g.bomb_t - (BOMB_TIME - 0.5)).abs() < 1e-6);
+        g.tick_powerup_timers(10.0);
+        assert_eq!(g.shield_t, 0.0);
+        assert_eq!(g.bomb_t, 0.0);
+        g.apply_powerup(PowerUpKind::Shield);
+        g.apply_powerup(PowerUpKind::Bomb);
+        g.start();
+        assert_eq!(g.shield_t, 0.0);
+        assert_eq!(g.bomb_t, 0.0);
     }
 
     #[test]

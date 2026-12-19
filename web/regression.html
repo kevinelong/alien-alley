@@ -137,6 +137,64 @@ async function run() {
     return out;
   });
 
+  await check('powerup HUD indicators: shield and bomb timers, decay, render', () => {
+    fresh();
+    const timers = run(`(() => {
+      applyPower(0); applyPower(2);
+      game.hitstop = 0;
+      const start = { shield: game.shieldT, bomb: game.bombT };
+      updatePlay(0.5);
+      const after = { shield: game.shieldT, bomb: game.bombT };
+      updatePlay(10);
+      const expired = { shield: game.shieldT, bomb: game.bombT };
+      return { start, after, expired };
+    })()`);
+    ok(timers.start.shield === 4, `shield timer start ${timers.start.shield}`);
+    ok(timers.start.bomb === 3, `bomb timer start ${timers.start.bomb}`);
+    ok(Math.abs(timers.after.shield - 3.5) < 1e-6, `shield timer after 0.5s ${timers.after.shield}`);
+    ok(Math.abs(timers.after.bomb - 2.5) < 1e-6, `bomb timer after 0.5s ${timers.after.bomb}`);
+    ok(timers.expired.shield === 0 && timers.expired.bomb === 0, 'powerup HUD timers did not expire');
+
+    fresh();
+    const render = run(`(() => {
+      game.state = 'play';
+      game.rapidT = 0; game.shieldT = 0; game.bombT = 0;
+      game.waveBannerT = 0; game.combo = 0; game.boss = null;
+      game.planets = []; game.aliens = []; game.powerups = [];
+      game.pickupFx = []; game.pickupToast = null;
+      game.flashT = 0; game.dying = 0; game.hitstop = 0; game.blink = false;
+      const prevLcd = lcd.on;
+      lcd.on = false;
+      const sample = (y) => Array.from(ctx.getImageData(W - 24, y, 20, 24).data);
+      const diff = (a, b) => {
+        let n = 0;
+        for (let i = 0; i < a.length; i += 4) {
+          if (a[i] !== b[i] || a[i+1] !== b[i+1] || a[i+2] !== b[i+2]) n++;
+        }
+        return n;
+      };
+      draw();
+      const base = [sample(4), sample(30), sample(56)];
+      game.rapidT = RAPID_TIME; game.shieldT = SHIELD_TIME; game.bombT = BOMB_TIME;
+      draw();
+      const lit = [sample(4), sample(30), sample(56)];
+      const barPixel = (y) => Array.from(ctx.getImageData(W - 24 + 2, y + 22, 1, 1).data).slice(0, 3);
+      const bars = [barPixel(4), barPixel(30), barPixel(56)];
+      lcd.on = prevLcd;
+      return {
+        diffs: base.map((b, i) => diff(b, lit[i])),
+        bars,
+      };
+    })()`);
+    ok(render.diffs[0] > 40, `rapid HUD capsule not drawn: ${render.diffs[0]}`);
+    ok(render.diffs[1] > 40, `shield HUD capsule not drawn: ${render.diffs[1]}`);
+    ok(render.diffs[2] > 40, `bomb HUD capsule not drawn: ${render.diffs[2]}`);
+    const near = (rgb, want, tol) => rgb.every((v, i) => Math.abs(v - want[i]) <= tol);
+    ok(near(render.bars[1], [90, 242, 255], 6), `shield bar colour ${render.bars[1]}`);
+    ok(near(render.bars[2], [255, 82, 51], 6), `bomb bar colour ${render.bars[2]}`);
+    return { timers, render };
+  });
+
   await check('planets respawn offscreen; map is stars only', () => {
     fresh();
     const out = run(`(() => {

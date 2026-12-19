@@ -82,6 +82,11 @@ Sources for the fixed values:
   fire removes one shield segment; colliding with an alien ends the run.
 * **Shields model.** Five segments, one lost per hit, following the 1994 rule.
   The modern port's 80-point/5-damage rebalance was not adopted.
+* **Powerup HUD capsules.** The 1994 build has no pickups. Both ports add a
+  top-right status column of 20x20 powerup capsules, each with a 2 px drain
+  bar underneath, stacked at y=4 (rapid fire, 8 s), y=30 (shield, 4 s after a
+  shield pickup) and y=56 (super-bomb charge, 3 s after pickup). The original
+  shield bar `(96,180)-(135,189)` and score digits are unchanged.
 * **Random content.** Star placement, planet placement, alien spawn positions,
   fire timing and the moving alien/planet positions differ between captures by
   design; only the static rules and layout are compared.

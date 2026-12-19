@@ -22,9 +22,15 @@ Powerups fall at 45 px/s and are collected by touching them with the hero.
 
 | Powerup | Effect |
 | --- | --- |
-| Shield Cell | Restores one shield segment, capped at five. |
+| Shield Cell | Restores one shield segment, capped at five; a cyan shield capsule and timer bar show for 4 s after pickup. |
 | Rapid Fire | For 8 seconds, holding fire auto-fires every 0.085 s; a top-right HUD capsule and timer bar show the remaining time. |
-| Super Bomb | Destroys every alien, awards its points, and clears alien bolts. |
+| Super Bomb | Destroys every alien, awards its points, and clears alien bolts; a red bomb capsule and charge bar show for 3 s after pickup. |
+
+The top-right playfield column stacks the three active-pickup indicators in
+fixed rows: rapid fire at y=4, shield at y=30, super-bomb at y=56. Each is the
+20x20 powerup capsule with a 2 px drain bar underneath; the shield timer runs
+for `SHIELD_TIME` 4 s and the bomb charge for `BOMB_TIME` 3 s. Rust and HTML use
+the same placement, durations and decay.
 
 Drop roll: 45% shield, 35% rapid, 20% bomb, only after a qualifying class drop.
 Bomb kills do not chain into more drops.
@@ -75,10 +81,10 @@ the feedback demonstration.
 ### Is it complete?
 
 Not yet feature-complete. Feedback and the damage state are real and the layer
-is shipped on Windows, web and Android, but these gaps remain:
+is shipped on Windows, web and Android. Shield, rapid and bomb all show toast +
+burst + chime, and each has a lingering top-right HUD capsule with a drain bar
+(shield 4 s, rapid 8 s, bomb charge 3 s). These gaps remain:
 
-- Shield, rapid and bomb all show toast + burst + chime; only rapid has a
-  lingering HUD status (timer).
 - Bomber shows hit flash, two-pip health and a persistent scar.
 - Enemy classes still differ in stats, not AI/attack patterns.
 - Balance, drop rates and long-run randomness are first-pass.
@@ -120,5 +126,4 @@ needed.
 - Balance values are first-pass (points, drop rates, Bomber HP).
 - Enemy classes do not have unique attack patterns yet; only speed, fire
   frequency/chance and HP differ.
-- Powerup visuals are not yet in the HUD except the rapid-fire timer.
 - The C baseline does not include this layer.
