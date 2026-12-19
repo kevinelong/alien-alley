@@ -39,3 +39,7 @@ c/*.png
 docs/videos/frames/
 
 docs/videos/planet-frames/
+
+# Plan-loop runtime state, never committed.
+logs/
+docs/PLAN.json
