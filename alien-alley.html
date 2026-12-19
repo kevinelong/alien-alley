@@ -761,6 +761,8 @@ const BOSS_EVERY = 5;
 const POWERUP_FALL = 45;
 const RAPID_TIME = 8;
 const RAPID_CD = 0.085;
+const SHIELD_TIME = 4;
+const BOMB_TIME = 3;
 const FLASH_TIME = 0.14;
 const FLASH_ALPHA = 0.28;
 const ENRAGED_Y = 120;
@@ -837,6 +839,8 @@ const game = {
   pickupToast: null,
   planets: [],
   rapidT: 0,
+  shieldT: 0,
+  bombT: 0,
   fireCd: 0,
   wave: 1,
   waveSpawned: 0,
@@ -914,6 +918,8 @@ function startGame() {
     { x: 64, y: -24, vy: SCROLL_SPEED * 0.34, scale: 0.72 },
   ];
   game.rapidT = 0;
+  game.shieldT = 0;
+  game.bombT = 0;
   game.fireCd = 0;
   game.wave = 1;
   game.waveSpawned = 0;
@@ -1138,6 +1144,7 @@ function maybeDrop(kind, x, y) {
 function applyPower(kind) {
   if (kind === 0) {
     game.shields = Math.min(5, game.shields + 1);
+    game.shieldT = SHIELD_TIME;
     return false;
   }
   if (kind === 1) {
@@ -1147,6 +1154,7 @@ function applyPower(kind) {
   game.flashT = 0.12;
   game.flashRed = false;
   game.hitstop = 0.06;
+  game.bombT = BOMB_TIME;
   let gained = 0;
   for (const a of game.aliens) {
     gained += ALIEN_TYPES[a.kind].points;
@@ -1210,6 +1218,8 @@ function updatePlay(dt) {
   }
 
   game.rapidT = Math.max(0, game.rapidT - dt);
+  game.shieldT = Math.max(0, game.shieldT - dt);
+  game.bombT = Math.max(0, game.bombT - dt);
   game.fireCd = Math.max(0, game.fireCd - dt);
   game.waveBannerT = Math.max(0, game.waveBannerT - dt);
   tickFlash(dt);
@@ -1674,11 +1684,22 @@ function drawHud() {
     const d = Math.floor(score / div) % 10;
     ctx.drawImage(IMG.digits[d], startX + i * 8, 182);
   }
-  if (game.rapidT > 0) {
-    const frame = Math.floor(performance.now() / 100) % 4;
-    ctx.drawImage(IMG.powerup[1][frame], W - 24, 4, 20, 20);
-    ctx.fillStyle = '#ffbf1a';
-    ctx.fillRect(W - 24, 26, 20 * clamp(game.rapidT / RAPID_TIME, 0, 1), 2);
+  // Active powerup indicators in the top-right column: rapid fire, shield
+  // and super-bomb charge. Each is a 20x20 capsule with a 2 px drain bar
+  // underneath (rows at y=4, 30 and 56).
+  const slots = [
+    { img: IMG.powerup[1], t: game.rapidT, dur: RAPID_TIME, color: '#ffbf1a' },
+    { img: IMG.powerup[0], t: game.shieldT, dur: SHIELD_TIME, color: POWER_TYPES[0].color },
+    { img: IMG.powerup[2], t: game.bombT, dur: BOMB_TIME, color: POWER_TYPES[2].color },
+  ];
+  const frame = Math.floor(performance.now() / 100) % 4;
+  for (let i = 0; i < slots.length; i++) {
+    const s = slots[i];
+    if (s.t <= 0) continue;
+    const x = W - 24, y = 4 + i * 26;
+    ctx.drawImage(s.img[frame], x, y, 20, 20);
+    ctx.fillStyle = s.color;
+    ctx.fillRect(x, y + 22, 20 * clamp(s.t / s.dur, 0, 1), 2);
   }
 }
 
